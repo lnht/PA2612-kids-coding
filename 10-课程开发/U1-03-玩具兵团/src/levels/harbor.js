@@ -7,6 +7,7 @@ export const harbor = {
   stars: 1,
   roles: ['foot', 'tank'],
   signals: ['bridge', 'clear'],
+  requiredSignals: ['bridge'],
   story: '红队坦克守着河对岸的旗台。士兵能架桥，绿队坦克过河后才能靠近守卫。守卫离场后，士兵再去夺旗。',
   goal: '让坦克过桥，清除红队坦克，再让士兵夺旗。',
   teaching: [

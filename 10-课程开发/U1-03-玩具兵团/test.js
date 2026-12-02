@@ -14,9 +14,13 @@ const summary = (page) => page.$eval('#resultBody .res-head', (node) => node.tex
 const hasFlag = (page) => page.$eval('.board-marker.flag', (node) => node.dataset.taken === 'true');
 
 async function verifyRules() {
-  const { applyAction, createWorld, inspect, judge } = await import('./src/world.js');
+  const { applyAction, createWorld, inspect, noteReport } = await import('./src/world.js');
+  const { judge } = await import('./src/levels/judge.js');
   const { harbor } = await import('./src/levels/harbor.js');
   const { hill } = await import('./src/levels/hill.js');
+  const { twoRoutes } = await import('./src/levels/split.js');
+  const { stairHill } = await import('./src/levels/stair-hill.js');
+  const { summit } = await import('./src/levels/summit.js');
   const go = (world, actor, direction, amount) => applyAction(world, actor, direction, amount);
   const action = (world, actor, type, target) => applyAction(world, actor, type, undefined, target);
 
@@ -71,7 +75,7 @@ async function verifyRules() {
   assert.equal(reserve.enemies.C8, 'tank');
   assert.ok(go(reserve, 'foot', 'east', 5).ok);
   assert.match(action(reserve, 'foot', 'flag').message, /敌人没有清除/);
-  assert.equal(judge(reserve, hill, new Set()).ok, false);
+  assert.equal(judge(reserve, hill, { sent: new Set() }).ok, false);
 
   const empty = createWorld(hill.board, { enemies: {} });
   assert.ok(go(empty, 'tank', 'east', 1).ok);
@@ -84,6 +88,23 @@ async function verifyRules() {
   assert.match(go(empty, 'tank', 'east', 1).message, /丘脊/);
   assert.ok(go(empty, 'foot', 'east', 5).ok);
   assert.ok(action(empty, 'foot', 'flag').ok);
+  const relay = createWorld(twoRoutes.board, twoRoutes.scenarios[0]);
+  assert.match(noteReport(relay, 'tank', 'northReady').message, /先清除 A7/);
+  assert.ok(go(relay, 'tank', 'north', 1).ok);
+  assert.ok(go(relay, 'tank', 'east', 4).ok);
+  assert.ok(action(relay, 'tank', 'shell').ok);
+  assert.match(noteReport(relay, 'tank', 'northReady').message, /先到 C3 等候/);
+  assert.ok(go(relay, 'tank2', 'south', 1).ok);
+  assert.ok(noteReport(relay, 'tank', 'northReady').ok);
+  assert.match(noteReport(relay, 'tank', 'northReady').message, /一次就够/);
+  const early = createWorld(summit.board, summit.scenarios[0]);
+  assert.match(noteReport(early, 'foot', 'northReady').message, /负责这条路线/);
+  assert.match(action(early, 'launcher', 'missile', 'B8').message, /还没有全部报到/);
+  assert.equal(early.ammo, 1);
+  const noLoop = createWorld(stairHill.board, { enemies: {} });
+  assert.ok(go(noLoop, 'foot', 'east', 7).ok && go(noLoop, 'foot', 'south', 3).ok);
+  assert.ok(action(noLoop, 'foot', 'flag').ok);
+  assert.match(judge(noLoop, stairHill, { sent: new Set(['clear']) }).text, /再用「重复 2 次」/);
   console.log('PASS 架桥区、四方向按格移动、友军通行和落点、问号邻接、丘脊、导弹耗尽、空地不扣库存及夺旗门槛');
 }
 
@@ -137,7 +158,7 @@ async function verifyEmptyBranch() {
 
 async function stepToEnd(page, expected) {
   let state;
-  for (let count = 0; count < 23; count++) {
+  for (let count = 0; count < 52; count++) {
     await page.click('#btnStep');
     state = await page.$eval('#runStatus', (node) => node.dataset.state);
     if (state === 'passed' || state === 'failed') break;
@@ -257,7 +278,7 @@ async function verifyHarbor(page) {
   assert.equal(theme.primary, 'rgb(76, 131, 49)');
   assert.equal(theme.icon, 'rgb(219, 199, 153)');
   assert.equal(await page.$eval('nav [aria-current=page]', (node) => node.dataset.page), 'code');
-  assert.match(await page.$eval('#crumbBtn', (node) => node.textContent), /第 1\/2 关/);
+  assert.match(await page.$eval('#crumbBtn', (node) => node.textContent), /正式 1\/5/);
   assert.ok(await page.$('#whoBtn'));
   assert.ok(await page.$('.flag img[src^="data:"]'));
   assert.equal(await page.$eval('.flag', (node) => node.textContent.trim()), '');
@@ -419,6 +440,201 @@ async function verifyHill(page) {
   console.log('PASS 两种隐藏布置共用程序、补给复位、同一程序收齐试跑、重开存档');
 }
 
+async function openMission(page, id, title) {
+  await page.goto(candidate + '#map');
+  await page.waitForSelector('#mapPage:not([hidden])');
+  await page.click(`.course-card[href="#${id}"]`);
+  await page.waitForSelector('#taskPage:not([hidden]) .concept-preview .blocklySvg');
+  assert.equal(await page.$eval('#taskTitle', (node) => node.textContent), title);
+  await page.click('#startCode');
+  await page.waitForSelector('#codePage:not([hidden]) #ws .blocklySvg');
+  assert.equal(await page.$eval('#kitchenTitle', (node) => node.textContent), title);
+}
+
+async function readEventNames(page, kind) {
+  return page.$$eval(`.bridge-log [data-event="${kind}"]`, (nodes) => nodes.map((node) => node.textContent));
+}
+
+async function chooseMessage(page, field, text) {
+  await page.click(field);
+  const choice = await page.waitForFunction((label) =>
+    [...document.querySelectorAll('.blocklyMenuItem')].find((node) => node.textContent === label), {}, text);
+  await choice.asElement().click();
+}
+
+async function verifyTutorials(page) {
+  await page.setViewport({ width: 1268, height: 859 });
+  await page.goto(candidate + '#map');
+  await page.waitForSelector('.map-chapter');
+  assert.deepEqual(await page.$$eval('.map-chapter', (sections) => sections.map((section) =>
+    [section.querySelector('h3').textContent, section.querySelectorAll('.course-card').length])), [['教学关', 3], ['正式关', 5]]);
+
+  await openMission(page, 'first-radio', '桥修好再出发');
+  await stepToEnd(page, 'failed');
+  assert.equal(await actor(page, 'tank'), 'C2');
+  assert.deepEqual(await readEventNames(page, 'receive'), ['坦克收到「桥已修好」。']);
+  await page.click('#btnPalette');
+  await page.click('.filter[data-category="2"]');
+  const tile = '.blocklyFlyout .toy_go_east > .blocklyPath';
+  const from = await rect(page, tile);
+  const hat = await rect(page, root('tank') + ' > .blocklyPath');
+  await page.mouse.move(from.left + 22, from.top + 12);
+  await page.mouse.down();
+  await page.mouse.move(hat.left + 22, hat.bottom + 8, { steps: 18 });
+  await page.mouse.up();
+  const amount = root('tank') + ' .toy_go_east > .blocklyNumberField';
+  await page.waitForSelector(amount);
+  await page.click(amount);
+  const input = '.blocklyHtmlInput';
+  await page.waitForSelector(input, { visible: true });
+  await page.waitForFunction(() => document.activeElement.matches('.blocklyHtmlInput'));
+  await page.$eval(input, (node) => node.select());
+  await page.keyboard.press('Digit5');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction((selector) => document.querySelector(selector)?.textContent === '5', {}, amount);
+  await stepToEnd(page, 'passed');
+  assert.equal(await actor(page, 'tank'), 'C7');
+  assert.ok(await hasFlag(page));
+  assert.equal(await page.$eval('.next-mission', (node) => node.getAttribute('href')), '#wrong-radio');
+
+  await page.click('.next-mission');
+  await page.waitForSelector('#taskPage:not([hidden]) #startCode[href="#wrong-radio/code"]');
+  await page.click('#startCode');
+  await page.waitForSelector(root('foot-start') + ' .toy_broadcast_wrong-radio');
+  await stepToEnd(page, 'failed');
+  assert.equal(await actor(page, 'tank'), 'C2');
+  assert.match(await summary(page), /坦克还在等/);
+  assert.deepEqual(await readEventNames(page, 'send'), ['士兵广播「准备出发」。']);
+  const broadcast = root('foot-start') + ' .toy_broadcast_wrong-radio';
+  await chooseMessage(page, broadcast + ' .blocklyDropdownRect', '桥已修好');
+  await stepToEnd(page, 'passed');
+  assert.deepEqual((await readEventNames(page, 'send')).slice(0, 1), ['士兵广播「桥已修好」。']);
+  await page.click('#btnClear');
+  await page.waitForFunction((selector) => document.querySelector(selector)?.textContent.includes('准备出发'), {}, broadcast);
+  await chooseMessage(page, root('tank') + ' > .blocklyEditableField .blocklyDropdownRect', '准备出发');
+  await stepToEnd(page, 'passed');
+  assert.equal((await readEventNames(page, 'receive'))[0], '坦克收到「准备出发」。');
+
+  await openMission(page, 'two-receivers', '一条消息，两路出发');
+  await stepToEnd(page, 'failed');
+  assert.deepEqual(await readEventNames(page, 'receive'), []);
+  await page.click('#btnReference');
+  await page.waitForSelector(root('foot-start') + ' .toy_broadcast_two-receivers');
+  await stepToEnd(page, 'passed');
+  assert.equal(await actor(page, 'tank2'), 'C3');
+  assert.deepEqual((await readEventNames(page, 'receive')).slice(0, 2), ['北坦克收到「分头出发」。', '南坦克收到「分头出发」。']);
+  const original = await trace(page);
+  const south = root('south') + ' > .blocklyPath';
+  const old = await rect(page, south);
+  await page.mouse.move(old.left + 22, old.top + 13);
+  await page.mouse.down();
+  await page.mouse.move(old.left + 22, old.top - 60, { steps: 15 });
+  await page.mouse.up();
+  await page.waitForFunction((selector, y) => document.querySelector(selector).getBoundingClientRect().top < y - 30, {}, south, old.top);
+  await stepToEnd(page, 'passed');
+  assert.deepEqual(await trace(page), original);
+  console.log('PASS 三个教学关包含真实拖拽填参数、修改错发下拉值、一个广播匹配两个角色及移动整段脚本');
+}
+
+async function verifyNewMissions(page) {
+  await openMission(page, 'two-routes', '双路开道');
+  await page.click('#btnReference');
+  await page.waitForSelector(root('south') + ' .toy_go_east');
+  await stepToEnd(page, 'passed');
+  assert.equal(await actor(page, 'tank2'), 'C6');
+  assert.deepEqual(await readEventNames(page, 'receive'), [
+    '北坦克收到「分头出发」。', '南坦克收到「分头出发」。', '南坦克收到「北路畅通」。', '士兵收到「可以夺旗」。',
+  ]);
+
+  await openMission(page, 'stair-hill', '丘陵会合');
+  await page.click('#btnReference');
+  await page.waitForSelector(root('tank') + ' .toy_repeat');
+  for (const scenario of ['A', 'B']) {
+    if (scenario === 'B') await page.click('[data-scenario="B"]');
+    await stepToEnd(page, 'passed');
+    assert.equal((await readEventNames(page, 'repeat')).length, 2);
+    assert.match((await readEventNames(page, 'check'))[0], scenario === 'A' ? /敌方坦克.*成立/ : /空地.*不成立/);
+    assert.ok(await hasFlag(page));
+  }
+  assert.equal(await page.$eval('.next-mission', (node) => node.getAttribute('href')), '#summit');
+
+  await openMission(page, 'summit', '山顶夺旗');
+  await page.click('#btnReference');
+  await page.waitForSelector(root('dispatch-south') + ' .toy_missile_summit');
+  for (const [scenario, order, last] of [
+    ['A', ['北坦克广播「北路畅通」。', '南坦克广播「南路畅通」。'], '南路畅通'],
+    ['B', ['南坦克广播「南路畅通」。', '北坦克广播「北路畅通」。'], '北路畅通'],
+  ]) {
+    if (scenario === 'B') await page.click('[data-scenario="B"]');
+    await stepToEnd(page, 'passed');
+    const messages = await readEventNames(page, 'send');
+    assert.deepEqual(messages, ['士兵广播「分头出发」。', ...order, '导弹车广播「可以夺旗」。']);
+    assert.match((await readEventNames(page, 'check')).join('\n'), new RegExp(last + '.*条件成立'));
+    assert.equal((await readEventNames(page, 'missile')).length, 1);
+    assert.equal(await page.$eval('.board-supply', (node) => node.dataset.ammo), '0');
+    assert.ok(await hasFlag(page));
+  }
+  const expected = await trace(page);
+  await page.click('#btnRun');
+  await page.waitForSelector('#runStatus[data-state="passed"]', { timeout: 30000 });
+  assert.deepEqual(await trace(page), expected);
+  assert.equal(await page.$eval('.next-mission', (node) => node.getAttribute('href')), '#map');
+  assert.equal(await page.$eval('#totalCount', (node) => node.textContent), '13');
+  await page.reload();
+  await page.waitForSelector(root('dispatch-south') + ' .toy_missile_summit');
+  assert.match(await page.$eval('#levelStars', (node) => node.getAttribute('aria-label')), /本关已获得 3/);
+  assert.equal(await page.$eval('#totalCount', (node) => node.textContent), '13');
+  const saveKey = 'toy-brigade-u1-03-v1';
+  const saved = await page.evaluate((key) => {
+    const json = localStorage.getItem(key);
+    const swap = JSON.parse(json);
+    const items = swap.drafts.summit.blocks.blocks;
+    const north = items.find(({ id }) => id === 'script-dispatch-north');
+    north.next = north.next.block.inputs.DO;
+    delete items.find(({ id }) => id === 'script-dispatch-south').next;
+    localStorage.setItem(key, JSON.stringify(swap));
+    return json;
+  }, saveKey);
+  await page.reload();
+  await page.waitForSelector(root('dispatch-north') + ' > .toy_missile_summit');
+  await stepToEnd(page, 'failed');
+  assert.ok(await hasFlag(page));
+  assert.match(await summary(page), /用「最后报到」判断后再发射/);
+  await page.evaluate((key, data) => localStorage.setItem(key, data), saveKey, saved);
+  await page.reload();
+  await page.waitForSelector(root('dispatch-south') + ' .toy_missile_summit');
+  console.log('PASS 双路接力、丘陵两个循环分支、山顶相反回执顺序和单步与连跑一致，八关 13 星刷新恢复');
+}
+
+async function verifySummitLayout(page) {
+  const ids = [['foot-start', 'foot-flag'], ['north'], ['south'], ['dispatch-north', 'dispatch-south']];
+  for (const [width, height] of [[981, 768], [1024, 768], [1268, 859], [1536, 1024]]) {
+    await page.setViewport({ width, height });
+    for (const open of [false, true]) {
+      const expanded = await page.$eval('#btnPalette', (node) => node.getAttribute('aria-expanded') === 'true');
+      if (expanded !== open) await page.click('#btnPalette');
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      const lanes = await rect(page, '.lane-labels');
+      const workspace = await rect(page, '.editor-canvas');
+      const stage = await rect(page, '.stage-card');
+      const run = await rect(page, '#btnRun');
+      assert.ok(stage.left > workspace.right && stage.right < width && stage.bottom < height);
+      assert.ok(run.right < workspace.right && run.bottom < height);
+      assert.equal(await page.$$eval('.lane-labels > div', (nodes) => nodes.length), 4);
+      const laneWidth = (lanes.right - lanes.left - 14) / 4;
+      for (const [index, lane] of ids.entries()) {
+        const left = lanes.left + index * laneWidth;
+        for (const id of lane) {
+          const script = await rect(page, root(id));
+          assert.ok(script.left >= left - 1 && script.right <= left + laneWidth + 1,
+            `${width} 像素、${open ? '展开' : '收起'}模块栏：${id} 未放入泳道 ${left}–${left + laneWidth}（程序 ${script.left}–${script.right}）`);
+        }
+      }
+    }
+  }
+  console.log('PASS 山顶夺旗在四个横屏尺寸的四泳道、舞台与运行按钮同屏');
+}
+
 async function main() {
   await verifyRules();
   await verifyEmptyBranch();
@@ -435,6 +651,9 @@ async function main() {
     await page.waitForSelector('.course-grid');
     await verifyHarbor(page);
     await verifyHill(page);
+    await verifyTutorials(page);
+    await verifyNewMissions(page);
+    await verifySummitLayout(page);
     assert.deepEqual(errors, []);
     assert.deepEqual(network, []);
     console.log('PASS 双击打开的单文件离线可玩，无页面异常或网络请求');

@@ -24,12 +24,13 @@ export function renderLessonTopbar(container, {
 }) {
   const wordmark = level ? title : homeHref ? '← 课程主页' : title;
   const wordmarkHref = level ? mapHref : homeHref ?? mapHref;
+  const position = level && (level.positionLabel ?? `第 ${level.index}/${count} 关`);
   container.innerHTML = `
     <div class="topbar-start">
       <a class="wordmark" href="${wordmarkHref}" aria-label="${level || !homeHref ? '回到' + title + '关卡地图' : '返回课程主页'}">${wordmark}</a>
       ${level ? `<button type="button" class="quiet level-button" id="crumbBtn" aria-haspopup="dialog"
-        aria-label="选关，第 ${level.index}/${count} 关">
-        <span>第 ${level.index}/${count} 关</span>${icon('chevron')}
+        aria-label="选关，${position}">
+        <span>${position}</span>${icon('chevron')}
       </button>` : ''}
     </div>
     ${level ? `<nav class="lesson-nav" aria-label="关卡页面">${[['task', '任务'], ['code', '编程']].map(([id, label]) => `
@@ -74,7 +75,7 @@ export function openLessonPicker({ levels, current, stars, mapHref = '#', onSele
     const selected = level === current;
     const earned = stars(level.id);
     return `<button type="button" data-level="${level.id}" class="lv-item ${selected ? 'cur' : ''} ${earned ? 'done' : ''}"
-      ${selected ? 'aria-current="true"' : ''}><strong>${level.index}</strong>
+      ${selected ? 'aria-current="true"' : ''}><strong>${level.positionLabel ?? level.index}</strong>
       <span class="lv-name">${level.title} · ${(earned ? '★' : '☆').repeat(level.stars)}</span></button>`;
   }).join('');
   const dialog = modal(`<h2 class="dlg-title" id="dialogTitle">选一关</h2>

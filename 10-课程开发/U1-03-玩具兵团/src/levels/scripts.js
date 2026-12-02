@@ -14,3 +14,5 @@ export function branch(withElse, condition, yes, no) {
   if (no) inputs.ELSE = { block: no };
   return { ...step(withElse ? 'if_else' : 'if'), inputs };
 }
+
+export const repeat = (count, body) => ({ ...step('repeat', { N: count }), inputs: { DO: { block: body } } });

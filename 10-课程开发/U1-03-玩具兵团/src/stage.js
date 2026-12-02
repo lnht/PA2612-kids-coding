@@ -1,4 +1,4 @@
-import { cellAt, colOf, directions, rowOf } from './world.js';
+import { actorType, cellAt, colOf, directions, rowOf } from './world.js';
 
 const cellStyle = (cell) => {
   const row = rowOf(cell) + 1;
@@ -45,7 +45,7 @@ export function mountStage(container, board, roles, art) {
     '</div><div class="bridge-board" role="img">' + tiles.join('') + marks.join('') +
     '<div class="enemy-layer"></div>' +
     roles.map((id) => '<div class="board-unit bridge-actor" data-actor="' + id + '" aria-hidden="true"><img src="' +
-      art[id] + '" alt=""><span class="heading"></span></div>').join('') + '</div>';
+      art[actorType(board, id)] + '" alt=""><span class="heading"></span><span class="actor-mark"></span></div>').join('') + '</div>';
   const status = document.createElement('div');
   status.className = 'board-status';
   container.replaceChildren(frame, status);
@@ -92,9 +92,11 @@ export function mountStage(container, board, roles, art) {
       sprite.dataset.active = String(active === id);
       sprite.dataset.heading = heading;
       sprite.querySelector('.heading').textContent = directions[heading].arrow;
+      sprite.querySelector('.actor-mark').textContent = ['北坦克', '南坦克'].includes(names[id]) ? names[id][0] : '';
       return names[id] + '在 ' + cell + ' 朝' + directions[heading].label;
     });
-    const supply = board.ammo === undefined ? (world.bridge ? '桥已架好' : '等待架桥') : '导弹 ' + world.ammo + ' 枚';
+    const supply = board.ammo !== undefined ? '导弹 ' + world.ammo + ' 枚' : board.build ?
+      (world.bridge ? '桥已架好' : '等待架桥') : (world.flagTaken ? '已夺旗' : '等待夺旗');
     status.innerHTML = '<span class="board-supply" data-ammo="' + world.ammo + '">' + supply + '</span>' +
       '<span><i class="team ours"></i>绿队</span><span><i class="team theirs"></i>红队</span>' +
       (board.ridges ? '<span><i class="ridge-key"></i>丘脊</span>' : '');
@@ -114,11 +116,11 @@ export function mountStage(container, board, roles, art) {
     };
   }
 
-  function showShot(from, to) {
+  function showShot(from, to, kind) {
     shellTrail?.remove();
     if (reduced.matches) return;
     const pellet = document.createElement('span');
-    pellet.className = 'toy-shell';
+    pellet.className = kind === 'missile' ? 'toy-shell toy-missile' : 'toy-shell';
     pellet.setAttribute('aria-hidden', 'true');
     field.append(pellet);
     shellTrail = pellet;

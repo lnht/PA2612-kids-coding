@@ -44,7 +44,7 @@ class ProgramMetrics extends Blockly.MetricsManager {
   }
 }
 
-export function createProgramWorkspace(host, toolbox, scale) {
+export function createProgramWorkspace(host, toolbox, scale, { minScale = 0.5 } = {}) {
   return Blockly.inject(host, {
     toolbox,
     theme: THEME,
@@ -53,7 +53,7 @@ export function createProgramWorkspace(host, toolbox, scale) {
     sounds: false,
     trashcan: false,
     plugins: { flyoutsVerticalToolbox: FixedPalette, metricsManager: ProgramMetrics },
-    zoom: { controls: false, wheel: false, startScale: scale, maxScale: 1.4, minScale: 0.5 },
+    zoom: { controls: false, wheel: false, startScale: scale, maxScale: 1.4, minScale },
     move: { scrollbars: { horizontal: false, vertical: true }, drag: true, wheel: true },
     grid: { spacing: 19, length: 2, colour: '#cbd9e4', snap: false },
   });

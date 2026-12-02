@@ -14,6 +14,7 @@ const within = (board, row, col) => row >= 0 && row < board.rows && col >= 0 && 
 const adjacent = (a, b) => Math.abs(rowOf(a) - rowOf(b)) + Math.abs(colOf(a) - colOf(b)) === 1;
 const ridgeBetween = (board, a, b) => board.ridges?.some((edge) => edge.includes(a) && edge.includes(b));
 export const enemyNames = { tank: '敌方坦克', plane: '敌方飞机' };
+export const actorType = (board, id) => board.actorTypes?.[id] ?? id;
 
 export function createWorld(board, scenario) {
   return {
@@ -22,6 +23,7 @@ export function createWorld(board, scenario) {
     enemies: { ...scenario.enemies },
     revealed: new Set(),
     cleared: new Set(),
+    reports: new Set(),
     ammo: board.ammo ?? 0,
     bridge: false,
     flagTaken: false,
@@ -29,8 +31,28 @@ export function createWorld(board, scenario) {
   };
 }
 
+export function noteReport(world, actor, signal) {
+  const checkpoint = world.board.checkpoints?.[signal];
+  if (!checkpoint) return success;
+  const { owner, cell, waiting } = checkpoint;
+  if (actor !== owner) return fail('请让负责这条路线的坦克报告。');
+  if (!world.cleared.has(cell)) return fail('先清除 ' + cell + ' 的守卫，再报告这条路已畅通。');
+  if (waiting && world.actors[waiting.actor].cell !== waiting.cell) {
+    return fail('南坦克要先到 ' + waiting.cell + ' 等候，再通知它继续。');
+  }
+  if (world.reports.has(signal)) return fail('这条路已经报到，一次就够了。');
+  world.reports.add(signal);
+  return success;
+}
+
 export function inspect(world, actor, key, cell) {
-  if (actor !== 'tank') return fail('这一关由坦克查看问号格。');
+  if (key === 'lastReport') {
+    if (actorType(world.board, actor) !== 'launcher') return fail('请在导弹车的接收程序里判断回执。');
+    if (!Object.hasOwn(world.board.checkpoints ?? {}, cell)) return fail('请选择要检查哪一路的回执。');
+    const order = [...world.reports];
+    return { ok: true, pass: order.length === Object.keys(world.board.checkpoints).length && order.at(-1) === cell };
+  }
+  if (actorType(world.board, actor) !== 'tank') return fail('这一关由坦克查看问号格。');
   if (!cell || !world.board.hides?.includes(cell)) return fail('请选择棋盘上的问号格。');
   if (!adjacent(world.actors[actor].cell, cell)) return fail('先把坦克开到 ' + cell + ' 旁边，再查看这一格。');
   if (key !== 'isTank' && key !== 'hasEnemy') return fail('这里还没有可用的条件。');
@@ -83,7 +105,7 @@ function removeEnemy(world, cell) {
 }
 
 function shell(world, actor) {
-  if (actor !== 'tank') return fail('只有坦克能发射炮弹。');
+  if (actorType(world.board, actor) !== 'tank') return fail('只有坦克能发射炮弹。');
   const { board } = world;
   const { cell: from, heading } = world.actors[actor];
   const { dr, dc } = directions[heading];
@@ -101,6 +123,9 @@ function shell(world, actor) {
 
 function missile(world, actor, target) {
   if (actor !== 'launcher') return fail('发射导弹是导弹车的任务。');
+  if (world.board.checkpoints && world.reports.size < Object.keys(world.board.checkpoints).length) {
+    return fail('两路坦克还没有全部报到，导弹车继续等待。');
+  }
   if (world.ammo === 0) return fail('导弹已经用完。试试把唯一一枚留给丘脊后的目标。');
   if (!target || (world.board.hides?.includes(target) && !world.revealed.has(target))) return fail('先用条件确认目标是什么，再发射导弹。');
   if (!world.enemies[target]) return fail(target + ' 没有敌人，导弹没有发射。');
@@ -136,13 +161,4 @@ export function applyAction(world, actor, action, amount, target) {
     return success;
   }
   return fail('这一关用不了这个程序模块。');
-}
-
-export function judge(world, level, sent) {
-  if (world.error) return { ok: false, text: world.error };
-  if (!world.bridge && level.id === 'harbor') return { ok: false, text: '桥还没架好。检查士兵的程序。' };
-  if (level.id === 'harbor' && !sent.has('bridge')) return { ok: false, text: '坦克还在等「桥已修好」。看看广播记录。' };
-  if (Object.keys(world.enemies).length) return { ok: false, text: '还有红队玩具在棋盘上。查看运行记录，找找哪个角色还没出发。' };
-  if (!world.flagTaken) return { ok: false, text: '红队已清除，士兵还没夺旗。检查「可以夺旗」的广播和接收程序。' };
-  return { ok: true, text: '红队玩具全部清除，士兵已夺旗！' };
 }
