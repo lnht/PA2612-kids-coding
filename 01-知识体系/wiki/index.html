@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>少儿编程教育 · 知识 Wiki</title>
+<style>
+:root{
+  --bg:#fbfbf9; --panel:#ffffff; --text:#1d2126; --muted:#6b7280;
+  --line:#e5e7eb; --accent:#2f5597; --accent-soft:#eef2fa;
+  --cat-a:#8a6a1a; --cat-a-bg:#fdf6e8;
+  --cat-b:#5b3d8a; --cat-b-bg:#f4eefb;
+  --cat-c:#8a5a1a; --cat-c-bg:#fdf3e3;
+  --cat-d:#1f6b45; --cat-d-bg:#e9f5ee;
+  --cat-e:#b0413e; --cat-e-bg:#fdedec;
+  --radius:10px;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#15181c; --panel:#1c2026; --text:#e8eaed; --muted:#9aa3ad;
+    --line:#2c3238; --accent:#7ba3e0; --accent-soft:#222a36;
+    --cat-a:#e0be7a; --cat-a-bg:#2a2418;
+    --cat-b:#bda3e8; --cat-b-bg:#241f2e;
+    --cat-c:#e0b87a; --cat-c-bg:#2a2318;
+    --cat-d:#7bd0a0; --cat-d-bg:#1a2820;
+    --cat-e:#e88f8c; --cat-e-bg:#2c1d1d;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  background:var(--bg); color:var(--text); line-height:1.72;
+  -webkit-font-smoothing:antialiased;
+}
+.shell{display:flex;min-height:100vh}
+
+/* ---------- 侧栏 ---------- */
+aside{
+  width:280px;flex:0 0 280px;border-right:1px solid var(--line);
+  background:var(--panel);position:sticky;top:0;height:100vh;
+  display:flex;flex-direction:column;
+}
+.brand{padding:20px 20px 14px;border-bottom:1px solid var(--line)}
+.brand h1{font-size:15px;margin:0 0 3px;letter-spacing:.01em}
+.brand p{margin:0;font-size:11.5px;color:var(--muted)}
+.search{padding:12px 16px;border-bottom:1px solid var(--line)}
+.search input{
+  width:100%;padding:8px 11px;border:1px solid var(--line);border-radius:8px;
+  background:var(--bg);color:var(--text);font-size:13px;font-family:inherit;
+}
+.search input:focus{outline:none;border-color:var(--accent)}
+.nav{flex:1;overflow-y:auto;padding:10px 8px 30px}
+.nav-group{margin-bottom:14px}
+.nav-cat{
+  font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+  padding:6px 12px;color:var(--muted);
+}
+.nav a{
+  display:block;padding:6px 12px;font-size:13px;color:var(--text);
+  text-decoration:none;border-radius:6px;margin:1px 0;
+  border-left:2.5px solid transparent;
+}
+.nav a:hover{background:var(--accent-soft)}
+.nav a.on{background:var(--accent-soft);border-left-color:var(--accent);font-weight:600;color:var(--accent)}
+.nav a .en{display:block;font-size:10.5px;color:var(--muted);font-weight:400}
+
+/* ---------- 正文 ---------- */
+main{flex:1;min-width:0;padding:44px 52px 100px;max-width:860px}
+.article h2{font-size:27px;margin:0 0 4px;line-height:1.3;letter-spacing:-.01em}
+.article .sub{color:var(--muted);font-size:13px;margin:0 0 8px}
+.badge{
+  display:inline-block;font-size:10.5px;font-weight:600;padding:2px 9px;
+  border-radius:20px;margin-bottom:18px;
+}
+.badge.a{color:var(--cat-a);background:var(--cat-a-bg)}
+.badge.b{color:var(--cat-b);background:var(--cat-b-bg)}
+.badge.c{color:var(--cat-c);background:var(--cat-c-bg)}
+.badge.d{color:var(--cat-d);background:var(--cat-d-bg)}
+.badge.e{color:var(--cat-e);background:var(--cat-e-bg)}
+
+.article p{margin:0 0 15px;font-size:15px}
+.article h3{
+  font-size:15px;margin:30px 0 10px;padding-bottom:6px;
+  border-bottom:1px solid var(--line);
+}
+.article ul,.article ol{margin:0 0 16px;padding-left:22px;font-size:15px}
+.article li{margin-bottom:7px}
+.article strong{font-weight:650}
+.article code{
+  background:var(--accent-soft);padding:1.5px 5px;border-radius:4px;
+  font-size:13px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+.article table{
+  width:100%;border-collapse:collapse;margin:0 0 18px;font-size:13.5px;
+}
+.article th{
+  text-align:left;padding:9px 11px;background:var(--accent-soft);
+  border:1px solid var(--line);font-weight:650;
+}
+.article td{padding:9px 11px;border:1px solid var(--line);vertical-align:top}
+.article blockquote{
+  margin:0 0 18px;padding:12px 16px;border-left:3px solid var(--accent);
+  background:var(--accent-soft);border-radius:0 6px 6px 0;font-size:14.5px;
+}
+.article blockquote p:last-child{margin-bottom:0}
+
+a.wl{
+  color:var(--accent);text-decoration:none;border-bottom:1px solid;
+  border-bottom-color:color-mix(in srgb,var(--accent) 35%,transparent);
+  cursor:pointer;
+}
+a.wl:hover{border-bottom-color:var(--accent)}
+
+.related{margin-top:38px;padding-top:18px;border-top:1px solid var(--line)}
+.related h4{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{
+  font-size:12.5px;padding:4px 11px;border:1px solid var(--line);border-radius:20px;
+  background:var(--panel);cursor:pointer;color:var(--text);text-decoration:none;
+}
+.chip:hover{border-color:var(--accent);color:var(--accent)}
+
+/* 首页 */
+.home-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:12px;margin:18px 0 0}
+.card{
+  border:1px solid var(--line);border-radius:var(--radius);padding:14px 15px;
+  background:var(--panel);cursor:pointer;transition:border-color .12s,transform .12s;
+}
+.card:hover{border-color:var(--accent);transform:translateY(-1px)}
+.card .k{font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
+.card .t{font-size:14px;font-weight:650;margin-bottom:4px;line-height:1.35}
+.card .d{font-size:12px;color:var(--muted);line-height:1.55}
+
+.empty{color:var(--muted);font-size:14px}
+kbd{
+  background:var(--accent-soft);border:1px solid var(--line);border-radius:4px;
+  padding:1px 5px;font-size:11px;font-family:inherit;
+}
+
+.navtoggle{
+  display:none;width:calc(100% - 32px);margin:0 16px 6px;padding:8px 12px;
+  border:1px solid var(--line);border-radius:8px;background:var(--bg);
+  color:var(--text);font-size:13px;font-family:inherit;text-align:left;cursor:pointer;
+}
+.navtoggle:active{background:var(--accent-soft)}
+
+/* 移动端 */
+@media (max-width:820px){
+  .shell{flex-direction:column}
+  aside{width:100%;flex:none;height:auto;position:static;border-bottom:1px solid var(--line)}
+  .navtoggle{display:block}
+  .nav{max-height:0;overflow:hidden;padding:0 8px;transition:max-height .22s ease}
+  .nav.open{max-height:56vh;overflow-y:auto;padding:8px 8px 18px}
+  main{padding:24px 18px 70px}
+  .article h2{font-size:22px}
+  .article table{font-size:12.5px}
+  .article th,.article td{padding:7px 8px}
+  .article td:first-child,.article th:first-child{white-space:nowrap}
+  .home-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside>
+    <div class="brand">
+      <h1>少儿编程教育 · 知识 Wiki</h1>
+      <p>26 个词条 · 项目认知基础设施</p>
+    </div>
+    <div class="search">
+      <input id="q" type="search" placeholder="搜索词条…（按 / 聚焦）" autocomplete="off">
+    </div>
+    <button class="navtoggle" id="nt">目录 ▾</button>
+    <nav class="nav" id="nav"></nav>
+  </aside>
+  <main id="main"></main>
+</div>
+
+<script>
+/* ============================================================
+   词条数据
+   ============================================================ */
+const CATS = [
+  {id:'A', name:'标准与组织', cls:'a'},
+  {id:'B', name:'人与理论', cls:'b'},
+  {id:'C', name:'课程体系', cls:'c'},
+  {id:'D', name:'工具与硬件', cls:'d'},
+  {id:'E', name:'本项目', cls:'e'}
+];
+
+const ENTRIES = [
+
+/* ---------------- A 标准与组织 ---------------- */
+{
+  id:'csta', cat:'A', title:'CSTA', en:'Computer Science Teachers Association',
+  short:'计算机科学教师协会，2004 年由 ACM 创立，发布 K-12 计算机科学标准。',
+  body:`
+<p><b>CSTA</b> 全称 Computer Science Teachers Association，中文一般译作<b>计算机科学教师协会</b>。它是一个<b>组织</b>，不是一套标准——这一点最容易被搞混。</p>
+<h3>基本信息</h3>
+<table>
+<tr><th>项</th><th>内容</th></tr>
+<tr><td>成立</td><td>2004 年，由 <a class="wl" data-id="csta">ACM</a>（美国计算机协会，颁图灵奖的那个）创立</td></tr>
+<tr><td>规模</td><td>25000+ 成员，覆盖 145 个国家</td></tr>
+<tr><td>成员构成</td><td>K-12 编程教师、大学教授、政府成员、企业、非营利组织、家长</td></tr>
+<tr><td>使命</td><td>为全球 K-12 计算机科学教师赋能（empower, engage, advocate）</td></tr>
+<tr><td>主要工作</td><td>制定学科标准、教师培训、行业会议</td></tr>
+<tr><td>合作伙伴</td><td>ACM、政府基金、Google、Microsoft、Oracle、Code.org</td></tr>
+</table>
+<h3>它发布了什么</h3>
+<p>最重要的是 <a class="wl" data-id="csta-standard">CSTA K-12 计算机科学标准</a>（2011 首发，2017 修订）。Code.org、乐高教育、LittleBits、Wonder Workshop 的课程体系都参照它编制。</p>
+<blockquote><p><b>关键区分</b>：CSTA 是<b>制定标准的组织</b>；标准是那个组织的<b>产品</b>。</p></blockquote>
+<h3>它不是什么</h3>
+<p>它<b>不是政府机构</b>，标准<b>不是法定课程大纲</b>。美国没有全国统一课纲，各州自己定。CSTA 标准是"权威参照系"，不是"强制执行文件"。</p>`,
+  rel:['csta-standard','csta-1a']
+},
+{
+  id:'csta-standard', cat:'A', title:'CSTA K-12 标准', en:'CSTA K-12 CS Standards (Revised 2017)',
+  short:'5 个概念领域 × 7 个实践的二维矩阵，分 5 个层级。只描述能力，不含教案。',
+  body:`
+<p>CSTA 发布的 K-12 计算机科学学习标准。<b>2017 年 7 月</b>发布修订版，是目前通用的版本，采用 CC BY-NC-SA 4.0 授权（可自由使用和改编，需署名、非商用）。</p>
+<h3>核心结构：二维矩阵</h3>
+<p>它不是一个知识清单，而是<b>概念 × 实践</b>的矩阵。一条标准 = 一个概念 + 一个实践。</p>
+<p><b>5 个概念领域：</b></p>
+<ul>
+<li><b>计算系统</b> Computing Systems — 硬件、软件、故障排除</li>
+<li><b>网络与互联网</b> Networks &amp; the Internet</li>
+<li><b>数据分析</b> Data &amp; Analysis — 存储、收集、可视化、推断</li>
+<li><b>算法与编程</b> Algorithms &amp; Programming</li>
+<li><b>计算的影响</b> Impacts of Computing — 文化、社交、安全伦理</li>
+</ul>
+<p><b>7 个实践：</b>培育包容的计算文化 / 围绕计算协作 / 识别与定义计算问题 / 开发与使用抽象 / 创造计算产物 / 测试与改进产物 / 交流计算。</p>
+<h3>5 个层级</h3>
+<table>
+<tr><th>层级</th><th>年级</th><th>年龄</th><th>知识边界</th></tr>
+<tr><td><b>1A</b></td><td>K–2</td><td>5–7</td><td>顺序 + 简单循环。无变量、无条件</td></tr>
+<tr><td>1B</td><td>3–5</td><td>8–11</td><td>+ 条件、循环、事件、变量</td></tr>
+<tr><td>2</td><td>6–8</td><td>11–14</td><td>+ 列表、模块化设计、算法比较</td></tr>
+<tr><td>3A</td><td>9–10</td><td>14–16</td><td>+ 复杂程序、面向对象、数据结构</td></tr>
+<tr><td>3B</td><td>11–12</td><td>16–18</td><td>专业化方向（AI、网络安全等）</td></tr>
+</table>
+<h3>怎么用</h3>
+<ul>
+<li>做知识图谱的<b>判定依据</b>（本项目已把 37 个节点映射到 1A 编号）</li>
+<li>判断一门课是否<b>超纲</b></li>
+<li>判断一门课是否<b>残缺</b>（只覆盖算法编程、忽略数据/影响/出处）</li>
+</ul>
+<blockquote><p><b>注意</b>：标准里<b>没有教案</b>。只有"应该能做什么"，没有"怎么教"。想要教案得去 CAL 或 Code.org。</p></blockquote>`,
+  rel:['csta','csta-1a','kg']
+},
+{
+  id:'csta-1a', cat:'A', title:'CSTA Level 1A', en:'Level 1A (Grades K-2)',
+  short:'5-7 岁的 18 条标准。核心只有三件事：排顺序、用循环、自己找错。',
+  body:`
+<p>CSTA 标准中对应 <b>K-2 年级（5-7 岁）</b>的层级，共 <b>18 条</b>标准。这是孩子当前及未来 3 年所处的层级。</p>
+<h3>三条硬约束</h3>
+<ul>
+<li><b>1A-AP-10 原文</b>：develop programs with <b>sequences and simple loops</b> — 只到顺序和简单循环</li>
+<li><b>没有条件判断（if）</b>：那是 1B（8 岁+）的内容</li>
+<li><b>没有变量</b>：同样属于 1B</li>
+</ul>
+<blockquote><p>任何在 6 岁教 if / 变量的课，都<b>超出官方标准</b>。这是判断课程是否"抢跑"的硬标尺。</p></blockquote>
+<h3>18 条速览</h3>
+<p><b>计算系统（3 条）</b>：选对软件 / 认识硬件及其功能 / 用准确术语描述故障</p>
+<p><b>网络（1 条）</b>：知道密码是什么、为什么用</p>
+<p><b>数据（3 条）</b>：存储与检索信息 / 多种可视化呈现同一数据 / 从图表中找规律并预测</p>
+<p><b>算法与编程（8 条）</b>：用算法模拟日常过程 / 用符号表示信息 / <b>用顺序和循环做程序</b> / <b>分解</b>步骤 / 制定计划 / 注明出处 / <b>调试</b> / 讲清迭代过程</p>
+<p><b>计算的影响（3 条）</b>：比较技术前后的变化 / 在线尊重合作 / 保护登录信息</p>
+<h3>最容易被忽略的 5 条</h3>
+<p>多数培训机构只覆盖"算法与编程"里的顺序循环，几乎不碰：</p>
+<ul>
+<li><b>调试</b>（1A-AP-14）— 独立解决问题的分水岭</li>
+<li><b>表达与交流</b>（1A-AP-15）— 能讲清才算真懂</li>
+<li><b>硬件故障描述</b>（1A-CS-03）— 建立"技术我能掌控"的态度</li>
+<li><b>数据可视化</b>（1A-DA-06/07）— AI 时代基本素养</li>
+<li><b>注明出处</b>（1A-AP-13）— 数字公民第一课</li>
+</ul>
+<blockquote><p><b>一句话记住</b>：1A 的全部野心只有三件事——会排顺序、会用循环、会自己找错。其余 15 条都是周边能力。</p></blockquote>`,
+  rel:['csta-standard','kg','levels']
+},
+
+/* ---------------- B 人与理论 ---------------- */
+{
+  id:'papert', cat:'B', title:'Seymour Papert', en:'西摩·佩珀特 (1928–2016)',
+  short:'MIT 教授，Logo 语言创始人，建构主义提出者。整个幼儿编程的思想源头。',
+  body:`
+<p>南非裔美国数学家、计算机科学家、教育家，MIT 教授。他是<b>整个幼儿编程教育的思想源头</b>——今天所有"让孩子用编程表达自己"的主张，都可以追到他这里。</p>
+<h3>三个关键贡献</h3>
+<table>
+<tr><th>贡献</th><th>时间</th><th>意义</th></tr>
+<tr><td><b>Logo 语言</b></td><td>1960 年代</td><td>第一个专为儿童设计的编程语言。让孩子指挥一只"小乌龟"走路线、画图形</td></tr>
+<tr><td><b>《Mindstorms》</b></td><td>1980</td><td>提出"儿童应该给计算机编程，而不是被计算机编程"</td></tr>
+<tr><td><b><a class="wl" data-id="constructionism">建构主义</a></b></td><td>贯穿</td><td>知识不是被传递的，是在"造东西"的过程中建构的</td></tr>
+</table>
+<h3>他的核心主张</h3>
+<blockquote><p>孩子应该<b>控制</b>电脑，用电脑做实验、探索、表达自己。而不是反过来被电脑教。</p></blockquote>
+<p>这句话是对当时（乃至现在）"教育软件=出题机器"的直接反对。</p>
+<h3>为什么今天还要知道他</h3>
+<ul>
+<li><b><a class="wl" data-id="bers">Bers</a> 是他的学生</b>。Bers 的整本书（《编程游乐园》）是在完成 Papert 没做完的事</li>
+<li><b>Logo 的"小乌龟走路线"</b>，就是今天 Bee-Bot、Matatalab、KIBO 的原型。形式变了，逻辑没变</li>
+<li><b>MIT Media Lab 的传承</b>：Papert → Resnick（Scratch 作者）→ 今天的 Scratch 生态</li>
+</ul>
+<blockquote><p><b>对你的用处</b>：当你看到一门课说"用 AI 自适应出题，精准补弱项"——它在做 Papert 反对的事。当你看到孩子"造出了自己的东西"——那是 Papert 主张的事。</p></blockquote>`,
+  rel:['bers','constructionism','scratchjr']
+},
+{
+  id:'bers', cat:'B', title:'Marina Umaschi Bers', en:'玛丽娜·乌玛什·伯斯',
+  short:'Tufts/BC 教授，ScratchJr 共同设计者、KIBO 主导者、CAL 与《编程游乐园》作者。',
+  body:`
+<p>阿根廷裔美国学者，Boston College（原 Tufts）教授，跨学科研究组 <b>DevTech</b> 负责人。她是<b>本项目所有课程设计的理论来源</b>。</p>
+<h3>学术脉络</h3>
+<ul>
+<li>布宜诺斯艾利斯大学学士 → 波士顿大学教育学/理学硕士 → <b>MIT Media Lab 博士</b></li>
+<li>导师：<a class="wl" data-id="papert">Seymour Papert</a>（Logo 语言创始人）</li>
+<li>与 Mitch Resnick（Scratch 作者）是 MIT 同学</li>
+</ul>
+<h3>她造了哪些东西</h3>
+<table>
+<tr><th>产物</th><th>她的角色</th><th>时间</th></tr>
+<tr><td><a class="wl" data-id="scratchjr">ScratchJr</a></td><td><b>共同研发</b>（与 Resnick、PICO 的 Paula Bonta 三人）</td><td>2014 发布</td></tr>
+<tr><td><a class="wl" data-id="kibo">KIBO</a></td><td><b>主导</b>（DevTech 原型 KIWI → 与 KinderLab 商业化）</td><td>2013–14</td></tr>
+<tr><td><a class="wl" data-id="cal">CAL</a> 课程</td><td>主导设计</td><td>持续迭代</td></tr>
+<tr><td><a class="wl" data-id="playground">Playground 理论</a></td><td>提出者</td><td>2012 起</td></tr>
+</table>
+<h3>主要著作</h3>
+<table>
+<tr><th>书</th><th>年份</th><th>内容</th></tr>
+<tr><td><i>Blocks to Robots</i></td><td>2007</td><td>早期教育课堂里的技术</td></tr>
+<tr><td><i>Designing Digital Experiences for Positive Youth Development: From Playpen to Playground</i></td><td>2012</td><td><a class="wl" data-id="ptd">PTD</a> 框架，playpen/playground 比喻的来源</td></tr>
+<tr><td><i><a class="wl" data-id="playground">Coding as a Playground</a></i></td><td>2018 / 2021（二版）</td><td>核心著作，提出<a class="wl" data-id="powerful-ideas">七种强大理念</a></td></tr>
+<tr><td><i>Beyond Coding: How Children Learn Human Values through Programming</i></td><td>2022</td><td>编程如何传递人类价值</td></tr>
+</table>
+<h3>她提出的四个核心概念</h3>
+<ul>
+<li><a class="wl" data-id="playground">Playground vs Playpen</a>（操场 vs 围栏）</li>
+<li><a class="wl" data-id="powerful-ideas">七种 Powerful Ideas</a></li>
+<li><a class="wl" data-id="six-c">6C's 六种行为</a>（PTD 框架的观察维度）</li>
+<li><a class="wl" data-id="cal">CAL 教学法</a>（编程作为另一种语言）</li>
+</ul>
+<blockquote><p><b>一处需要注意的利益关系</b>：Bers 既是学者，也是 KIBO 的商业联合创始人（KinderLab Robotics）。这不违规，但要知道——所以 CAL 课程设计成可以跑在 ScratchJr 上，不必非买 KIBO。</p></blockquote>`,
+  rel:['papert','scratchjr','kibo','cal','playground','powerful-ideas','six-c','ptd']
+},
+{
+  id:'constructionism', cat:'B', title:'建构主义 Constructionism', en:'Constructionism（Papert）',
+  short:'知识不是被传递的，是在"造出一个可分享的作品"的过程中建构的。',
+  body:`
+<p>Papert 基于皮亚杰的 constructivism（建构主义认识论）发展出的学习理论。中文两个词常混译，需要区分：</p>
+<table>
+<tr><th></th><th>Constructivism（皮亚杰）</th><th>Constructionism（Papert）</th></tr>
+<tr><td>主张</td><td>知识是学习者主动建构的，不是被动接收的</td><td>在<b>造出一个外部作品</b>的过程中，知识建构得最牢固</td></tr>
+<tr><td>关键</td><td>认知结构</td><td><b>public entity</b>（可公开分享的实体）</td></tr>
+<tr><td>教学含义</td><td>要让学生自己想</td><td>要让学生<b>做出东西并给别人看</b></td></tr>
+</table>
+<h3>为什么"作品"是关键</h3>
+<p>Papert 认为，思维只有在被<b>外化成一个可被人看、可被人评、可被人改的东西</b>时，才会变得清晰和可修正。</p>
+<p>这解释了幼儿编程课程里为什么必须有"作品 + 展示"：</p>
+<ul>
+<li>没有作品 → 概念停留在"听说过"</li>
+<li>没有展示 → 作品失去意义，动机枯竭</li>
+</ul>
+<blockquote><p><b>这条理论直接支撑了三个设计</b>：每课必须有成品；每课末必须"讲给爸爸听"；每单元末必须有"开放日/首映礼"。</p></blockquote>
+<h3>与行为主义的对比</h3>
+<p>行为主义（出题—答题—评分—下一题）恰恰是 constructivism 的反面：它把知识当成可传递的碎片。多数"AI 自适应刷题"产品属于这一类。</p>`,
+  rel:['papert','playground','powerful-ideas']
+},
+{
+  id:'playground', cat:'B', title:'编程游乐园', en:'Coding as a Playground / Playpen vs Playground',
+  short:'Bers 的核心比喻：好教育是操场不是围栏。也是她 2018/2021 年那本书的书名。',
+  body:`
+<p>Bers 提出的核心比喻，也是她代表作的书名（<i>Coding as a Playground: Programming and Computational Thinking in the Early Childhood Classroom</i>，2018 首版 / 2021 二版）。</p>
+<h3>两个词的区别</h3>
+<table>
+<tr><th></th><th>Playpen 围栏</th><th>Playground 操场</th></tr>
+<tr><td>空间</td><td>封闭、有限、四周围起来</td><td>有边界，但内部开放</td></tr>
+<tr><td>孩子的角色</td><td>被放进去、被保护、被动</td><td>主动探索、自己发明玩法</td></tr>
+<tr><td>结果</td><td>安全但无聊，学不到东西</td><td>有风险，但成长快</td></tr>
+<tr><td>产品对应</td><td>点按钮 → 得分 → 下一关</td><td>给一套材料，随便造</td></tr>
+</table>
+<h3>作为判断工具</h3>
+<p>拿到任何一个编程 App 或课程，问一句：<b>这是操场还是围栏？</b></p>
+<ul>
+<li>孩子是<b>创造者</b>还是<b>消费者</b>？</li>
+<li>有没有"造出自己的东西"的空间？</li>
+<li>有没有"多种正确答案"的可能？</li>
+</ul>
+<blockquote><p>按这个尺子，<b>90% 的商业少儿编程 App 是围栏</b>。ScratchJr 是操场（给积木，随便造）。</p></blockquote>
+<h3>理论出处</h3>
+<p>比喻最早出现在 2012 年的 <i>Designing Digital Experiences for Positive Youth Development: <b>From Playpen to Playground</b></i>——书名本身就是这个论点。</p>
+<h3>操场能促进什么</h3>
+<p>Bers 主张操场促进<b>全面发展</b>：认知、社会情感、语言、道德、身体、甚至精神层面。这是她不把编程窄化为"思维训练"的理由。</p>`,
+  rel:['bers','ptd','powerful-ideas','cal']
+},
+{
+  id:'ptd', cat:'B', title:'PTD 积极技术发展', en:'Positive Technological Development',
+  short:'Bers 的框架：技术使用行为可以分为六类，对应六种发展成果。6C 就出自这里。',
+  body:`
+<p>Bers 提出的理论框架，用于评估"一项技术对儿童发展的影响是积极的还是消极的"。全称 Positive Technological Development。</p>
+<h3>核心逻辑</h3>
+<p>不是问"这个技术好不好"，而是问：<b>孩子用这个技术时，在做哪一类行为？</b> 六类行为对应六种发展成果。</p>
+<table>
+<tr><th>行为（<a class="wl" data-id="six-c">6C</a>）</th><th>对应的个人发展</th></tr>
+<tr><td>Content creation 内容创造</td><td>能力感、技术流利度</td></tr>
+<tr><td>Creativity 创造力</td><td>自信、自我表达</td></tr>
+<tr><td>Collaboration 协作</td><td>关怀、社会连接</td></tr>
+<tr><td>Communication 沟通</td><td>表达、被理解</td></tr>
+<tr><td>Community building 共同体建设</td><td>归属、贡献</td></tr>
+<tr><td>Choices of conduct 行为选择</td><td>品格、道德判断</td></tr>
+</table>
+<h3>怎么用</h3>
+<p>CAL 官方给每个课程单元都打了 6C 分（每项 0–3 分）。例如 CAL 一年级课程六项全是 <b>3/3</b>——说明他们是<b>故意设计</b>让六项都覆盖，不是碰运气。</p>
+<blockquote><p><b>对你的用处</b>：这六项可以直接当你课后观察表的六行，比"今天表现好不好"精确得多。</p></blockquote>
+<h3>特别之处</h3>
+<p>PTD 里有一项是<b>品格</b>（Choices of conduct），这在教育技术框架里非常罕见。多数框架只谈认知和技能。这是 Bers 后来写《Beyond Coding》的起点。</p>`,
+  rel:['bers','six-c','playground']
+},
+{
+  id:'powerful-ideas', cat:'B', title:'七种 Powerful Ideas', en:'Powerful Ideas of Computer Science',
+  short:'算法、模块化、控制结构、表示、软硬件、设计过程、调试。工具消失后依然有效的东西。',
+  body:`
+<p>Bers 在《编程游乐园》第 8 章系统提出的七个概念。这是<b>幼儿编程真正的教学内容</b>——不是积木，是思想。</p>
+<h3>为什么叫"powerful"</h3>
+<blockquote><p>它们的力量在于：<b>即使具体的工具消失了，这些思想依然有效。</b></p></blockquote>
+<p>ScratchJr 十年后可能不存在了，但这七条会跟着孩子一辈子。</p>
+<h3>七条清单</h3>
+<table>
+<tr><th>#</th><th>名称</th><th>定义</th><th>幼儿期怎么体现</th></tr>
+<tr><td>1</td><td><b>算法</b> Algorithms</td><td>有序的步骤序列</td><td>讲一件事要按顺序说</td></tr>
+<tr><td>2</td><td><b>模块化</b> Modularity</td><td>大任务拆成可复用的小单元</td><td>"办生日会"要拆成好几件事</td></tr>
+<tr><td>3</td><td><b>控制结构</b> Control Structures</td><td>指令的执行顺序（重复、条件、事件）</td><td>按这个键 → 发生那件事（因果）</td></tr>
+<tr><td>4</td><td><b>表示</b> Representation</td><td>用符号代表实物/信息</td><td>红色代表停；箭头代表方向</td></tr>
+<tr><td>5</td><td><b>硬件/软件</b></td><td>软硬件协同工作</td><td>会动的玩具是被人做出来的，不是魔法</td></tr>
+<tr><td>6</td><td><b>设计过程</b> Design Process</td><td>迭代：问→想→计划→造→测→改→分享</td><td>做不好就改，改完再试</td></tr>
+<tr><td>7</td><td><b>调试</b> Debugging</td><td>找出并修正错误</td><td>检查作业、找茬</td></tr>
+</table>
+<h3>两个关键洞察</h3>
+<p><b>① 后两条不是"知识"，是"过程/习惯"。</b> 也就是说，Bers 认为教孩子"怎么坚持改到对"比教他"认识几个积木"更重要。这直接支撑了"兴趣、韧性、创造力"这类目标。</p>
+<p><b>② 这七条和 <a class="wl" data-id="ct-four">计算思维四要素</a>不是同一套。</b> 七条里有"表示"和"软硬件"，四要素里没有；四要素里有"模式识别"单列，七条里归在控制结构/算法。</p>
+<blockquote><p><b>本项目的知识图谱用的就是这七条</b>（加上 CSTA 编号映射），因为它是官方课程的能力框架，映射成本最低。</p></blockquote>`,
+  rel:['bers','ct-four','cal','kg','levels']
+},
+{
+  id:'six-c', cat:'B', title:"6C's 六种行为", en:'Six C\'s of PTD',
+  short:'内容创造、创造力、协作、沟通、共同体建设、行为选择。CAL 的课堂观察维度。',
+  body:`
+<p><a class="wl" data-id="ptd">PTD</a> 框架里的六种行为，是 Bers 用来描述"孩子在操场上到底在做什么"的分类。也是 <a class="wl" data-id="cal">CAL</a> 课程的观察和评估维度。</p>
+<table>
+<tr><th>C</th><th>中文</th><th>具体表现</th><th>课程里怎么设计</th></tr>
+<tr><td><b>Content creation</b></td><td>内容创造</td><td>造出一个能跑的程序</td><td>每单元末的开放项目</td></tr>
+<tr><td><b>Creativity</b></td><td>创造力</td><td>做"个人化"的东西，不照抄</td><td>用自己的故事/自画像/录音</td></tr>
+<tr><td><b>Collaboration</b></td><td>协作</td><td>一起编程、借材料、共同完成</td><td>"协作网"、感谢卡</td></tr>
+<tr><td><b>Communication</b></td><td>沟通</td><td>讲清自己做了什么</td><td><b>技术圈</b>（technology circle）</td></tr>
+<tr><td><b>Community building</b></td><td>共同体建设</td><td>贡献给集体</td><td>开放日、作品展、demo day</td></tr>
+<tr><td><b>Choices of conduct</b></td><td>行为选择</td><td>面对"如果…会怎样"</td><td>讨论规则、公平、责任</td></tr>
+</table>
+<h3>用法一：课后观察表</h3>
+<p>每节课后按六项打分（0–3）。这是<b>行为观察</b>，不是知识测验。1 对 1 时可以简化成三档：出现了 / 部分出现 / 没出现。</p>
+<h3>用法二：判断课程设计是否残缺</h3>
+<p>一门课如果只覆盖 Content creation（做出东西），不覆盖 Communication（讲给别人听）和 Community（展示），那它至少丢了三分之一的价值——而丢掉的正是维持兴趣的部分。</p>
+<blockquote><p><b>最特别的一项</b>：Choices of conduct（行为选择）关注的是<b>品格</b>。这在本项目里对应的是"我希望他成为什么样的人"，而不是"他学会了什么"。</p></blockquote>`,
+  rel:['ptd','bers','cal','curriculum']
+},
+{
+  id:'ct', cat:'B', title:'计算思维', en:'Computational Thinking',
+  short:'Wing 2006 年提出。是解决问题的思维方式，不等于编程。',
+  body:`
+<p>由 Jeannette Wing 在 2006 年的文章《Computational Thinking》中系统提出，此后成为全球 CS 教育的核心概念。</p>
+<h3>Wing 的原始定义</h3>
+<blockquote><p>计算思维是<b>植根于计算机科学的问题解决技能集</b>，包含：解决问题、设计系统、理解人类行为。</p></blockquote>
+<p>她强调这是一种<b>态度和技能，适用于所有人，不只是计算机科学家</b>。</p>
+<h3>包含什么</h3>
+<p>通常被拆成：识别模式、把复杂问题拆成小步、组织步骤序列、抽象、算法化。</p>
+<h3>两个常见误解</h3>
+<table>
+<tr><th>误解</th><th>事实</th></tr>
+<tr><td>计算思维 = 编程</td><td>不等于。可以不用电脑培养（<a class="wl" data-id="unplugged">不插电</a>），也可以编程但不培养思维（照抄）</td></tr>
+<tr><td>计算思维 = 只属于 STEM</td><td>Bers 明确反对这种窄化，她主张编程首先是<b>表达</b></td></tr>
+</table>
+<h3>Bers 的批评（重要）</h3>
+<p>Bers 认为把编程定位成"思维训练"是<b>一种窄化</b>。她的立场：编程首先是<b>读写能力</b>和<b>表达工具</b>，其次才是思维训练。</p>
+<blockquote><p>这个分歧很实际：如果目标是"思维训练"，课程会变成一道道题；如果目标是"表达"，课程会变成一个个作品。<b>本项目选后者。</b></p></blockquote>
+<h3>与本项目的关系</h3>
+<p>知识图谱的 A 线（计算思维）用了六项子能力：分解、模式识别、抽象、算法、调试、评估。<b>刻意避开了"四要素"的框架</b>，改用更细的六项，以便和图谱的 B 线（编程概念）区分开。</p>`,
+  rel:['ct-four','powerful-ideas','unplugged','bers']
+},
+{
+  id:'ct-four', cat:'B', title:'计算思维四要素', en:'Four Elements of Computational Thinking',
+  short:'拆解、模式识别、抽象、算法。国内主流框架，Matatalab 课程用的就是这套。',
+  body:`
+<p>国内少儿编程领域最流行的一套框架，常被简称为"计算思维四要素"或"拆解思维/模式识别/抽象思维/算法思维"。</p>
+<table>
+<tr><th>要素</th><th>含义</th></tr>
+<tr><td><b>拆解</b> Decomposition</td><td>把大问题拆成小问题</td></tr>
+<tr><td><b>模式识别</b> Pattern Recognition</td><td>发现重复和规律</td></tr>
+<tr><td><b>抽象</b> Abstraction</td><td>抓住关键、忽略次要</td></tr>
+<tr><td><b>算法</b> Algorithm</td><td>设计解决问题的步骤</td></tr>
+</table>
+<h3>它和 Bers 七种理念的关系</h3>
+<p><b>不是同一套，不能混用。</b></p>
+<table>
+<tr><th>对比</th><th>Bers 七种</th><th>四要素</th></tr>
+<tr><td>数量</td><td>7</td><td>4</td></tr>
+<tr><td>独有项</td><td>表示、软硬件、设计过程、调试</td><td>模式识别（单列）、拆解（单列）</td></tr>
+<tr><td>侧重</td><td>表达 + 创造 + 品格</td><td>思维方法 + 问题解决</td></tr>
+</table>
+<blockquote><p>同名概念边界不同：Bers 的"算法"= 有序步骤；四要素的"算法思维"= 解决问题的方法与优劣比较。</p></blockquote>
+<h3>谁在用</h3>
+<p><a class="wl" data-id="matatalab">Matatalab</a> 的每份教案都标注了这四个目标。国内多数机构课程也用这套。</p>
+<blockquote><p><b>对本项目的含义</b>：如果用 Matatalab 的课程，需要做一层"四要素 → 七种理念"的转换映射，才能对齐知识图谱。多一层转换，就多一层出错的可能。</p></blockquote>`,
+  rel:['ct','powerful-ideas','matatalab','kg']
+},
+
+/* ---------------- C 课程体系 ---------------- */
+{
+  id:'cal', cat:'C', title:'CAL 课程体系', en:'Coding as Another Language',
+  short:'ScratchJr 官方课程。不是课程包，是一套教学法：编程作为另一种语言。',
+  body:`
+<p><b>Coding as Another Language</b>（编程作为另一种语言），由 <a class="wl" data-id="bers">Bers</a> 及 DevTech 团队开发。它是 <a class="wl" data-id="scratchjr">ScratchJr</a> 官网指定的<b>官方课程</b>，采用 CC BY-NC-SA 3.0 授权（可免费用、可改编，需署名、非商用）。</p>
+<h3>先破一个误解</h3>
+<p>CAL 不是"一个课程包"，是<b>一套教学立场 + 一套课程组织方法</b>。具体课程（单元、课时）是它的产物，且不断迭代（官网挂着"Past Iterations"）。</p>
+<h3>四个理论框架</h3>
+<table>
+<tr><th>框架</th><th>含义</th></tr>
+<tr><td><b>Coding as a Playground</b></td><td>编程是操场不是围栏。欢迎玩，促进全面发展</td></tr>
+<tr><td><b>Coding as Another Language</b></td><td>编程是读写能力。像学母语一样，在有意义的语境里用会</td></tr>
+<tr><td><b>Coding as a Bridge</b></td><td>编程是连接语言、数学、艺术、科学的桥</td></tr>
+<tr><td><b>Coding as a Palette of Virtues</b></td><td>编程过程天然遇到品格选择（谦逊/坚持/尊重/帮助）</td></tr>
+</table>
+<h3>课程怎么组织</h3>
+<table>
+<tr><th>层级</th><th>规模</th></tr>
+<tr><td>课程</td><td>一学年：24 课 / 18 小时</td></tr>
+<tr><td><b>单元</b></td><td><b>12 课，围绕一本绘本</b></td></tr>
+<tr><td>课时</td><td>45–60 分钟</td></tr>
+<tr><td>活动</td><td>5–35 分钟</td></tr>
+</table>
+<p>已知的两个年级：</p>
+<ul>
+<li><b>Kindergarten</b>（24 课）：<i>A Computer Called Katherine</i> + <i>Knuffle Bunny</i></li>
+<li><b>Grade 1</b>（24 课）：<i>Ada Lovelace: Poet of Science</i> + <i>Where the Wild Things Are</i></li>
+</ul>
+<p>书目搭配逻辑：<b>一本计算机人物传记</b>（建立"编程是人做的事"）+ <b>一本经典绘本</b>（建立叙事结构）。</p>
+<h3>七种活动类型</h3>
+<table>
+<tr><th>类型</th><th>功能</th></tr>
+<tr><td>Warm-up games 热身游戏</td><td>不插电，引入或强化概念</td></tr>
+<tr><td>Design challenges 设计挑战</td><td>有明确目标，巩固技能</td></tr>
+<tr><td>Free explorations 自由探索</td><td>瞎玩，扩展技能边界</td></tr>
+<tr><td>Expressive explorations 表达性探索</td><td>做自己的东西，促进创造</td></tr>
+<tr><td>Writing activities 写作活动</td><td>设计日志，连接读写</td></tr>
+<tr><td>Technology circles 技术圈</td><td>分享与反思</td></tr>
+<tr><td>Final project 开放项目</td><td>单元高潮，给家人展示</td></tr>
+</table>
+<h3>教师工具链</h3>
+<p><a class="wl" data-id="design-journal">设计日志</a>、词汇表、课程路线图、技术圈、调试板、Star and a Wish、Show What You Know（总结性评估）、Project Rubric（评分量表）、协作网。</p>
+<h3>教师资源</h3>
+<ul>
+<li>官网：sites.bc.edu/codingasanotherlanguage</li>
+<li>幼儿园课程页（含 24 课、词汇表、设计日志下载）</li>
+<li>多语言版本：西/希伯来/土耳其/希腊/葡萄牙/韩语 —— <b>没有中文</b></li>
+</ul>
+<blockquote><p><b>最值钱的不是那 24 节课，是它回答了"凭什么这么教"。</b> 有了答案，你可以自己造 100 节课。</p></blockquote>`,
+  rel:['bers','scratchjr','kibo','powerful-ideas','six-c','animated-genres','design-journal','matatalab']
+},
+{
+  id:'animated-genres', cat:'C', title:'Animated Genres 课程', en:'Animated Genres Classroom Curriculum (K-2)',
+  short:'ScratchJr 官方的短课程：3 模块 8 课 + 3 项目，12 小时。拼贴画→故事→游戏。',
+  body:`
+<p>ScratchJr 官方发布的 K-2 课程之一，与 CAL 并列。特点是<b>短小、结构极清晰</b>，最适合家庭场景。</p>
+<h3>总设计</h3>
+<p>按 <b>3 种作品体裁</b>递进，共 8 课 + 3 个项目 = 12 小时 / 6 周（每周 2 次，每次 1 小时）。</p>
+<table>
+<tr><th>模块</th><th>内容</th><th>规模</th></tr>
+<tr><td>1</td><td>Interactive Collage 互动拼贴画</td><td>4 课 + 1 项目 = 5 小时</td></tr>
+<tr><td>2</td><td>Interactive Story 互动故事</td><td>3 课 + 1 项目 = 5 小时</td></tr>
+<tr><td>3</td><td>Game 游戏</td><td>1 课 + 1 项目 = 2 小时</td></tr>
+</table>
+<h3>八个课时的标题</h3>
+<ol>
+<li>Instructions, Sequencing, and an Introduction to ScratchJr</li>
+<li>Same Block Sequencing and Motion</li>
+<li>Start on Green Flag Block, End Block, and Choosing Characters</li>
+<li>Backgrounds and Review of Programming Multiple Characters</li>
+<li>Speed</li>
+<li><b>Numbers and Repeating Sequences</b>（数字 + 重复 = 循环的入口）</li>
+<li>Speech Bubbles, Sounds, Pages, Wait for</li>
+<li>Start on Bump, Start on Tap, Send and Receive Messages, Stop</li>
+</ol>
+<h3>递进逻辑（很漂亮）</h3>
+<blockquote><p>拼贴画（静态 + 运动）→ 故事（时间序列 + 叙事）→ 游戏（交互 + 事件 + 因果）</p></blockquote>
+<p>从"东西会动"到"事情按顺序发生"到"我点它它有反应"——<b>这正是编程认知的三级台阶</b>。</p>
+<h3>第 1 课的真实流程（分钟级，官方原文）</h3>
+<table>
+<tr><th>时间</th><th>环节</th></tr>
+<tr><td>2.5 分</td><td>Introduction：说明为什么教编程，问孩子知道编程是什么吗</td></tr>
+<tr><td>10 分</td><td><b>Simon Says</b>：讨论"游戏能不能玩下去取决于指令是否清晰"</td></tr>
+<tr><td>15 分</td><td><b>Program the Teacher</b>：孩子指挥老师走到指定位置，指令必须具体（"走 4 步"不能说"往前走"）；失败时要改指令</td></tr>
+<tr><td>5 分</td><td>Classroom Rules：和孩子一起定 iPad 使用规则，写下来挂出来</td></tr>
+<tr><td>2.5 分</td><td>Getting Started：发 iPad，教新建项目</td></tr>
+<tr><td>10 分</td><td>Using Blocks：老师演示拖积木，孩子跟做</td></tr>
+<tr><td><b>10 分</b></td><td><b>Free Exploration</b>：随便拖积木看猫去哪（无目标，纯探索）</td></tr>
+<tr><td>5 分</td><td>Wrap Up：演示保存，每人保存，预告下节课</td></tr>
+</table>
+<blockquote><p><b>注意</b>：官方第 1 课的核心活动就是 "Simon Says + 指挥老师"。这和本项目《机器人爸爸》是同一个设计——这不是巧合，是幼儿编程的标准起手式。<b>我们多做了一件事：让机器人"故意犯傻"（太字面/顺序反/漏步），提前埋调试的伏笔。</b></p></blockquote>
+<h3>资源</h3>
+<p>完整 PDF：scratchjr.org/curricula/animatedgenres/full.pdf（已本地保存）</p>`,
+  rel:['cal','scratchjr','unplugged','curriculum']
+},
+{
+  id:'matatalab', cat:'C', title:'Matatalab 玛塔创想', en:'Matatalab',
+  short:'2017 年深圳创立，无屏实物编程机器人。4-6 岁启蒙系列四阶共 80 课，每课配教案+PPT+评价表。',
+  body:`
+<p>中国公司玛塔创想（Matatalab），2017 年成立于深圳。产品是<b>无屏实物编程机器人</b>，定位 3–9 岁（家庭版主打 4–9 岁）。</p>
+<h3>工作原理</h3>
+<p>把编程块排在控制板上 → 控制塔"看见"这些块（图像识别）→ 发指令给机器人 → 机器人在地图上走。不需要连线、不需要屏幕。</p>
+<h3>4–6 岁启蒙系列（主力课程）</h3>
+<p>四阶，<b>每阶 20 课时，共 80 课时</b>。</p>
+<table>
+<tr><th>阶</th><th>硬件</th><th>核心内容</th></tr>
+<tr><td>第一阶</td><td>Coding Set</td><td><b>方向、序列、参数</b>。前 8 课"老猫和小老鼠"，<b>后 12 课"车"主题</b></td></tr>
+<tr><td>第二阶</td><td>Pro Set</td><td><b>循环</b>、音乐、绘画。5 单元：侦探/园丁/艺术家/音乐家/嘉年华</td></tr>
+<tr><td>第三阶</td><td>Pro Set+</td><td>方位、坐标、序列、参数、循环、<b>比较不同算法优劣</b></td></tr>
+<tr><td>第四阶</td><td>Pro Set++</td><td>项目制跨学科；路线编程 + 音乐编程结合</td></tr>
+</table>
+<h3>其他课程线</h3>
+<ul>
+<li><b>Matatalab Lite</b>：16 课，从"机器怎么想"讲起</li>
+<li><b>Learning Station</b>：12 课，对齐 ISTE/NGSS/CSTA</li>
+<li><b>TBP 创意编程</b>（Tale-Bot Pro）：一阶/二阶各 16 课 + 1 次展示</li>
+<li><b>机构版</b>：初/中/高阶各 40 课时，共 120 课时</li>
+<li><b>小学段</b>：6 阶段，中阶含函数，高阶含传感器/状态机/算法</li>
+</ul>
+<h3>真正的优势：每课交付齐</h3>
+<p>教案 PDF + PPT + 评价工具表 PDF + 闪卡 ZIP，并且每课标注 <b>CSTA 目标编号</b> + <b><a class="wl" data-id="ct-four">计算思维四要素</a>目标</b>。</p>
+<blockquote><p>这意味着：买硬件 = 拿到一套中文的、带 PPT 的、带评价表的、标注 CSTA 编号的现成课程。<b>这是它解决"备课成本"的方式。</b></p></blockquote>
+<h3>生态</h3>
+<p>硬件 + 课程 + 赛事（MWRC）+ 实物编程能力等级测评（发证书）。</p>
+<h3>价格</h3>
+<p>家庭版（Coding Set）约 ¥700–1300，活动价常见 ¥700 上下。Pro Set、音乐/绘画/传感器扩展包另计。</p>
+<blockquote><p><b>注意框架差异</b>：Matatalab 用计算思维四要素，<a class="wl" data-id="cal">CAL</a> 用 Bers 七种理念。<b>两套不能混着上</b>，否则概念边界冲突，知识图谱无法统一映射。</p></blockquote>`,
+  rel:['ct-four','cal','kibo','beebot','curriculum']
+},
+{
+  id:'unplugged', cat:'C', title:'不插电编程', en:'Unplugged Coding',
+  short:'不用电脑教编程。幼儿期建立概念最有效，但长期单一会失去兴趣。',
+  body:`
+<p>不用电脑、不用屏幕，通过身体动作、纸笔、卡片、实物游戏来教编程概念。概念由 CS Unplugged 团队在全球推广。</p>
+<h3>为什么有效</h3>
+<ul>
+<li><b>概念在身体上体验最深刻</b>：让爸爸走 4 步，比在屏幕上拖 4 块积木更能体会"参数"</li>
+<li><b>没有工具门槛</b>：不需要识字、不需要鼠标控制</li>
+<li><b>允许失败在安全环境里发生</b>：机器人（爸爸）做错了，孩子是安全的</li>
+</ul>
+<h3>典型活动</h3>
+<table>
+<tr><th>概念</th><th>活动</th></tr>
+<tr><td>顺序 / 指令</td><td>Simon Says（老师说）、指挥真人走路</td></tr>
+<tr><td>算法</td><td>让他口述"怎么刷牙"，你严格照做</td></tr>
+<tr><td>循环</td><td>拍手-跺脚重复节奏，找出"在重复什么"</td></tr>
+<tr><td>条件</td><td>"如果是红色的就拍手"</td></tr>
+<tr><td><b>调试</b></td><td>故意给错程序，让他找错（把错误放到机器人身上，孩子敢说）</td></tr>
+</table>
+<h3>定位：入口，不是主线</h3>
+<blockquote><p>不插电适合承担"<b>第一次理解</b>"的任务。一旦概念建立，必须立刻转到"能造出会动的东西"的媒介上。</p></blockquote>
+<p>原因很实际：<b>长期只有纸笔和实物，孩子会失去兴趣</b>。因为缺少"我造的东西真的跑起来了"这种强反馈。</p>
+<h3>在本项目里的比例</h3>
+<table>
+<tr><th>阶段</th><th>不插电占比</th></tr>
+<tr><td>阶段①（约 6 岁–6;6）</td><td>约 35%</td></tr>
+<tr><td>阶段⑦（13+）</td><td>约 5%</td></tr>
+</table>
+<h3>官方课程里的位置</h3>
+<p><a class="wl" data-id="cal">CAL</a> 把不插电活动放在每节课的<b>最开头</b>（warm-up games，5–10 分钟），用来"引入或强化概念"。<b>这个位置安排是有道理的</b>：先体验，再上机。</p>`,
+  rel:['cal','animated-genres','curriculum','matatalab']
+},
+
+/* ---------------- D 工具与硬件 ---------------- */
+{
+  id:'scratchjr', cat:'D', title:'ScratchJr', en:'ScratchJr',
+  short:'5-7 岁免费图形化编程 App。横排积木，约 20 种，大色块，无需识字。',
+  body:`
+<p>面向 5–7 岁儿童的入门编程语言与环境，<b>免费</b>，iPad / Android / Chromebook 均可。</p>
+<h3>谁做的</h3>
+<p>三方合作（2014 年发布）：</p>
+<ul>
+<li><b>MIT Media Lab · Lifelong Kindergarten</b>（Mitch Resnick，Scratch 的作者）</li>
+<li><b>Tufts/Boston College · DevTech</b>（<a class="wl" data-id="bers">Marina Bers</a>）</li>
+<li><b>Playful Invention Company</b>（Paula Bonta 等）</li>
+</ul>
+<p>由 NSF 资助（DRL-1118664）。</p>
+<h3>为幼儿做的设计取舍</h3>
+<table>
+<tr><th>Scratch（8 岁+）</th><th>ScratchJr（5-7 岁）</th></tr>
+<tr><td>竖排积木，上百种</td><td><b>横排积木，约 20 种</b>（像看书从左到右）</td></tr>
+<tr><td>小图标 + 文字</td><td><b>大色块 + 图标，不需要识字</b></td></tr>
+<tr><td>鼠标精确拖拽</td><td>手指拖拽，容错高</td></tr>
+<tr><td>有条件、变量、克隆、列表</td><td><b>没有</b>（这是刻意的）</td></tr>
+<tr><td>动画速度快</td><td><b>刻意放慢</b>，让孩子看清"积木→动作"的因果</td></tr>
+</table>
+<blockquote><p>这些取舍来自对数百名教师和儿童的观察测试。<b>"放慢动画"这一条最能说明设计用心</b>：他们发现孩子看不清"哪块积木导致哪个动作"。</p></blockquote>
+<h3>能做什么</h3>
+<p>拼积木让角色移动、跳跃、跳舞、唱歌；画角色；录音；拍照插入；最多 4 个页面（可以做绘本）。</p>
+<h3>局限</h3>
+<ul>
+<li>没有变量/条件/函数 → 到 8 岁必须换 Scratch</li>
+<li>项目存在本地，容易丢 → 需要定期导出备份</li>
+<li>积木一多（多个触碰+消息）会卡</li>
+<li>不能导入外部素材</li>
+</ul>
+<h3>官方配套资源</h3>
+<ul>
+<li><a class="wl" data-id="cal">CAL</a> 课程（免费，CC 授权）</li>
+<li><a class="wl" data-id="animated-genres">Animated Genres</a> 课程（8 课，免费）</li>
+<li><b>75 张 ScratchJr Coding Cards</b>（有中文版《ScratchJr编程趣味卡》）</li>
+<li><i>The Official ScratchJr Book</i>（有中文版）</li>
+<li>可打印积木图、贴纸（scratchjr.org/teach/resources）</li>
+</ul>`,
+  rel:['scratch','cal','animated-genres','bers','curriculum']
+},
+{
+  id:'scratch', cat:'D', title:'Scratch', en:'Scratch 3.0',
+  short:'8 岁+ 图形化编程。有变量、条件、克隆、列表。从 ScratchJr 到它的核心是换操作方式。',
+  body:`
+<p>MIT Media Lab（Mitch Resnick 的 Lifelong Kindergarten 组）开发的图形化编程语言，面向 <b>8 岁以上</b>，全球数千万用户。</p>
+<h3>和 ScratchJr 的关键差异</h3>
+<table>
+<tr><th></th><th>ScratchJr</th><th>Scratch</th></tr>
+<tr><td>年龄</td><td>5–7</td><td>8+</td></tr>
+<tr><td>积木排列</td><td>横排</td><td><b>竖排（自上而下）</b></td></tr>
+<tr><td>积木数量</td><td>约 20</td><td>上百</td></tr>
+<tr><td>操作</td><td>手指拖拽</td><td><b>鼠标精确拖拽</b>（有门槛）</td></tr>
+<tr><td>高级概念</td><td>无</td><td>条件、变量、循环嵌套、克隆、列表、自制积木</td></tr>
+<tr><td>社区</td><td>无</td><td><b>有在线社区</b>（可分享、可 remix）</td></tr>
+</table>
+<h3>概念是连续的</h3>
+<p>这是最重要的一点：ScratchJr 到 Scratch 不需要重学概念，只需要换语法和操作方式。</p>
+<table>
+<tr><th>概念</th><th>ScratchJr</th><th>Scratch</th><th>Python</th></tr>
+<tr><td>循环</td><td>重复 4 次</td><td>repeat 4</td><td><code>for i in range(4)</code></td></tr>
+<tr><td>条件</td><td>（无）</td><td>如果…那么</td><td><code>if ...:</code></td></tr>
+<tr><td>事件</td><td>绿旗 / 点击角色</td><td>当绿旗被点击</td><td>回调函数</td></tr>
+<tr><td>消息</td><td>发送/接收</td><td>广播</td><td>事件驱动</td></tr>
+</table>
+<blockquote><p><b>概念先于语法</b>。一个在 ScratchJr 里真正理解"循环"的孩子，到 Python 只需换语法。</p></blockquote>
+<h3>本项目的定位</h3>
+<p>阶段③（7 岁半–8 岁半）的主媒介。不提前，因为鼠标精确拖拽 + 竖排阅读 + 小字图标本身就是新门槛。</p>`,
+  rel:['scratchjr','curriculum']
+},
+{
+  id:'kibo', cat:'D', title:'KIBO 机器人', en:'KIBO (KinderLab Robotics)',
+  short:'Bers 团队研发的木质积木机器人，4-7 岁无屏。CAL 的硬件载体之一。',
+  body:`
+<p>面向 4–7 岁儿童的可编程机器人，<b>木质积木 + 条码扫描</b>，无屏幕、无电脑。由 <a class="wl" data-id="bers">Bers</a> 的 DevTech 团队研发。</p>
+<h3>工作原理</h3>
+<p>孩子把木块排成一列 → 机器人扫描木块上的条码 → 按顺序执行。没有屏幕，全部是实物。</p>
+<h3>来历</h3>
+<table>
+<tr><th>时间</th><th>事件</th></tr>
+<tr><td>—</td><td>DevTech 在 Tufts 做原型，代号 <b>KIWI</b>，由最终用户（小朋友）测试</td></tr>
+<tr><td>2013</td><td>Bers 与 <b>KinderLab Robotics</b> 合作商业化</td></tr>
+<tr><td>2014</td><td>Kickstarter 众筹，目标 5 万美元，实募 7.85 万；定价约 $200/套</td></tr>
+</table>
+<p>KinderLab 位于波士顿 Arlington，联合创始人还包括 Mitch Rosenberg（前 Rethink Robotics、Kiva Systems 营销负责人）。</p>
+<h3>和 CAL 的关系</h3>
+<p><a class="wl" data-id="cal">CAL</a> 明确有两套实现：<b>ScratchJr（软件版）</b>和 <b>KIBO（硬件版）</b>。同一套课程结构、同一套 powerful ideas。</p>
+<blockquote><p><b>这个事实的含义</b>：课程可以和工具解耦。所以 CAL 的方法也能迁移到 Matatalab 上，甚至迁移到你自制的程序上。</p></blockquote>
+<h3>和 Matatalab 的关系</h3>
+<p>同类竞品（都是无屏实物编程）。区别：</p>
+<table>
+<tr><th></th><th>KIBO</th><th>Matatalab</th></tr>
+<tr><td>产地</td><td>美国</td><td>中国深圳</td></tr>
+<tr><td>价格</td><td>约 $200+（国内难买）</td><td>约 ¥700–1300</td></tr>
+<tr><td>编程方式</td><td>木块 + 条码扫描</td><td>编程块 + 控制塔图像识别</td></tr>
+<tr><td>课程</td><td><a class="wl" data-id="cal">CAL</a>（免费、研究支撑）</td><td>自研课程（中文、现成）</td></tr>
+</table>
+<blockquote><p><b>一处需要注意的利益关系</b>：Bers 是 KIBO 的商业联合创始人。CAL 免费，KIBO 收费。这不违规，但你知道就好。</p></blockquote>`,
+  rel:['bers','cal','matatalab','beebot']
+},
+{
+  id:'beebot', cat:'D', title:'Bee-Bot 小蜜蜂', en:'Bee-Bot (TTS)',
+  short:'英国 TTS 的地板机器人，3-7 岁，只有 4 个方向键 + Go。极简。',
+  body:`
+<p>英国 TTS 出品的<b>地板机器人</b>，面向 3–7 岁。是"实物编程机器人"这个品类里最经典、最简单的产品。</p>
+<h3>特点</h3>
+<ul>
+<li><b>只有 4 个方向键 + Go</b>：前进、后退、左转、右转</li>
+<li>按顺序按键，按 Go 执行</li>
+<li>在地垫上走，可配合字母/数字/地图地垫</li>
+<li>无屏幕、无连线</li>
+</ul>
+<h3>优点与局限</h3>
+<table>
+<tr><th>优点</th><th>局限</th></tr>
+<tr><td>极简，3 岁就能上手</td><td>功能太少，玩几周就"玩透"了</td></tr>
+<tr><td>动感强，反馈直接</td><td>没有循环块（只能重复按键）</td></tr>
+<tr><td>便宜（国产仿版 ¥170–320）</td><td>没有配套系统课程</td></tr>
+<tr><td>皮实耐用</td><td>不能扩展</td></tr>
+</table>
+<h3>价格</h3>
+<p>英国原版约 ¥600–700；国产仿版（标注"Bee-Bot 类型"）约 ¥170–320。注意：<b>仿版不是 TTS 原厂</b>，固件协议、配件通用性、课程资源都可能不同。</p>
+<h3>和 Matatalab 比</h3>
+<p>Bee-Bot 像"只能走路的车"，Matatalab 像"能走能画能奏乐还能循环的车"。<b>Bee-Bot 更适合 3-4 岁第一次接触，Matatalab 更适合 5-9 岁持续用。</b></p>`,
+  rel:['matatalab','kibo','unplugged']
+},
+{
+  id:'coding-express', cat:'D', title:'LEGO Coding Express 45025', en:'LEGO Education Coding Express',
+  short:'得宝积木 + 颜色感应积木的小火车。2-5 岁，学排序/循环/条件。已绝版。',
+  body:`
+<p>乐高教育（LEGO Education）2018 年发布的得宝（DUPLO）大颗粒套装，用<b>颜色感应积木</b>教早期编程概念。</p>
+<h3>玩法</h3>
+<p>把不同颜色的感应积木放在轨道上 → 小火车经过时做出反应：</p>
+<table>
+<tr><th>颜色</th><th>反应</th></tr>
+<tr><td>黄</td><td>鸣笛 / 声音</td></tr>
+<tr><td>白</td><td>嘟嘟声 + 开关灯</td></tr>
+<tr><td>蓝</td><td>暂停</td></tr>
+<tr><td>绿</td><td>反向行驶</td></tr>
+<tr><td>红</td><td>停车</td></tr>
+</table>
+<p>这实际上是<b>用"位置"实现"顺序"</b>，用"多个颜色块"实现"序列"，用"轨道循环"实现"循环"。</p>
+<h3>关键信息</h3>
+<table>
+<tr><th>项</th><th>内容</th></tr>
+<tr><td>零件数</td><td>234（得宝）</td></tr>
+<tr><td>官方年龄</td><td><b>2–5 岁</b></td></tr>
+<tr><td>官方定价（中国）</td><td>约 ¥2690</td></tr>
+<tr><td>上市/停产</td><td>2018-08 → <b>2025-08 已绝版</b></td></tr>
+<tr><td>配套 App</td><td>4 个模块：旅行、角色、音乐、数学</td></tr>
+</table>
+<h3>对本项目的判断</h3>
+<ul>
+<li><b>已绝版，溢价高</b>，不建议追</li>
+<li><b>官方年龄 2-5 岁</b>，选用时按年龄确认是否合适</li>
+<li><b>平替方案</b>：买乐高玩具版得宝火车（10874 蒸汽列车 / 10875 货运列车，约 ¥400–900），它们用<b>同一个火车底盘和同一套颜色感应积木</b>，便宜得多。缺点：教育版 App 里的场景素材缺</li>
+</ul>
+<blockquote><p><b>不过它的"火车 + 颜色感应"这个机制值得借鉴</b>：用"积木放在轨道上的位置"来可视化"程序的顺序"。这个思路和"把编程块排成一排"是一回事。</p></blockquote>`,
+  rel:['unplugged','matatalab']
+},
+{
+  id:'robomaster', cat:'D', title:'RoboMaster EP', en:'DJI RoboMaster EP 教育拓展套装',
+  short:'大疆机甲大师，9-19 岁。支持 Scratch 3.0 / Python / 开放 SDK。孩子 9 岁后才能用。',
+  body:`
+<p>大疆（DJI）出品的教育机器人，2020 年 3 月发布 EP 版本。这是本项目<b>已有但暂时封存</b>的资产。</p>
+<h3>规格</h3>
+<table>
+<tr><th>项</th><th>内容</th></tr>
+<tr><td>官方目标</td><td><b>9–19 岁</b>（RoboMaster 青少年挑战赛分 9-15 / 15-19 岁组）</td></tr>
+<tr><td>编程语言</td><td><b>Scratch 3.0</b> 和 <b>Python 3.6</b>（支持两者对照显示）</td></tr>
+<tr><td>硬件</td><td>132 个零部件、50+ 传感器、9 个动力模块、55 个编程器件</td></tr>
+<tr><td>扩展</td><td>开放 SDK，50+ 可编程传感器接口；可接 <b>micro:bit / Arduino / 树莓派</b>；支持 Jetson Nano 做 AI 识别</td></tr>
+<tr><td>平台</td><td>iOS / Android / Windows / Mac</td></tr>
+<tr><td>配套教材</td><td>与华东师范大学出版社合作《机器人与人工智能基础》（<b>初中段</b>），含学生用书、教师手册、工程日志、课件</td></tr>
+</table>
+<h3>为什么现在不能用（对 约 6 岁 的孩子）</h3>
+<ul>
+<li><b>体积和动力</b>：麦克纳姆轮底盘，力量和速度都不适合幼儿操作</li>
+<li><b>概念超纲</b>：需要理解坐标、角度、变量、甚至 Python</li>
+<li><b>官方课程是初中段</b>：不是"简化版"，是另一套知识体系</li>
+<li><b>Scratch 3.0 本身要 8 岁+</b></li>
+</ul>
+<h3>什么时候用</h3>
+<blockquote><p><b>9 岁（阶段⑤⑥）</b>。到那时它是最好的进阶硬件：从 Scratch 过渡到 Python、接传感器、做 AI 项目、参加青少年挑战赛，一条龙。</p></blockquote>
+<h3>价值判断</h3>
+<p>不要卖，不要现在硬上。<b>它是这个项目的"长期资产"，不是"第一阶段工具"。</b>按 9 年周期算，它的价值会在第 3-4 年才释放。</p>`,
+  rel:['curriculum','scratch']
+},
+
+/* ---------------- E 本项目 ---------------- */
+{
+  id:'kg', cat:'E', title:'知识图谱', en:'孩子编程知识图谱 v1',
+  short:'37 个节点 × 5 条能力线 × 4 级掌握度。用于精准定位"哪个概念没通"。',
+  body:`
+<p>本项目的核心资产。文件：<code>02-课程体系/孩子编程知识图谱-v1.xlsx</code></p>
+<h3>为什么做这个</h3>
+<p>普通做法是"知识点清单 + 打勾"，结果是勾了一堆但不知道孩子到底会不会。<b>图谱要回答的是"哪个点没通"，不是"教到第几课了"。</b></p>
+<h3>结构：5 条能力线 × 37 个节点</h3>
+<table>
+<tr><th>线</th><th>名称</th><th>节点数</th><th>内容</th></tr>
+<tr><td>A</td><td>计算思维</td><td>6</td><td>分解、模式识别、抽象、算法、调试、评估</td></tr>
+<tr><td>B</td><td>编程概念</td><td>12</td><td>顺序→事件→循环→并行→消息→条件→变量→嵌套→函数→列表→数据结构→面向对象</td></tr>
+<tr><td>C</td><td>工具与环境</td><td>8</td><td>设备操作、拖拽、保存、故障描述、软硬件、文件、多设备、AI 助手</td></tr>
+<tr><td>D</td><td>系统与数据</td><td>5</td><td>输入输出、传感、数据表示、图表、网络安全</td></tr>
+<tr><td>E</td><td>创造与协作</td><td>6</td><td>设计过程、表达、韧性、协作、改编、计算的影响</td></tr>
+</table>
+<h3>每个节点记录什么</h3>
+<ul>
+<li>一句话定义（<b>对孩子说的版本</b>，不用术语）</li>
+<li><b>前置节点</b>（依赖关系 → 决定排课顺序）</li>
+<li><b>CSTA 编号映射</b>（对齐官方标准）</li>
+<li>引入阶段 / 是否第一阶段必达</li>
+<li><b>当前掌握度</b>（<a class="wl" data-id="levels">L0–L4</a>）</li>
+<li><b>L4 创造态描述</b>（"学会的终极标志"长什么样）</li>
+</ul>
+<h3>5 个工作表</h3>
+<table>
+<tr><th>表</th><th>作用</th></tr>
+<tr><td>① 知识节点</td><td>主表，37 个节点 + 前置 + CSTA + 掌握度（下拉选择，按级别自动着色）</td></tr>
+<tr><td>② 测评题库</td><td>25 道题，每题写清"通过的样子"（避免凭感觉打分）</td></tr>
+<tr><td>③ 掌握度定义</td><td>四级定义 + 三条评估纪律 + 4 条常见误判</td></tr>
+<tr><td>④ 看板</td><td>自动统计：分线达成率、待补节点、第一阶段完成度</td></tr>
+<tr><td>⑤ 课程-节点对照</td><td>24 课双向查：每课覆盖哪些节点</td></tr>
+</table>
+<h3>三条使用纪律</h3>
+<ol>
+<li><b>只在"没提示"的情况下判 L3</b>。一提示就会，那是 L2</li>
+<li><b>判断依据必须是行为证据</b>，不能是"感觉他懂了"。所以题库每题都写了"通过的样子"</li>
+<li><b>每节课后 5 分钟内更新</b>。攒了就会凭印象打分，图谱就废了</li>
+</ol>
+<blockquote><p><b>核心洞察</b>：图谱记的是<b>孩子的状态</b>，不是<b>你的进度</b>。"教过了" ≠ "学会了"。</p></blockquote>`,
+  rel:['levels','csta-standard','curriculum','powerful-ideas']
+},
+{
+  id:'levels', cat:'E', title:'四级掌握度', en:'L0–L4 Mastery Levels',
+  short:'L0未接触 / L1能识别 / L2能模仿 / L3能独立 / L4能创造。只有 L3 才算学会。',
+  body:`
+<p>知识图谱的判定标准。设计目的：<b>防止"学过"和"学会"混为一谈</b>。</p>
+<h3>五级定义</h3>
+<table>
+<tr><th>级别</th><th>名称</th><th>含义</th><th>典型表现</th><th>算学会？</th></tr>
+<tr><td>L0</td><td>未接触</td><td>没教过，或完全不知道</td><td>问起来茫然</td><td>否</td></tr>
+<tr><td>L1</td><td>能识别</td><td>看到能认出来，能说出它干什么</td><td>选择题能选对；指认能指对</td><td>否（只是"听过"）</td></tr>
+<tr><td><b>L2</b></td><td><b>能模仿</b></td><td>跟着例子/跟着爸爸能做出来</td><td>照抄能做对；一换条件就卡住</td><td><b>否（最容易误判的一层）</b></td></tr>
+<tr><td><b>L3</b></td><td><b>能独立</b></td><td><b>换个新情境，自己能用出来</b></td><td>没人提示也能用；能解释为什么这么用</td><td><b>★ 是，这才叫学会</b></td></tr>
+<tr><td>L4</td><td>能创造</td><td>能用来解决自己提出的问题</td><td>主动想到用它；能讲给别人听</td><td>是（优秀）</td></tr>
+</table>
+<h3>为什么 L2 最危险</h3>
+<p>因为 <b>L2 看起来像学会了</b>。孩子跟着做一遍成功了，家长就认为"他会了"。但只要换个主题，他就卡住——说明他记住的是<b>操作步骤</b>，不是<b>概念</b>。</p>
+<blockquote><p><b>判定 L3 的唯一方法</b>：<b>换一个他没见过的情境，让他自己做</b>。做出来了才是 L3。</p></blockquote>
+<h3>四条常见误判</h3>
+<table>
+<tr><th>误判</th><th>真相</th></tr>
+<tr><td>孩子能做出作品 → 学会了</td><td>可能是记住了操作（L2）。换个主题再做一次才算 L3</td></tr>
+<tr><td>孩子说得头头是道 → 学会了</td><td>语言能力常超前于操作能力。让他实际做一遍</td></tr>
+<tr><td>孩子做不出来 → 没学会</td><td>可能是工具不熟（C2）或注意力耗尽，不是概念问题。<b>要区分开</b></td></tr>
+<tr><td>这课教过了 → 勾成学会了</td><td>教过 ≠ 学会</td></tr>
+</table>
+<h3>三条评估纪律</h3>
+<ol>
+<li>只在"没提示"的情况下判 L3</li>
+<li>判断依据必须是<b>行为证据</b>，不能是感觉</li>
+<li>每课后 5 分钟内更新，不要攒</li>
+</ol>`,
+  rel:['kg','curriculum']
+},
+{
+  id:'curriculum', cat:'E', title:'孩子课程体系', en:'七阶段课程总纲',
+  short:'约 6 岁 → 14 岁，7 个阶段。第一阶段「小小导演」24 课 / 5 单元，12 个必达节点。',
+  body:`
+<p>文件：<code>02-课程体系/01-课程体系总纲.md</code></p>
+<h3>七阶段总览</h3>
+<table>
+<tr><th>阶段</th><th>名称</th><th>年龄</th><th>媒介</th><th>核心概念</th></tr>
+<tr><td><b>①</b></td><td><b>小小导演</b></td><td>约 6 岁–6;6</td><td>不插电 + ScratchJr + 自制程序</td><td>顺序/循环/事件/调试/分解</td></tr>
+<tr><td>②</td><td>故事工程师</td><td>6;6–7;6</td><td>ScratchJr 进阶 + 实物机器人</td><td>并行/消息/设计过程</td></tr>
+<tr><td>③</td><td>小小编程师</td><td>7;6–8;6</td><td><b>Scratch 3.0</b></td><td>条件/变量/嵌套/克隆</td></tr>
+<tr><td>④</td><td>算法与函数</td><td>8;6–9;6</td><td>Scratch 进阶 + micro:bit</td><td>函数/算法优化/传感器</td></tr>
+<tr><td>⑤</td><td>真实世界编程</td><td>9;6–11</td><td><b>Python</b></td><td>列表/数据结构/文件</td></tr>
+<tr><td>⑥</td><td>硬件与系统</td><td>11–13</td><td>RoboMaster EP / Arduino</td><td>面向对象/系统/网络/AI</td></tr>
+<tr><td>⑦</td><td>创造者</td><td>13+</td><td>真实项目/开源/竞赛（可选）</td><td>工程/协作/产品</td></tr>
+</table>
+<h3>阶段① 五个单元（24 课，每课 40 分钟）</h3>
+<table>
+<tr><th>单元</th><th>主题</th><th>课次</th><th>核心目标</th></tr>
+<tr><td>U1</td><td>我会指挥</td><td>1–4</td><td>顺序、听指令、发现错误</td></tr>
+<tr><td>U2</td><td>我的第一个动画</td><td>5–9</td><td>事件、顺序、简单调试、保存</td></tr>
+<tr><td>U3</td><td>会重复的东西</td><td>10–14</td><td><b>循环（本阶段最核心）</b></td></tr>
+<tr><td>U4</td><td>出错了怎么办</td><td>15–19</td><td>调试系统化、故障描述</td></tr>
+<tr><td>U5</td><td>我的大作品</td><td>20–24</td><td>综合、设计过程、展示</td></tr>
+</table>
+<h3>每课的四段结构</h3>
+<table>
+<tr><th>时间</th><th>环节</th><th>规则</th></tr>
+<tr><td>0–3 分</td><td>热身</td><td>回顾 + 故事引入</td></tr>
+<tr><td>3–12 分</td><td>搞懂</td><td>不插电/实物/爸爸演示</td></tr>
+<tr><td>12–30 分</td><td>动手</td><td><b>爸爸绝对不能上手</b></td></tr>
+<tr><td>30–36 分</td><td>改进</td><td><b>L2→L3 的关键</b></td></tr>
+<tr><td>36–40 分</td><td>表演</td><td>讲给爸爸听 + 更新图谱</td></tr>
+</table>
+<h3>12 个必达节点（不做完不升阶）</h3>
+<p>B1 顺序、B2 事件、B3 循环、A1 分解、A4 算法、A5 调试、C1 设备操作、C2 拖拽、C3 保存、C4 故障描述、E1 设计过程、E3 韧性。</p>
+<blockquote><p><b>为什么只定 12 个而不是 37 个</b>：一个 6 岁孩子，12 个节点扎实到 L3，远胜于 37 个节点都停在 L2。这是与"多教点好"的本能相反的选择。</p></blockquote>
+<h3>四类内容的比例</h3>
+<table>
+<tr><th>类型</th><th>阶段①占比</th><th>作用</th></tr>
+<tr><td><a class="wl" data-id="unplugged">不插电/实物</a></td><td>35%</td><td>建立概念</td></tr>
+<tr><td>图形化创作</td><td>40%</td><td>操作能力 + 创造力</td></tr>
+<tr><td>自制互动程序</td><td>15%</td><td>讲解 + 测评</td></tr>
+<tr><td>表达与展示</td><td>10%</td><td>维持兴趣</td></tr>
+</table>`,
+  rel:['kg','levels','cal','unplugged','scratchjr']
+},
+{
+  id:'design-journal', cat:'E', title:'设计日志 Design Journal', en:'Design Journal (CAL 教师工具)',
+  short:'孩子的工程笔记本。CAL 最实用的工具，也是知识图谱的一手数据来源。',
+  body:`
+<p><a class="wl" data-id="cal">CAL</a> 提供的一份可打印工具：孩子的<b>工程笔记本</b>。每课填一页。</p>
+<h3>里面记什么</h3>
+<ul>
+<li><b>画计划</b>：我要做什么（用画的，不用写）</li>
+<li><b>记尝试</b>：我试了什么，发生了什么</li>
+<li><b>写发现</b>：我发现了一个规律/一个错误</li>
+</ul>
+<h3>为什么它比"打分"更可靠</h3>
+<blockquote><p>它把<b>看不见的思维过程</b>变成<b>看得见的纸面记录</b>。</p></blockquote>
+<p>事后凭记忆打分，一定会美化。但翻孩子的日志，你会清楚看到：他当时想的是什么、卡在哪、怎么解决的。</p>
+<h3>在本项目里的用法</h3>
+<table>
+<tr><th>用途</th><th>怎么用</th></tr>
+<tr><td>更新知识图谱</td><td>课后翻日志，找"行为证据"再定 L 级别</td></tr>
+<tr><td>判断是否 L3</td><td>日志里有没有"我自己想到…"，是独立性的证据</td></tr>
+<tr><td>长期作品集</td><td>12 周下来是一本"我学会了什么"的实物证明</td></tr>
+<tr><td>给他自己看</td><td>孩子会翻回去看"我以前做不出来，现在会了"——这是最强的自信来源</td></tr>
+</table>
+<h3>配套的另外两个工具</h3>
+<p><b>调试板 Debugging Board</b>：一个真板子挂墙上，记录"出现的 bug + 怎么解决的"。培养"错误是常态，不是失败"。</p>
+<p><b>技术圈 Technology Circle</b>：围坐分享"我发现了什么/我卡在哪"。1 对 1 时改成"下课前 3 分钟讲给我听"。</p>
+<blockquote><p><b>这三个工具（日志、调试板、技术圈）和用什么硬件无关。</b> 即使以后换成 Matatalab 或 Python，它们依然有效——这是 CAL 里最"可迁移"的部分。</p></blockquote>`,
+  rel:['cal','kg','levels','six-c']
+}
+];
+
+/* ============================================================
+   渲染逻辑
+   ============================================================ */
+const byId = {};
+ENTRIES.forEach(e => byId[e.id] = e);
+
+const mainEl = document.getElementById('main');
+const navEl  = document.getElementById('nav');
+const qEl    = document.getElementById('q');
+
+let currentId = null;
+
+function esc(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+/* 行内链接：数据里已用 <a class="wl" data-id="xxx"> 形式，这里绑定事件 */
+function bindLinks(scope){
+  scope.querySelectorAll('a.wl[data-id]').forEach(a => {
+    a.addEventListener('click', ev => {
+      ev.preventDefault();
+      const id = a.dataset.id;
+      if (byId[id]) go(id);
+    });
+  });
+}
+
+function renderNav(filter){
+  const f = (filter || '').trim().toLowerCase();
+  let html = '';
+  CATS.forEach(cat => {
+    const items = ENTRIES.filter(e =>
+      e.cat === cat.id &&
+      (!f || e.title.toLowerCase().includes(f) || (e.en||'').toLowerCase().includes(f) ||
+       e.short.toLowerCase().includes(f) || e.body.toLowerCase().includes(f))
+    );
+    if (!items.length) return;
+    html += '<div class="nav-group"><div class="nav-cat">' + cat.name + '</div>';
+    items.forEach(e => {
+      html += '<a href="#' + e.id + '" data-id="' + e.id + '"' +
+              (e.id === currentId ? ' class="on"' : '') + '>' +
+              esc(e.title) + (e.en ? '<span class="en">' + esc(e.en) + '</span>' : '') +
+              '</a>';
+    });
+    html += '</div>';
+  });
+  navEl.innerHTML = html || '<div style="padding:16px;color:var(--muted);font-size:13px">没有匹配的词条</div>';
+  navEl.querySelectorAll('a[data-id]').forEach(a => {
+    a.addEventListener('click', ev => {
+      ev.preventDefault();
+      go(a.dataset.id);
+    });
+  });
+}
+
+function renderHome(){
+  currentId = null;
+  let html = '<div class="article">' +
+    '<h2>少儿编程教育 · 知识 Wiki</h2>' +
+    '<p class="sub">26 个词条，覆盖标准、理论、课程、工具、本项目设计</p>' +
+    '<p>这个 Wiki 把项目里用到的所有关键概念做成了互相链接的词条。分五类：</p>' +
+    '<ul>' +
+    '<li><b>标准与组织</b> — CSTA 及其标准，判断"该学什么"的尺子</li>' +
+    '<li><b>人与理论</b> — Papert、Bers 及其四个核心概念，判断"为什么这么教"</li>' +
+    '<li><b>课程体系</b> — CAL、Animated Genres、Matatalab、不插电，判断"用什么课"</li>' +
+    '<li><b>工具与硬件</b> — ScratchJr、KIBO、Bee-Bot、RoboMaster，判断"在什么上面练"</li>' +
+    '<li><b>本项目</b> — 知识图谱、四级掌握度、课程体系、设计日志，我们的设计决策</li>' +
+    '</ul>' +
+    '<blockquote><p><b>建议阅读顺序</b>：CSTA → CSTA Level 1A → Bers → 七种 Powerful Ideas → CAL → 知识图谱。<br>这条路径从"标准"到"理论"到"课程"到"我们的落地"，一遍走完就是完整的认知。</p></blockquote>' +
+    '<h3>全部词条</h3><div class="home-grid">';
+  CATS.forEach(cat => {
+    ENTRIES.filter(e => e.cat === cat.id).forEach(e => {
+      html += '<div class="card" data-id="' + e.id + '">' +
+        '<div class="k">' + cat.name + '</div>' +
+        '<div class="t">' + esc(e.title) + '</div>' +
+        '<div class="d">' + esc(e.short) + '</div></div>';
+    });
+  });
+  html += '</div></div>';
+  mainEl.innerHTML = html;
+  mainEl.querySelectorAll('.card').forEach(c => {
+    c.addEventListener('click', () => go(c.dataset.id));
+  });
+  window.scrollTo(0,0);
+}
+
+function go(id){
+  const e = byId[id];
+  if (!e) return;
+  currentId = id;
+  const cat = CATS.find(c => c.id === e.cat);
+  let html = '<div class="article">' +
+    '<h2>' + esc(e.title) + '</h2>' +
+    (e.en ? '<p class="sub">' + esc(e.en) + '</p>' : '') +
+    '<span class="badge ' + cat.cls + '">' + cat.name + '</span>' +
+    e.body;
+  if (e.rel && e.rel.length){
+    html += '<div class="related"><h4>相关词条</h4><div class="chips">';
+    e.rel.forEach(rid => {
+      if (byId[rid] && rid !== id) {
+        html += '<a class="chip" data-id="' + rid + '">' + esc(byId[rid].title) + '</a>';
+      }
+    });
+    html += '</div></div>';
+  }
+  html += '</div>';
+  mainEl.innerHTML = html;
+  bindLinks(mainEl);
+  mainEl.querySelectorAll('.chip[data-id]').forEach(c => {
+    c.addEventListener('click', () => go(c.dataset.id));
+  });
+  renderNav(qEl.value);
+  history.replaceState(null,'','#'+id);
+  if (window.innerWidth <= 820) {
+    navEl.classList.remove('open');
+    const btn = document.getElementById('nt');
+    if (btn) btn.textContent = '目录 ▾';
+  }
+  window.scrollTo(0,0);
+}
+
+/* 搜索 */
+qEl.addEventListener('input', () => {
+  renderNav(qEl.value);
+  if (window.innerWidth <= 820 && qEl.value.trim()) navEl.classList.add('open');
+});
+
+/* 移动端目录开关 */
+const navBtn = document.getElementById('nt');
+navBtn.addEventListener('click', () => {
+  const open = navEl.classList.toggle('open');
+  navBtn.textContent = open ? '目录 ▴' : '目录 ▾';
+});
+
+document.addEventListener('keydown', ev => {
+  if (ev.key === '/' && document.activeElement !== qEl) {
+    ev.preventDefault(); qEl.focus(); qEl.select();
+  }
+  if (ev.key === 'Escape') { qEl.value=''; renderNav(''); qEl.blur(); }
+});
+
+/* 初始化 */
+const initial = location.hash ? location.hash.slice(1) : null;
+if (initial && byId[initial]) { renderNav(''); go(initial); }
+else { renderNav(''); renderHome(); }
+
+window.addEventListener('hashchange', () => {
+  const id = location.hash.slice(1);
+  if (byId[id] && id !== currentId) go(id);
+});
+</script>
+</body>
+</html>

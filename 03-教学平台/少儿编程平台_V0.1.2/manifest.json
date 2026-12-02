@@ -1,0 +1,14 @@
+{
+  "name": "少儿编程游戏",
+  "short_name": "编程游戏",
+  "description": "一个入口，所有编程游戏",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#eef4fa",
+  "theme_color": "#2f80ed",
+  "icons": [
+    { "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

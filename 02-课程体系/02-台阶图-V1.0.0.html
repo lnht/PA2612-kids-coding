@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>孩子编程 · 24 课能力台阶图 v2.0</title>
+<style>
+:root{
+  --ink:#16181d;
+  --ink2:#4a4f5c;
+  --ink3:#8b91a0;
+  --line:#e3e6ed;
+  --bg:#f6f7fa;
+  --card:#fff;
+  --brand:#4f5bd5;
+  --c0:#f0f1f5;
+  --c1:#dde2f8;
+  --c2:#bcc5f1;
+  --c3:#8b98e5;
+  --c4:#5a67d2;
+  --warn:#b4453a;
+  --warnbg:#fdf2f0;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font:15px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1140px;margin:0 auto;padding:40px 24px 80px}
+header{margin-bottom:28px}
+h1{font-size:24px;font-weight:600;margin:0 0 8px;letter-spacing:-.3px}
+.sub{color:var(--ink2);font-size:14px;margin:0}
+.sub b{color:var(--ink);font-weight:600}
+
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+
+table{border-collapse:separate;border-spacing:0;width:100%;min-width:900px}
+th,td{padding:0;text-align:center;font-weight:400}
+thead th{
+  position:sticky;top:0;z-index:3;background:#fbfbfd;
+  border-bottom:1px solid var(--line);
+  padding:12px 6px;font-size:12.5px;color:var(--ink2);
+  white-space:nowrap;vertical-align:bottom;
+}
+thead th .ln{display:block;font-size:13.5px;color:var(--ink);font-weight:600;margin-bottom:2px}
+thead th .dd{display:block;font-size:11px;color:var(--ink3);font-weight:400}
+th.c-lesson{text-align:left;padding-left:18px;min-width:252px}
+
+tr.band td{
+  background:#eef0f7;border-top:1px solid #dde1ef;border-bottom:1px solid #dde1ef;
+  padding:9px 18px;text-align:left;font-size:12.5px;color:#3d4363;
+}
+tr.band .bt{font-weight:600;color:var(--brand);margin-right:8px;letter-spacing:.2px}
+tr.band .bl{color:var(--ink2)}
+
+tbody tr.row{cursor:pointer;transition:background .12s}
+tbody tr.row:hover td{background:#fafbff}
+tbody tr.row.open td{background:#f5f6ff}
+td.c-lesson{
+  text-align:left;padding:10px 12px 10px 18px;border-bottom:1px solid var(--line);
+  white-space:nowrap;
+}
+td{border-bottom:1px solid var(--line)}
+.n{display:inline-block;width:22px;color:var(--ink3);font-size:12.5px;font-variant-numeric:tabular-nums}
+.tt{font-size:13.5px;font-weight:500}
+.tag{
+  display:inline-block;font-size:10.5px;padding:1px 6px;border-radius:4px;
+  margin-left:7px;vertical-align:1px;letter-spacing:.2px;
+}
+.tag.do{background:#eef0fa;color:#4b56a8}
+.tag.mod{background:#eaf5ef;color:#2f6b47}
+.tag.own{background:#fbf0e6;color:#8a5424}
+.tag.done{background:#4f5bd5;color:#fff}
+.mode{font-size:10.5px;color:var(--ink3);margin-left:5px;font-variant-numeric:tabular-nums}
+
+td.cell{padding:7px 4px}
+.g{display:inline-flex;align-items:center;justify-content:center;gap:1px;
+   min-width:62px;height:26px;border-radius:5px;font-size:11.5px;
+   font-variant-numeric:tabular-nums;letter-spacing:.1px;font-weight:500}
+.g.s0{background:var(--c0);color:#a8adbb}
+.g.s1{background:var(--c1);color:#3f4a8c}
+.g.s2{background:var(--c2);color:#28306b}
+.g.s3{background:var(--c3);color:#fff}
+.g.s4{background:var(--c4);color:#fff}
+.g .ar{opacity:.72;font-size:11px;margin:0 1px}
+.g.hold{opacity:.55}
+.dash{color:#d3d7e0;font-size:13px}
+
+tr.detail td{border-bottom:1px solid var(--line);background:#f5f6ff;padding:0}
+.dbox{padding:16px 20px 18px;display:grid;grid-template-columns:1.15fr 1fr;gap:22px;text-align:left}
+.dbox h4{margin:0 0 7px;font-size:11.5px;letter-spacing:.6px;color:var(--ink3);font-weight:600}
+.dbox ul{margin:0;padding-left:16px}
+.dbox li{font-size:13px;color:var(--ink);margin-bottom:3px}
+.dbox p{margin:0;font-size:13px;color:var(--ink)}
+.qline{display:flex;gap:8px;align-items:flex-start;background:#fff;border:1px solid #e2e5f5;
+       border-radius:8px;padding:9px 12px;font-size:13px}
+.qmark{color:var(--brand);font-weight:700;flex:none}
+
+.stats{margin-top:26px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px 24px 24px}
+.stats h2{font-size:15px;font-weight:600;margin:0 0 4px}
+.stats .note{font-size:12.5px;color:var(--ink3);margin:0 0 18px}
+.bar{margin-bottom:11px}
+.bar .top{display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:4px}
+.bar .nm{color:var(--ink)}
+.bar .vl{color:var(--ink2);font-variant-numeric:tabular-nums}
+.track{height:7px;background:var(--c0);border-radius:4px;overflow:hidden}
+.fill{height:100%;background:var(--brand);border-radius:4px;opacity:.85}
+.fill.low{background:var(--warn);opacity:.75}
+
+.legend{margin-top:22px;display:flex;flex-wrap:wrap;gap:14px;align-items:center;font-size:12px;color:var(--ink2)}
+.legend .it{display:flex;align-items:center;gap:6px}
+.sw{width:22px;height:13px;border-radius:3px;display:inline-block}
+
+.foot{margin-top:30px;font-size:12px;color:var(--ink3);line-height:1.8}
+.foot b{color:var(--ink2);font-weight:600}
+
+@media (max-width:760px){
+  .wrap{padding:24px 12px 60px}
+  h1{font-size:20px}
+  .dbox{grid-template-columns:1fr;gap:14px}
+  th.c-lesson,tbody tr.row td.c-lesson{min-width:200px}
+}
+@media (prefers-reduced-motion:reduce){
+  tbody tr.row{transition:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>24 课能力台阶图 · 阶段①</h1>
+  <p class="sub">七条线 × 四阶 × 五带。每一格是「这节课把这条线从第几阶推到第几阶」，颜色越深阶越高。<b>点一行，展开这一节课到底发生了几件事。</b></p>
+  <p class="sub">第 1–2 课对应当前教学平台。第 3 课在设计中，后续 Scratch 衔接安排为规划。<a href="01-课程大纲-V2.1.0.md">查看课程大纲</a></p>
+</header>
+
+<div class="panel">
+  <div class="scroll">
+    <table id="t">
+      <thead>
+        <tr>
+          <th class="c-lesson">课 · 课题</th>
+          <th><span class="ln">① 逻辑</span><span class="dd">程序怎么走</span></th>
+          <th><span class="ln">② 结构</span><span class="dd">把复杂变简单</span></th>
+          <th><span class="ln">③ 表达</span><span class="dd">怎么说清楚</span></th>
+          <th><span class="ln">④ 验证</span><span class="dd">错了怎么办</span></th>
+          <th><span class="ln">⑤ 工具</span><span class="dd">会不会用工具</span></th>
+          <th><span class="ln">⑥ 系统</span><span class="dd">机器里发生了什么</span></th>
+          <th><span class="ln">⑦ 造物</span><span class="dd">做出自己的东西</span></th>
+        </tr>
+      </thead>
+      <tbody id="tb"></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="stats">
+  <h2>阶段①各能力线计划推进课数</h2>
+  <p class="note">只统计已设定进阶目标的课。进度条满格代表 24 课。</p>
+  <div id="bars"></div>
+
+  <div class="legend">
+    <span class="it"><i class="sw" style="background:var(--c0)"></i>阶 0 未起步</span>
+    <span class="it"><i class="sw" style="background:var(--c1)"></i>阶 1</span>
+    <span class="it"><i class="sw" style="background:var(--c2)"></i>阶 2</span>
+    <span class="it"><i class="sw" style="background:var(--c3)"></i>阶 3</span>
+    <span class="it"><i class="sw" style="background:var(--c4)"></i>阶 4</span>
+    <span class="it" style="margin-left:6px">箭头 = 本课推进；单数字 = 本课保持在这一阶</span>
+  </div>
+</div>
+
+<p class="foot">
+  <b>四阶是「阶段①内部的刻度」，不是终点。</b>阶 4 = 这一阶段能到的最远，阶段②会换一把更长的尺子。<br>
+  <b>空格是设计，不是遗漏。</b>一课只动 2–3 条线是正常的；7 条全动，说明这节课没有重点。
+</p>
+
+</div>
+
+<script>
+var LINES = [
+  {n:'① 逻辑', d:'程序怎么走',
+   lv:['未起步','一步','一串','一段重复','有边界和分支']},
+  {n:'② 结构', d:'把复杂变简单',
+   lv:['未起步','感觉到多','拆成 3-4 步','找出重复块','拆法能给别人用']},
+  {n:'③ 表达', d:'怎么说清楚',
+   lv:['未起步','说清一步','说清一串','能说出为什么','讲给第三个人']},
+  {n:'④ 验证', d:'错了怎么办',
+   lv:['未起步','提醒能认出','自己发现不对','定位到哪一步','说出为什么对']},
+  {n:'⑤ 工具', d:'会不会用工具',
+   lv:['未起步','看过','指路能做','全程自己做','自己排障']},
+  {n:'⑥ 系统', d:'机器里发生了什么',
+   lv:['未起步','是做的','有输入才有输出','它会记住','它怎么判断']},
+  {n:'⑦ 造物', d:'做出自己的东西',
+   lv:['未起步','照目标做出来','有一处我的选择','我改过，更好玩','我自己想出来的']}
+];
+
+var BANDS = [
+  {id:0, name:'带 0 · 入门', line:'让爸爸照我说的做 —— 说清楚「一步」', from:1, to:2},
+  {id:1, name:'带 1 · 顺序', line:'让一连串动作按我说的发生 —— 说清楚「一串」', from:3, to:7},
+  {id:2, name:'带 2 · 重复', line:'减少我说的次数 —— 说清楚「重复的那一段」', from:8, to:12},
+  {id:3, name:'带 3 · 出错', line:'让错的东西能被找出来、修好 —— 说清楚「哪里不对」', from:13, to:17},
+  {id:4, name:'带 4 · 设计', line:'让机器做我设计的东西 —— 说清楚「我要什么效果」', from:18, to:24}
+];
+
+var L = [
+ {n:1,t:"指挥小车",b:0,m:"M1 身体、M3 复现",ty:"照做",
+  s:[[0,2],null,[0,2],[0,1],null,[0,1],null],
+  beat:["把指令拆成一步一步","说清朝向、转向和前进格数","对照小车的动作修正程序"],
+  mk:"一份能让小车走到目标的程序",
+  q:"连续做好几步，怎样让机器人一次照着做完？"},
+
+ {n:2,t:"机器人厨房",b:0,m:"M2 热身、M3 编程",ty:"照做至自定",
+  s:[[2,3],[1,2],2,[1,2],null,1,null],
+  beat:["按顺序完成整道菜","按次数或状态控制重复","用分支处理不同订单，再用单步验证"],
+  mk:"一份能按要求装盘的程序，可进阶到两份餐盒和命名创意菜",
+  q:"下一件事由另一个机器人做，它怎么知道前一个已经做完？"},
+
+ {n:3,t:"玩具兵团（设计中）",b:1,m:"M3",ty:"设计中",
+  s:[null,null,null,null,null,null,null],
+  beat:["说清谁发消息、谁收到","用收到消息启动另一角色的程序","找出发错或漏发的消息"],
+  mk:"多角色协作程序（设计目标）",
+  q:"两个角色都要报到时，下一位怎样知道可以行动？"},
+
+ {n:4,t:"认识 Scratch（暂定）",b:1,m:"M3",ty:"照做",
+  s:[3,null,null,null,[0,2],[1,2],null],
+  beat:["找到角色与程序区","接上绿旗事件并运行"],
+  mk:"让一个角色执行一个熟悉动作",
+  q:"我做的动画，明天还在吗？"},
+
+ {n:5,t:"让小猫走一步",b:1,m:"M3",ty:"照做",
+  s:[3,null,2,null,2,2,1],
+  beat:["积木=一张指令卡（身体版→屏幕版的翻译）","同一段程序从上往下执行"],
+  mk:"小猫走一步",
+  q:"怎么让它走三步？"},
+
+ {n:6,t:"小猫走三步回家",b:1,m:"M3",ty:"照做",
+  s:[3,null,2,null,2,2,1],
+  beat:["排之前先在脑子里走一遍","顺序变长，最容易漏中间"],
+  mk:"三步动画",
+  q:"8 步要排 8 块，好累，有没有省事的？"},
+
+ {n:7,t:"我的小车（改角色）",b:1,m:"M3",ty:"改一改",
+  s:[3,null,null,null,2,2,[1,2]],
+  beat:["程序是\"给角色\"的，换角色程序还在","换成我的车，就是我的作品"],
+  mk:"车版三步动画",
+  q:"能不能让它一边走一边说话？"},
+
+ {n:8,t:"跳舞的节奏",b:2,m:"M1",ty:"照做",
+  s:[3,[2,3],null,null,null,null,null],
+  beat:["拍手-跺脚-拍手-跺脚，后面一定还是拍手","找出\"重复的那一段\""],
+  mk:"一段节奏",
+  q:"说 20 遍\"拍手\"好累，能不能只说一次？"},
+
+ {n:9,t:"重复积木出现了",b:2,m:"M3",ty:"改一改",
+  s:[3,3,null,null,2,null,2],
+  beat:["一个盒子包住要重复的几块","盒子上的数字=重复几次"],
+  mk:"用重复积木重做三步动画",
+  q:"如果重复次数每次不一样，怎么办？"},
+
+ {n:10,t:"谁更省积木",b:2,m:"M4",ty:"改一改",
+  s:[3,3,null,[2,3],null,null,2],
+  beat:["做同一件事有两种办法","积木少的更好，因为更容易看明白"],
+  mk:"选出更好的那个做法",
+  q:"两个办法混着用呢？"},
+
+ {n:11,t:"小猫转圈圈",b:2,m:"M3",ty:"改一改",
+  s:[3,null,null,null,2,null,2],
+  beat:["数字是我定的，改数字效果就变","转一圈=转 4 次"],
+  mk:"转圈动画",
+  q:"能不能转得快点/慢点？"},
+
+ {n:12,t:"我的舞会",b:2,m:"M3",ty:"改一改",
+  s:[3,3,null,null,2,[2,3],[2,3]],
+  beat:["两个角色可以各做各的","同时开始，但动作不一样"],
+  mk:"双角色舞会",
+  q:"怎么让它们不撞在一起？"},
+
+ {n:13,t:"咦，怎么不对？",b:3,m:"M1",ty:"照做",
+  s:[null,null,[2,3],[2,3],null,null,null],
+  beat:["错不在\"结果\"，在\"某一步\"","从第一步开始，一步一核对"],
+  mk:"找出爸爸程序里的错",
+  q:"错的地方藏在中间，怎么找？"},
+
+ {n:14,t:"修好我的车",b:3,m:"M3",ty:"改一改",
+  s:[3,null,null,3,2,null,3],
+  beat:["先看懂它现在在做什么，再决定改哪里","一次只改一处"],
+  mk:"修好一个跑错的程序",
+  q:"改了一处又错了，怎么办？"},
+
+ {n:15,t:"找茬大挑战",b:3,m:"M4",ty:"照做",
+  s:[null,null,null,3,null,null,null],
+  beat:["常见的错就那几种：漏、反、多、少","见到就知道大概错在哪类"],
+  mk:"连续找对 5 个错",
+  q:"我能自己出一个错让别人找吗？"},
+
+ {n:16,t:"我出题你来找茬",b:3,m:"M4",ty:"改一改",
+  s:[null,null,3,[3,4],null,null,3],
+  beat:["出题比解题难，要先知道\"对的\"是什么","故意错一处，看别人能不能找到"],
+  mk:"一个\"有坑\"的程序",
+  q:"怎么判断一个程序\"好\"还是\"不好\"？"},
+
+ {n:17,t:"说清楚哪里坏了",b:3,m:"M1",ty:"改一改",
+  s:[null,null,[3,4],4,null,null,null],
+  beat:["\"坏了\"要说出\"哪一步、怎么坏\"","说清楚了，别人才帮得上"],
+  mk:"一段精确的故障描述",
+  q:"想做一个从没做过的东西，从哪开始？"},
+
+ {n:18,t:"停下来！",b:4,m:"M3",ty:"改一改",
+  s:[[3,4],null,null,null,2,null,3],
+  beat:["程序要有个\"完\"","角色能说话=它在表达"],
+  mk:"有头有尾有台词的作品",
+  q:"两段程序怎么接起来？"},
+
+ {n:19,t:"保存我的作品",b:4,m:"M3",ty:"改一改",
+  s:[null,null,null,null,[2,3],3,3],
+  beat:["存下来=让它等我","名字是我给的，靠名字找回来"],
+  mk:"存好、第二天找回",
+  q:"我的作品能不能给奶奶看？"},
+
+ {n:20,t:"我想做一个…",b:4,m:"M1",ty:"自定",
+  s:[null,[3,4],3,null,null,null,3],
+  beat:["先说\"我想让谁做什么\"","再拆成几步"],
+  mk:"一张\"我要做的东西\"的草图",
+  q:"想出来了，怎么做？"},
+
+ {n:21,t:"从画到做",b:4,m:"M3",ty:"自定",
+  s:[null,4,null,null,2,null,3],
+  beat:["纸上的每一步，对应一块积木","想不全没关系，先做第一步"],
+  mk:"自己第一个作品的初版",
+  q:"做的和想的不一样，怎么办？"},
+
+ {n:22,t:"改一改，更好玩",b:4,m:"M3",ty:"自定",
+  s:[null,null,null,[3,4],2,null,[3,4]],
+  beat:["第一版一定不是最好的","\"更好\"是我说的，不是爸爸说的"],
+  mk:"第二版（更好玩）",
+  q:"怎么讲给别人听，别人才觉得好？"},
+
+ {n:23,t:"排练我的表演",b:4,m:"M3",ty:"自定",
+  s:[null,null,4,null,null,null,4],
+  beat:["先说\"我做的是什么\"","再说\"我遇到什么难，怎么解决的\""],
+  mk:"一段 2 分钟的讲稿（口头）",
+  q:"他们会问我什么问题？"},
+
+ {n:24,t:"小小导演首映礼",b:4,m:"M3",ty:"自定",
+  s:[null,null,4,null,null,null,4],
+  beat:["我的作品可以给别人看","我做的东西有价值"],
+  mk:"作品 + 表演",
+  q:"升阶段②：我能不能做一个更长的故事？"}
+];
+
+function cls(v){ return v<=0?'s0':('s'+v); }
+
+// 归一化：null=不动；数字=保持；[a,b]=推进；[a,null] 视为保持 a
+function norm(v){
+  if(v===null||v===undefined) return null;
+  if(Array.isArray(v)){
+    if(v[1]===null||v[1]===undefined) return v[0];
+    if(v[0]===v[1]) return v[0];
+    return [v[0],v[1]];
+  }
+  return v;
+}
+
+function cellHtml2(raw, li){
+  var v = norm(raw);
+  if(v===null) return '<span class="dash">—</span>';
+  if(typeof v === 'number'){
+    return '<span class="g '+cls(v)+' hold" title="保持阶 '+v+'：'+LINES[li].lv[v]+'">'+v+'</span>';
+  }
+  return '<span class="g '+cls(v[1])+'" title="阶 '+v[0]+' → 阶 '+v[1]+'：'+LINES[li].lv[v[1]]+'">'
+    + '<span>'+v[0]+'</span><span class="ar">›</span><span>'+v[1]+'</span></span>';
+}
+
+var tb = document.getElementById('tb');
+var html = '';
+
+BANDS.forEach(function(bd){
+  html += '<tr class="band"><td colspan="8">'
+    + '<span class="bt">'+bd.name+'　第 '+bd.from+'–'+bd.to+' 课</span>'
+    + '<span class="bl">'+bd.line+'</span></td></tr>';
+
+  L.filter(function(x){ return x.b===bd.id; }).forEach(function(it){
+    var tagCls = it.ty==='照做'?'do':(it.ty==='改一改'?'mod':'own');
+    var tagTxt = it.ty;
+
+    html += '<tr class="row" data-n="'+it.n+'">';
+    html += '<td class="c-lesson">'
+      + '<span class="n">'+it.n+'</span>'
+      + '<span class="tt">'+it.t+'</span>'
+      + (it.t.includes('（设计中）') ? '' : '<span class="tag '+tagCls+'">'+tagTxt+'</span>')
+      + (it.done?'<span class="tag done">已上</span>':'')
+      + '<span class="mode">'+it.m+'</span>'
+      + '</td>';
+
+    it.s.forEach(function(v,i){ html += '<td class="cell">'+cellHtml2(v,i)+'</td>'; });
+    html += '</tr>';
+
+    html += '<tr class="detail" id="d'+it.n+'" style="display:none"><td colspan="8"><div class="dbox">'
+      + '<div>'
+        + '<h4>本节微课（认知动作）</h4>'
+        + '<ul>'+it.beat.map(function(x){return '<li>'+x+'</li>';}).join('')+'</ul>'
+        + '<h4 style="margin-top:13px">本课成品</h4>'
+        + '<p>'+it.mk+'</p>'
+      + '</div>'
+      + '<div>'
+        + '<h4>未解之谜（留给下一课 / 下一阶段）</h4>'
+        + '<div class="qline"><span class="qmark">?</span><span>'+it.q+'</span></div>'
+      + '</div>'
+    + '</div></td></tr>';
+  });
+});
+
+tb.innerHTML = html;
+
+tb.addEventListener('click', function(e){
+  var tr = e.target.closest('tr.row');
+  if(!tr) return;
+  var n = tr.getAttribute('data-n');
+  var d = document.getElementById('d'+n);
+  var on = d.style.display !== 'none';
+  d.style.display = on ? 'none' : 'table-row';
+  tr.classList.toggle('open', !on);
+});
+
+// 统计：每条线有几课在推进
+var push = [0,0,0,0,0,0,0];
+L.forEach(function(it){
+  it.s.forEach(function(raw,i){
+    var v = norm(raw);
+    if(Array.isArray(v)) push[i]++;
+  });
+});
+
+var maxPush = Math.max.apply(null, push);
+var bars = document.getElementById('bars');
+var bh = '';
+LINES.forEach(function(ln,i){
+  var v = push[i];
+  var low = v <= 2;
+  bh += '<div class="bar">'
+    + '<div class="top"><span class="nm">'+ln.n+'　<span style="color:#9aa0ad">'+ln.d+'</span></span>'
+    + '<span class="vl">'+v+' 课</span></div>'
+    + '<div class="track"><div class="fill'+(low?' low':'')+'" style="width:'+(v/24*100)+'%"></div></div>'
+    + '</div>';
+});
+bars.innerHTML = bh;
+</script>
+</body>
+</html>
