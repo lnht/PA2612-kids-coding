@@ -1,0 +1,10 @@
+.DS_Store
+._*
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+
+# 学员档案在本地保存。
+/2[12]-学员-*/
