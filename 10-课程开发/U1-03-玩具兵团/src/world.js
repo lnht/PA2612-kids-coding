@@ -7,11 +7,16 @@ export function createWorld(board) {
   };
 }
 
-const headings = { east: [0, 1], south: [1, 0] };
+const headings = {
+  north: { dr: -1, dc: 0, left: 'west' },
+  east: { dr: 0, dc: 1, left: 'north' },
+  south: { dr: 1, dc: 0, left: 'east' },
+  west: { dr: 0, dc: -1, left: 'south' },
+};
 const at = (a, b) => a.row === b.row && a.col === b.col;
 const fail = (message) => ({ ok: false, message });
 
-function travel(world, actor, route, heading = world.actors[actor].heading) {
+function travel(world, actor, route) {
   const { board } = world;
   const origin = world.actors[actor];
   const end = route[route.length - 1];
@@ -24,7 +29,7 @@ function travel(world, actor, route, heading = world.actors[actor].heading) {
   if (Object.entries(world.actors).some(([id, cell]) => id !== actor && at(cell, end))) {
     return fail('落点已经有角色了。这一步先留在原格。');
   }
-  world.actors[actor] = { ...end, heading };
+  world.actors[actor] = { ...end, heading: origin.heading };
   return { ok: true, path: [origin, ...route] };
 }
 
@@ -36,12 +41,16 @@ export function applyAction(world, actor, action, amount) {
     if (!Number.isInteger(amount) || amount < 1 || amount > max) {
       return fail('前进格数请填 1 到 ' + max + ' 之间的整数。');
     }
-    const [dr, dc] = headings[position.heading];
+    const { dr, dc } = headings[position.heading];
     const route = Array.from({ length: amount }, (_, index) => ({
       row: position.row + dr * (index + 1),
       col: position.col + dc * (index + 1),
     }));
     return travel(world, actor, route);
+  }
+  if (action === 'left') {
+    world.actors[actor] = { ...position, heading: headings[position.heading].left };
+    return { ok: true };
   }
   if (action === 'build') {
     if (actor !== 'foot') return fail('架桥是士兵的任务。');
@@ -52,8 +61,9 @@ export function applyAction(world, actor, action, amount) {
   if (action === 'cross') {
     if (actor !== 'tank') return fail('过桥模块是坦克的任务。');
     if (!world.bridge) return fail('桥还没架好。');
-    if (!at(position, board.starts.tank)) return fail('坦克要从桥头出发。');
-    return travel(world, actor, board.tankCrossing, 'east');
+    if (!at(position, board.build)) return fail('坦克要先到桥头，才能过桥。');
+    if (position.heading !== 'east') return fail('坦克要先转向对岸，才能过桥。');
+    return travel(world, actor, board.tankCrossing);
   }
   return fail('这一关用不了这个程序模块。');
 }

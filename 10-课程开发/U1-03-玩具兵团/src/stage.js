@@ -1,5 +1,9 @@
 const cellStyle = ({ row, col }) => 'grid-row:' + (row + 1) + '/' + (row + 2) + ';grid-column:' + (col + 1) + '/' + (col + 2);
 
+const headings = {
+  north: ['↑', '上'], east: ['→', '右'], south: ['↓', '下'], west: ['←', '左'],
+};
+
 export function mountStage(container, board, roles, art) {
   const frame = document.createElement('div');
   frame.className = 'bridge-board';
@@ -41,8 +45,9 @@ export function mountStage(container, board, roles, art) {
       Object.assign(sprite.style, point(world.actors[id]));
       sprite.dataset.row = String(row);
       sprite.dataset.col = String(col);
-      sprite.querySelector('.heading').textContent = heading === 'south' ? '↓' : '→';
-      return name + '在第 ' + (row + 1) + ' 行第 ' + (col + 1) + ' 列';
+      const [arrow, direction] = headings[heading];
+      sprite.querySelector('.heading').textContent = arrow;
+      return name + '在第 ' + (row + 1) + ' 行第 ' + (col + 1) + ' 列，朝' + direction;
     });
     frame.setAttribute('aria-label', board.rows + ' 行 ' + board.columns + ' 列棋盘。' + status.textContent + '。' + positions.join('，'));
   }

@@ -179,10 +179,12 @@ const runner = createEventRunner({
     const result = applyAction(world, actor, key, amount);
     if (!result.ok) return result;
     if (result.path) stage.animate(actor, result.path);
-    let detail = key === 'move' ? label[actor] + '前进 ' + amount + ' 格。' : actionText[key];
-    if (key === 'cross' && result.path.slice(1, -1).some(({ row, col }) =>
-      row === world.actors.foot.row && col === world.actors.foot.col)) {
-      detail = '坦克经过士兵所在格，开到了对岸。';
+    let detail = actionText[key];
+    if (key === 'left') detail = label[actor] + '原地左转。';
+    if (key === 'move') {
+      const passedSoldier = actor === 'tank' && result.path.slice(1, -1).some(({ row, col }) =>
+        row === world.actors.foot.row && col === world.actors.foot.col);
+      detail = label[actor] + '前进 ' + amount + ' 格' + (passedSoldier ? '，经过士兵所在格。' : '。');
     }
     record(key, actor, detail);
     return result;
