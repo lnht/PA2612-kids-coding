@@ -43,33 +43,41 @@ const picture = (src) => ({ type: 'field_image', name: 'IC', src, width: BLOCK_I
 const slot = (name) => ({ type: 'input_statement', name });
 const condition = { type: 'input_value', name: 'COND', check: 'Boolean' };
 
+const targetField = (options) => options.length === 1
+  ? { type: 'field_label', name: 'TARGET', text: options[0][0] }
+  : { type: 'field_dropdown', name: 'TARGET', options };
+
 export function registerBlocks(definitions) {
   Blockly.fieldRegistry.register('wide_block_label', WideLabel);
-  const shapes = definitions.map(({ type, text, icon, kind, cat, messages, amount }) => {
-    const textField = messages || amount ? { type: 'field_label', text } : label(text);
-    const shape = { type, message0: '%1 %2', args0: [picture(icon), textField], style: cat };
-    if (messages) {
-      shape.message0 += ' %3';
-      shape.args0.push({ type: 'field_dropdown', name: 'MESSAGE', options: messages });
-    }
+  const shapes = definitions.map(({ type, text, icon, kind, cat, messages, amount, targets, singleBranch, compact }) => {
+    const textField = messages || amount || targets || compact ? { type: 'field_label', text } : label(text);
+    const args0 = [];
+    const fields = [];
+    const addField = (field) => {
+      args0.push(field);
+      return '%' + args0.length;
+    };
+    if (icon) fields.push(addField(picture(icon)));
+    if (kind === 'condition' && targets) fields.push(addField(targetField(targets)));
+    fields.push(addField(textField));
+    if (messages) fields.push(addField({ type: 'field_dropdown', name: 'MESSAGE', options: messages }));
     if (amount) {
       const { unit, ...bounds } = amount;
-      shape.message0 += ' %3 ' + unit;
-      shape.args0.push({ type: 'field_number', name: 'AMOUNT', ...bounds, precision: 1 });
+      fields.push(addField({ type: 'field_number', name: 'AMOUNT', ...bounds, precision: 1 }), unit);
     }
+    if (kind !== 'condition' && targets) fields.push(addField(targetField(targets)));
+    const shape = { type, message0: fields.join(' '), args0, style: cat };
     if (kind === 'start' || kind === 'receive') return { ...shape, nextStatement: null, hat: 'cap' };
     if (kind === 'condition') return { ...shape, output: 'Boolean' };
     Object.assign(shape, { previousStatement: null, nextStatement: null });
     if (kind === 'action' || kind === 'broadcast') return shape;
     if (kind === 'repeat') {
-      shape.message0 += ' %3 次';
-      shape.args0.push({ type: 'field_number', name: 'N', value: 3, min: 1, max: 20, precision: 1 });
+      shape.message0 += ' ' + addField({ type: 'field_number', name: 'N', value: 3, min: 1, max: 20, precision: 1 }) + ' 次';
     } else {
-      shape.message0 += ' %3';
-      shape.args0.push(condition);
+      shape.message0 += ' ' + addField(condition);
     }
     Object.assign(shape, { message1: '%1', args1: [slot('DO')] });
-    if (kind === 'if') Object.assign(shape, { message2: '否则', message3: '%1', args3: [slot('ELSE')] });
+    if (kind === 'if' && !singleBranch) Object.assign(shape, { message2: '否则', message3: '%1', args3: [slot('ELSE')] });
     return shape;
   });
   Blockly.common.defineBlocksWithJsonArray(shapes);

@@ -96,3 +96,34 @@ export function bindProgramDelete(workspace, toast) {
   }, true);
 }
 
+
+export function createProgramPreview(host, blocks) {
+  const workspace = Blockly.inject(host, {
+    readOnly: true, theme: THEME, renderer: __RENDERER__, media: __MEDIA_BASE__, sounds: false,
+    move: { scrollbars: false, drag: false, wheel: false },
+  });
+  Blockly.Events.disable();
+  try {
+    Blockly.serialization.workspaces.load({ blocks: {
+      languageVersion: 0,
+      blocks: blocks.map((block) => ({ ...block, x: 0, y: 0 })),
+    } }, workspace);
+    let y = 14;
+    for (const root of workspace.getTopBlocks(false)) {
+      root.moveBy(14, y);
+      y += root.getHeightWidth().height + 12;
+    }
+  } finally {
+    Blockly.Events.enable();
+  }
+  return workspace;
+}
+
+export function sizeProgramPreview(host, workspace) {
+  if (!host.clientWidth) return;
+  const bounds = workspace.getBlocksBoundingBox();
+  const scale = Math.min(0.8, (host.clientWidth - 12) / (bounds.right + 12));
+  workspace.setScale(scale);
+  host.style.height = Math.ceil(bounds.bottom * scale + 16) + 'px';
+  Blockly.svgResize(workspace);
+}

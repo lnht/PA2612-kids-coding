@@ -6,6 +6,10 @@ const radio = '<path d="M13 13V5m-6 9h13a2 2 0 0 1 2 2v12H5V16a2 2 0 0 1 2-2Z" f
 
 export const broadcastIcon = image(radio + '<path d="M21 7a7 7 0 0 1 6 6m-5-11a12 12 0 0 1 9 9" stroke="#16364a" stroke-width="2"/>');
 export const receiveIcon = image(radio + '<path d="M26 3v8m-4-4 4 4 4-4" stroke="#16364a" stroke-width="2.5"/>');
-export const forwardIcon = image('<path d="M4 12h13V6l11 10-11 10v-6H4z" fill="#edf7ff" stroke="#183f66" stroke-width="2"/>');
-
-export const turnLeftIcon = image('<path d="M28 24v-5a9 9 0 0 0-9-9H5m0 0 6-6m-6 6 6 6" stroke="#edf7ff" stroke-width="4"/>');
+const arrow = '<path d="M4 12h13V6l11 10-11 10v-6H4z" fill="#edf7ff" stroke="#183f66" stroke-width="2"/>';
+export const directionIcons = {
+  north: image('<g transform="rotate(-90 16 16)">' + arrow + '</g>'),
+  south: image('<g transform="rotate(90 16 16)">' + arrow + '</g>'),
+  west: image('<g transform="rotate(180 16 16)">' + arrow + '</g>'),
+  east: image(arrow),
+};

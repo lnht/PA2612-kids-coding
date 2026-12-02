@@ -1,62 +1,110 @@
-const cellStyle = ({ row, col }) => 'grid-row:' + (row + 1) + '/' + (row + 2) + ';grid-column:' + (col + 1) + '/' + (col + 2);
+import { cellAt, colOf, directions, rowOf } from './world.js';
 
-const headings = {
-  north: ['↑', '上'], east: ['→', '右'], south: ['↓', '下'], west: ['←', '左'],
+const cellStyle = (cell) => {
+  const row = rowOf(cell) + 1;
+  const col = colOf(cell) + 1;
+  return 'grid-area:' + [row, col, row + 1, col + 1].join('/');
 };
+
+function marker(cell, kind, content = '') {
+  return cell ? '<div class="board-marker ' + kind + '" style="' + cellStyle(cell) + '" aria-hidden="true">' + content + '</div>' : '';
+}
+
+function ridge(board, [from, to]) {
+  const x = (colOf(from) + colOf(to) + 1) * 50 / board.columns;
+  const y = (rowOf(from) + rowOf(to) + 1) * 50 / board.rows;
+  return '<div class="ridge' + (rowOf(from) === rowOf(to) ? '' : ' horizontal') +
+    '" style="left:' + x + '%;top:' + y + '%" aria-hidden="true"></div>';
+}
 
 export function mountStage(container, board, roles, art) {
   const frame = document.createElement('div');
-  frame.className = 'bridge-board';
-  frame.setAttribute('role', 'img');
+  frame.className = 'board-frame';
   frame.style.setProperty('--columns', board.columns);
   frame.style.setProperty('--rows', board.rows);
-  frame.dataset.columns = String(board.columns);
-  frame.dataset.rows = String(board.rows);
-  const cells = Array.from({ length: board.rows * board.columns }, (_, index) =>
-    '<div class="bridge-cell' + (index % board.columns === board.river ? ' river' : '') + '" aria-hidden="true"></div>');
-  const markers = [
-    { ...board.build, kind: 'build', label: '架桥区' },
-    ...Object.values(board.goals).map((goal) => ({ ...goal, kind: 'goal' })),
-  ].map(({ kind, label, ...position }) =>
-    '<div class="board-marker ' + kind + '" style="' + cellStyle(position) + '" aria-hidden="true"><span>' + label + '</span></div>');
-  frame.innerHTML = cells.join('') + markers.join('') +
-    '<div class="bridge-deck" style="' + cellStyle(board.bridge) + '" hidden aria-hidden="true"></div>' +
-    roles.map(({ id }) => '<div class="bridge-actor" data-actor="' + id + '" aria-hidden="true">' +
-      '<img src="' + art[id] + '" alt=""><span class="heading"></span></div>').join('');
-  const status = document.createElement('p');
-  status.className = 'bridge-status';
+  const tiles = Array.from({ length: board.rows * board.columns }, (_, index) => {
+    const col = index % board.columns;
+    const row = Math.floor(index / board.columns);
+    const cell = cellAt(row, col);
+    const sand = cell === board.flag || cell === board.build || (row + col * 2) % 7 === 2;
+    const terrain = col === board.river ? 'river' : board.hills?.includes(cell) ? 'hill' : sand ? 'sand' : (row + col) % 2 ? 'grass alt' : 'grass';
+    return '<div class="bridge-cell ' + terrain + '" data-cell="' + cell + '"></div>';
+  });
+  const marks = [
+    marker(board.build, 'build', '<span>架桥区</span>'),
+    marker(board.flag, 'flag', '<img src="' + art.flag + '" alt="">'),
+    marker(board.bridgeCell, 'bridge-deck'),
+    ...(board.ridges ?? []).map((edge) => ridge(board, edge)),
+  ];
+  frame.innerHTML =
+    '<div class="board-cols" aria-hidden="true">' +
+    Array.from({ length: board.columns }, (_, j) => '<span>' + (j + 1) + '</span>').join('') +
+    '</div><div class="board-rows" aria-hidden="true">' +
+    Array.from({ length: board.rows }, (_, i) => '<span>' + cellAt(i, 0)[0] + '</span>').join('') +
+    '</div><div class="bridge-board" role="img">' + tiles.join('') + marks.join('') +
+    '<div class="enemy-layer"></div>' +
+    roles.map((id) => '<div class="board-unit bridge-actor" data-actor="' + id + '" aria-hidden="true"><img src="' +
+      art[id] + '" alt=""><span class="heading"></span></div>').join('') + '</div>';
+  const status = document.createElement('div');
+  status.className = 'board-status';
   container.replaceChildren(frame, status);
+  const field = frame.querySelector('.bridge-board');
   const deck = frame.querySelector('.bridge-deck');
-  const sprites = new Map(roles.map(({ id }) => [id, frame.querySelector('[data-actor="' + id + '"]')]));
+  const flag = frame.querySelector('.flag');
+  const opponentLayer = frame.querySelector('.enemy-layer');
+  const sprites = new Map(roles.map((id) => [id, frame.querySelector('[data-actor="' + id + '"]')]));
   const animations = new Map();
+  let shellTrail;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 
-  const point = ({ row, col }) => ({
-    left: ((col + 0.5) * 100 / board.columns) + '%',
-    top: ((row + 0.5) * 100 / board.rows) + '%',
+  const point = (cell) => ({
+    left: ((colOf(cell) + 0.5) * 100 / board.columns) + '%',
+    top: ((rowOf(cell) + 0.5) * 100 / board.rows) + '%',
   });
 
-  function render(world) {
-    deck.hidden = !world.bridge;
-    status.textContent = world.bridge ? '桥已架好' : '士兵到架桥区后就能架桥';
-    const positions = roles.map(({ id, name }) => {
-      const { row, col, heading } = world.actors[id];
+  function render(world, names, active) {
+    if (deck) deck.hidden = !world.bridge;
+    flag.dataset.taken = String(world.flagTaken);
+    const tilesToShow = new Set([...(board.hides ?? []), ...Object.keys(world.enemies), ...world.cleared]);
+    const intel = [];
+    opponentLayer.innerHTML = [...tilesToShow].map((cell) => {
+      const hidden = board.hides?.includes(cell) && !world.revealed.has(cell);
+      const enemy = world.enemies[cell];
+      const state = hidden ? 'unknown' : enemy ?? (world.cleared.has(cell) ? 'cleared' : 'empty');
+      const caption = { unknown: '未知', tank: '敌坦', plane: '敌机', cleared: '已清除', empty: '空地' }[state];
+      intel.push(cell + ' ' + caption);
+      if (state === 'cleared') return '';
+      const data = ' data-cell="' + cell + '" data-contact="' + state + '" aria-hidden="true"';
+      if (hidden || !enemy) {
+        return '<div class="opponent board-contact"' + data + ' style="' + cellStyle(cell) + '">' +
+          (hidden ? '<strong>?</strong>' : '<span>空地</span>') + '</div>';
+      }
+      const { left, top } = point(cell);
+      return '<div class="opponent board-unit"' + data + ' data-heading="west" style="left:' + left + ';top:' +
+        top + '"><img src="' + art[enemy] + '" alt=""></div>';
+    }).join('');
+    const positions = roles.map((id) => {
+      const { cell, heading } = world.actors[id];
       const sprite = sprites.get(id);
-      Object.assign(sprite.style, point(world.actors[id]));
-      sprite.dataset.row = String(row);
-      sprite.dataset.col = String(col);
-      const [arrow, direction] = headings[heading];
-      sprite.querySelector('.heading').textContent = arrow;
-      return name + '在第 ' + (row + 1) + ' 行第 ' + (col + 1) + ' 列，朝' + direction;
+      Object.assign(sprite.style, point(cell));
+      sprite.dataset.cell = cell;
+      sprite.dataset.active = String(active === id);
+      sprite.dataset.heading = heading;
+      sprite.querySelector('.heading').textContent = directions[heading].arrow;
+      return names[id] + '在 ' + cell + ' 朝' + directions[heading].label;
     });
-    frame.setAttribute('aria-label', board.rows + ' 行 ' + board.columns + ' 列棋盘。' + status.textContent + '。' + positions.join('，'));
+    const supply = board.ammo === undefined ? (world.bridge ? '桥已架好' : '等待架桥') : '导弹 ' + world.ammo + ' 枚';
+    status.innerHTML = '<span class="board-supply" data-ammo="' + world.ammo + '">' + supply + '</span>' +
+      '<span><i class="team ours"></i>绿队</span><span><i class="team theirs"></i>红队</span>' +
+      (board.ridges ? '<span><i class="ridge-key"></i>丘脊</span>' : '');
+    field.setAttribute('aria-label', positions.concat(intel, supply, world.flagTaken ? '已夺旗' : board.flag + ' 旗台').join('，'));
   }
 
   function animate(actor, path) {
     animations.get(actor)?.cancel();
     if (reduced.matches) return;
     const animation = sprites.get(actor).animate(path.map(point), {
-      duration: Math.min(780, (path.length - 1) * 225),
+      duration: Math.min(455, (path.length - 1) * 145),
       easing: 'linear',
     });
     animations.set(actor, animation);
@@ -65,10 +113,24 @@ export function mountStage(container, board, roles, art) {
     };
   }
 
+  function showShot(from, to) {
+    shellTrail?.remove();
+    if (reduced.matches) return;
+    const pellet = document.createElement('span');
+    pellet.className = 'toy-shell';
+    pellet.setAttribute('aria-hidden', 'true');
+    field.append(pellet);
+    shellTrail = pellet;
+    pellet.animate([{ ...point(from), opacity: 1 }, { ...point(to), opacity: 0.65 }], {
+      duration: 230, easing: 'ease-out',
+    }).onfinish = () => pellet.remove();
+  }
+
   function reset() {
     animations.forEach((animation) => animation.cancel());
     animations.clear();
+    shellTrail?.remove();
   }
 
-  return { render, animate, reset };
+  return { render, animate, showShot, reset };
 }

@@ -1,7 +1,7 @@
 import { blockKey, createRunner } from './engine.js';
 
 /** Route messages to script roots by event key. Canvas coordinates belong to the editor. */
-export function createEventRunner({ describe, onExec, onMessage, onHighlight, onError }) {
+export function createEventRunner({ describe, onExec, onCond, onMessage, onHighlight, onError }) {
   let queue = [];
   let receivers = new Map();
   let workspace;
@@ -10,7 +10,8 @@ export function createEventRunner({ describe, onExec, onMessage, onHighlight, on
     const { actor, root } = script;
     const runner = createRunner({
       describe,
-      onExec: (key, id, amount) => onExec(actor, key, amount, id),
+      onExec: (key, id, amount, target) => onExec(actor, key, amount, id, target),
+      onCond: onCond && ((key, target, id) => onCond(actor, key, target, id)),
       onHighlight: (id) => { if (id) onHighlight?.(id); },
       onBroadcast: (message, id) => {
         const targets = (receivers.get(message) ?? []).filter((entry) => !entry.active);
@@ -19,7 +20,7 @@ export function createEventRunner({ describe, onExec, onMessage, onHighlight, on
       },
       onEnd(result) {
         if (result.ok) return;
-        onError?.(actor, result.message);
+        onError?.(actor, result.message, result.blockId);
       },
     });
     runner.load(workspace, root);

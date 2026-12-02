@@ -1,0 +1,115 @@
+const learner = '学员';
+const icons = {
+  chevron: '<path d="m6 9 6 6 6-6"/>',
+  arrow: '<path d="M4 12h15m-6-6 6 6-6 6"/>',
+  play: '<path d="m8 4 12 8-12 8Z" fill="currentColor" stroke="none"/>',
+  pause: '<path d="M9 5v14m6-14v14" stroke-width="3"/>',
+  book: '<path d="M12 6c-2-2-5-3-9-2v14c4-1 7 0 9 2 2-2 5-3 9-2V4c-4-1-7 0-9 2Zm0 0v14M6 8l3 1m6 0 3-1"/>',
+  star: '<path class="star-base" d="M11.1 3.6a1 1 0 0 1 1.8 0l2.3 4.7 5.2.8a1 1 0 0 1 .5 1.7l-3.8 3.6.9 5.2a1 1 0 0 1-1.5 1l-4.5-2.4-4.6 2.4a1 1 0 0 1-1.5-1l.9-5.2-3.8-3.6a1 1 0 0 1 .5-1.7l5.2-.8Z"/><path class="star-light" d="m11.8 6.2-1.9 3.7-3.9.6"/>',
+};
+export const icon = (name) => `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name]}</svg>`;
+
+export function updateLessonStars(earned, available, total) {
+  const levelStars = document.querySelector('#levelStars');
+  if (levelStars) {
+    levelStars.classList.toggle('earned', earned > 0);
+    levelStars.setAttribute('aria-label', `本关已获得 ${earned} 颗星，可获得 ${available} 颗星`);
+  }
+  document.querySelector('#totalStars').setAttribute('aria-label', `累计获得 ${total} 颗星`);
+  document.querySelector('#totalCount').textContent = total;
+}
+
+export function renderLessonTopbar(container, {
+  title, mapHref = '#', homeHref = 'index.html', level, count, page, earned, total, onPage, onPicker,
+}) {
+  const wordmark = level ? title : homeHref ? '← 课程主页' : title;
+  const wordmarkHref = level ? mapHref : homeHref ?? mapHref;
+  container.innerHTML = `
+    <div class="topbar-start">
+      <a class="wordmark" href="${wordmarkHref}" aria-label="${level || !homeHref ? '回到' + title + '关卡地图' : '返回课程主页'}">${wordmark}</a>
+      ${level ? `<button type="button" class="quiet level-button" id="crumbBtn" aria-haspopup="dialog"
+        aria-label="选关，第 ${level.index}/${count} 关">
+        <span>第 ${level.index}/${count} 关</span>${icon('chevron')}
+      </button>` : ''}
+    </div>
+    ${level ? `<nav class="lesson-nav" aria-label="关卡页面">${[['task', '任务'], ['code', '编程']].map(([id, label]) => `
+      <button type="button" data-page="${id}" ${id === page ? 'aria-current="page"' : ''}>${label}${
+        id === 'code' ? `<span class="level-stars" id="levelStars" role="img">${icon('star').repeat(level.stars)}</span>` : ''
+      }</button>`).join('')}</nav>` : '<span></span>'}
+    <div class="topbar-end">
+      <span class="total-stars" id="totalStars" role="img" title="累计获得的星星">${icon('star')}<span id="totalCount"></span></span>
+      <button type="button" class="quiet learner-button" id="whoBtn" aria-haspopup="dialog" aria-label="家长菜单，${learner}">
+        ${learner}${icon('chevron')}
+      </button>
+    </div>
+  `;
+  updateLessonStars(earned, level?.stars, total);
+  container.querySelector('#whoBtn').onclick = openParentMenu;
+  if (!level) return;
+  container.querySelector('#crumbBtn').onclick = onPicker;
+  container.querySelector('.lesson-nav').onclick = (event) => {
+    const button = event.target.closest('[data-page]');
+    if (button && button.dataset.page !== page) onPage(button.dataset.page);
+  };
+}
+
+export function renderLessonMap(container, { title, course, prompt, levels, recent, stars, image }) {
+  const done = levels.filter((level) => stars(level.id)).length;
+  container.innerHTML = `<div class="map-intro">
+    <div><p class="map-course">${course}</p><h1 id="mapTitle" tabindex="-1">${title}</h1><p>${prompt}</p></div>
+    ${recent ? `<a class="button primary" href="#${recent.id}">回到第 ${recent.index} 关 ${icon('arrow')}</a>` : ''}
+  </div>
+  <div class="map-section-head"><h2>选一关</h2><span>已通过 ${done}/${levels.length} 关</span></div>
+  <div class="course-grid">${levels.map((level) => {
+    const earned = stars(level.id);
+    return `<a class="course-card" href="#${level.id}"><span class="course-number">第 ${level.index} 关</span>
+      <img src="${image(level)}" alt="" class="course-art">
+      <strong>${level.title}</strong>
+      <span class="course-stars${earned ? ' earned' : ''}" aria-label="已获得 ${earned} 颗星，可获得 ${level.stars} 颗星">${icon('star').repeat(level.stars)}</span></a>`;
+  }).join('')}</div>`;
+}
+
+export function openLessonPicker({ levels, current, stars, mapHref = '#', onSelect }) {
+  const items = levels.map((level) => {
+    const selected = level === current;
+    const earned = stars(level.id);
+    return `<button type="button" data-level="${level.id}" class="lv-item ${selected ? 'cur' : ''} ${earned ? 'done' : ''}"
+      ${selected ? 'aria-current="true"' : ''}><strong>${level.index}</strong>
+      <span class="lv-name">${level.title} · ${(earned ? '★' : '☆').repeat(level.stars)}</span></button>`;
+  }).join('');
+  const dialog = modal(`<h2 class="dlg-title" id="dialogTitle">选一关</h2>
+      <div class="lv-grid">${items}</div>
+      <form method="dialog" class="dlg-actions"><a href="${mapHref}" class="button">关卡地图</a>
+        <button class="button" autofocus>返回本关</button></form>`);
+  dialog.onclick = (event) => {
+    const choice = event.target.closest('[data-level]');
+    if (choice) {
+      dialog.close();
+      if (choice.dataset.level !== current.id) onSelect(choice.dataset.level);
+    } else if (event.target.closest('a')) {
+      dialog.close();
+    }
+  };
+}
+
+export function modal(html, name = '') {
+  const card = document.createElement('dialog');
+  card.className = `dialog ${name}`;
+  card.setAttribute('aria-labelledby', 'dialogTitle');
+  card.innerHTML = html;
+  document.body.append(card);
+  card.addEventListener('close', () => card.remove(), { once: true });
+  card.showModal();
+  return card;
+}
+
+export function openParentMenu() {
+  modal(`<h2 class="dlg-title" id="dialogTitle">家长 · ${learner}</h2>
+    <form method="dialog">
+      <div class="learner-options">
+        <button type="button" class="quiet" disabled>学习记录（未开放）</button>
+        <button type="button" class="quiet" disabled>设置（未开放）</button>
+      </div>
+      <div class="dlg-actions"><button class="button" autofocus>关闭</button></div>
+    </form>`);
+}

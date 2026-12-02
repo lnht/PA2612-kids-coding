@@ -1,12 +1,13 @@
 import * as Blockly from 'blockly/core';
-import { THEME, registerBlocks, buildToolbox } from './platform/blocks.js';
-import { START_INSET, createProgramWorkspace, selectProgramCategory, bindProgramFilters, bindProgramDelete } from './platform/editor.js';
+import { registerBlocks, buildToolbox } from './platform/blocks.js';
+import { START_INSET, createProgramWorkspace, selectProgramCategory, bindProgramFilters, bindProgramDelete, createProgramPreview, sizeProgramPreview } from './platform/editor.js';
 import { createRunner, fingerprintOf, topBlockOf } from './platform/engine.js';
 import { createWorld, applyAction, applyInput, checkCondition, getView, kitchenFacts, cookingStateKey } from './world/kitchen.js';
 import { kitchenArt, kitchenBlocks } from './kitchen-blocks.js';
 import { burgerStack, renderWorld } from './kitchen-view.js';
 import { actionId } from './levels/evidence.js';
 import { levels } from './levels/index.js';
+import { icon, modal, openLessonPicker, renderLessonMap, renderLessonTopbar, updateLessonStars } from './platform/lesson-shell.js';
 import { createProgress } from './progress.js';
 
 const describeBlock = registerBlocks(kitchenBlocks);
@@ -22,16 +23,6 @@ const pages = {
   task: { label: '任务', title: '#taskTitle' },
   code: { label: '编程', title: '#programTitle' },
 };
-const learner = '学员';
-const icons = {
-  chevron: '<path d="m6 9 6 6 6-6"/>',
-  arrow: '<path d="M4 12h15m-6-6 6 6-6 6"/>',
-  play: '<path d="m8 4 12 8-12 8Z" fill="currentColor" stroke="none"/>',
-  pause: '<path d="M9 5v14m6-14v14" stroke-width="3"/>',
-  book: '<path d="M12 6c-2-2-5-3-9-2v14c4-1 7 0 9 2 2-2 5-3 9-2V4c-4-1-7 0-9 2Zm0 0v14M6 8l3 1m6 0 3-1"/>',
-  star: '<path class="star-base" d="M11.1 3.6a1 1 0 0 1 1.8 0l2.3 4.7 5.2.8a1 1 0 0 1 .5 1.7l-3.8 3.6.9 5.2a1 1 0 0 1-1.5 1l-4.5-2.4-4.6 2.4a1 1 0 0 1-1.5-1l.9-5.2-3.8-3.6a1 1 0 0 1 .5-1.7l5.2-.8Z"/><path class="star-light" d="m11.8 6.2-1.9 3.7-3.9.6"/>',
-};
-const icon = (name) => `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name]}</svg>`;
 const S = {
   page: 'task',
   plan: ['', '', ''],
@@ -51,46 +42,19 @@ const S = {
 };
 const dishArt = () => $('#dishArt').content.firstElementChild.cloneNode(true);
 
+function totalStars() {
+  return levels.reduce((sum, level) => sum + progress.stars(level.id), 0);
+}
+
 function updateStars() {
-  const levelStars = $('#levelStars');
-  if (levelStars) {
-    levelStars.classList.toggle('earned', S.starsCurrent > 0);
-    levelStars.setAttribute('aria-label', `本关已获得 ${S.starsCurrent} 颗星，可获得 ${LEVEL.stars} 颗星`);
-  }
-  const total = levels.reduce((sum, level) => sum + progress.stars(level.id), 0);
-  $('#totalStars').setAttribute('aria-label', `累计获得 ${total} 颗星`);
-  $('#totalCount').textContent = total;
+  updateLessonStars(S.starsCurrent, LEVEL?.stars, totalStars());
 }
 
 function renderTopbar() {
-  $('#topbar').innerHTML = `
-    <div class="topbar-start">
-      <a class="wordmark" href="${LEVEL ? '#' : 'index.html'}" aria-label="${LEVEL ? '回到机器人厨房关卡地图' : '返回课程主页'}">${LEVEL ? '机器人厨房' : '← 课程主页'}</a>
-      ${LEVEL ? `<button type="button" class="quiet level-button" id="crumbBtn" aria-haspopup="dialog"
-        aria-label="选关，第 ${LEVEL.index}/${LEVEL_COUNT} 关">
-        <span>第 ${LEVEL.index}/${LEVEL_COUNT} 关</span>${icon('chevron')}
-      </button>` : ''}
-    </div>
-    ${LEVEL ? `<nav class="lesson-nav" aria-label="关卡页面">${Object.entries(pages).map(([id, page]) => `
-      <button type="button" data-page="${id}" ${id === S.page ? 'aria-current="page"' : ''}>${page.label}${
-        id === 'code' ? `<span class="level-stars" id="levelStars" role="img">${icon('star').repeat(LEVEL.stars)}</span>` : ''
-      }</button>`
-    ).join('')}</nav>` : '<span></span>'}
-    <div class="topbar-end">
-      <span class="total-stars" id="totalStars" role="img" title="累计获得的星星">${icon('star')}<span id="totalCount"></span></span>
-      <button type="button" class="quiet learner-button" id="whoBtn" aria-haspopup="dialog" aria-label="家长菜单，${learner}">
-        ${learner}${icon('chevron')}
-      </button>
-    </div>
-  `;
-  updateStars();
-  $('#whoBtn').onclick = openParentMenu;
-  if (!LEVEL) return;
-  $('#crumbBtn').onclick = openLevelMap;
-  $('.lesson-nav').onclick = (event) => {
-    const button = event.target.closest('[data-page]');
-    if (button && button.dataset.page !== S.page) switchPage(button.dataset.page);
-  };
+  renderLessonTopbar($('#topbar'), {
+    title: '机器人厨房', level: LEVEL, count: LEVEL_COUNT, page: S.page,
+    earned: S.starsCurrent, total: totalStars(), onPage: switchPage, onPicker: openLevelMap,
+  });
 }
 
 const answerArt = {
@@ -125,26 +89,8 @@ function exampleChain(parts) {
 function renderExample() {
   const host = $('.concept-preview');
   if (!host) return;
-  if (!exampleWorkspace) {
-    exampleWorkspace = Blockly.inject(host, {
-      readOnly: true, theme: THEME, renderer: __RENDERER__, media: __MEDIA_BASE__, sounds: false,
-      move: { scrollbars: false, drag: false, wheel: false },
-    });
-    const example = exampleChain(LEVEL.design.concept.example);
-    Blockly.Events.disable();
-    try {
-      Blockly.serialization.workspaces.load({ blocks: { languageVersion: 0, blocks: [example] } }, exampleWorkspace);
-      const root = exampleWorkspace.getTopBlocks(false)[0];
-      root.moveBy(14, 14);
-    } finally {
-      Blockly.Events.enable();
-    }
-  }
-  const bounds = exampleWorkspace.getBlocksBoundingBox();
-  const scale = Math.min(0.8, (host.clientWidth - 12) / (bounds.right + 12));
-  exampleWorkspace.setScale(scale);
-  host.style.height = `${Math.ceil(bounds.bottom * scale + 16)}px`;
-  Blockly.svgResize(exampleWorkspace);
+  if (!exampleWorkspace) exampleWorkspace = createProgramPreview(host, [exampleChain(LEVEL.design.concept.example)]);
+  sizeProgramPreview(host, exampleWorkspace);
 }
 
 function renderTask() {
@@ -583,17 +529,6 @@ async function doRun() {
   }
 }
 
-function modal(html, name = '') {
-  const card = document.createElement('dialog');
-  card.className = `dialog ${name}`;
-  card.setAttribute('aria-labelledby', 'dialogTitle');
-  card.innerHTML = html;
-  document.body.append(card);
-  card.addEventListener('close', () => card.remove(), { once: true });
-  card.showModal();
-  return card;
-}
-
 function promptOrder(resume) {
   const request = runner.state.waiting;
   const level = LEVEL;
@@ -668,54 +603,17 @@ function doClear() {
 }
 
 function renderMap() {
-  const last = progress.last();
-  const recent = levels.find((level) => level.id === last);
-  const done = levels.filter((level) => progress.stars(level.id)).length;
-  const lessonMap = $('#mapPage');
-  lessonMap.innerHTML = `<div class="map-intro">
-    <div><p class="map-course">第 2 课</p><h1 id="mapTitle" tabindex="-1">机器人厨房</h1>
-      <p>挑一道菜，写程序教机器人做菜。</p></div>
-    ${recent ? `<a class="button primary" href="#${recent.id}">回到第 ${recent.index} 关 ${icon('arrow')}</a>` : ''}
-  </div>
-  <div class="map-section-head"><h2>选一关</h2><span>已通过 ${done}/${LEVEL_COUNT} 关</span></div>
-  <div class="course-grid">${levels.map((level) => {
-    const earned = progress.stars(level.id);
-    return `<a class="course-card" href="#${level.id}"><span class="course-number">第 ${level.index} 关</span>
-      <img src="${kitchenArt[level.art]}" alt="" class="course-art">
-      <strong>${level.title}</strong>
-      <span class="course-stars${earned ? ' earned' : ''}" aria-label="已获得 ${earned} 颗星，可获得 ${level.stars} 颗星">${icon('star').repeat(level.stars)}</span></a>`;
-  }).join('')}</div>`;
+  renderLessonMap($('#mapPage'), {
+    title: '机器人厨房', course: '第 2 课', prompt: '挑一道菜，写程序教机器人做菜。',
+    levels, recent: levels.find((level) => level.id === progress.last()), stars: progress.stars,
+    image: (level) => kitchenArt[level.art],
+  });
 }
 
 function openLevelMap() {
-  const items = levels.map((level) => {
-    const current = level === LEVEL;
-    const earned = progress.stars(level.id);
-    return `<button type="button" data-level="${level.id}" class="lv-item ${current ? 'cur' : ''} ${earned ? 'done' : ''}"
-      ${current ? 'aria-current="true"' : ''}><strong>${level.index}</strong>
-      <span class="lv-name">${level.title} · ${(earned ? '★' : '☆').repeat(level.stars)}</span></button>`;
-  }).join('');
-  const dialog = modal(`<h2 class="dlg-title" id="dialogTitle">选一关</h2>
-      <div class="lv-grid">${items}</div>
-      <form method="dialog" class="dlg-actions"><a href="#" class="button">关卡地图</a>
-        <button class="button" autofocus>返回本关</button></form>`);
-  dialog.onclick = (event) => {
-    const button = event.target.closest('[data-level]');
-    if (!button) return;
-    dialog.close();
-    if (button.dataset.level !== LEVEL.id) location.hash = button.dataset.level;
-  };
-}
-
-function openParentMenu() {
-  modal(`<h2 class="dlg-title" id="dialogTitle">家长 · ${learner}</h2>
-    <form method="dialog">
-      <div class="learner-options">
-        <button type="button" class="quiet" disabled>学习记录（未开放）</button>
-        <button type="button" class="quiet" disabled>设置（未开放）</button>
-      </div>
-      <div class="dlg-actions"><button class="button" autofocus>关闭</button></div>
-    </form>`);
+  openLessonPicker({
+    levels, current: LEVEL, stars: progress.stars, onSelect: (id) => { location.hash = id; },
+  });
 }
 
 function openTaskHelp() {

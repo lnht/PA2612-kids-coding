@@ -8,6 +8,10 @@ export function blockKey(block, definition) {
   return definition?.messages ? block.getFieldValue('MESSAGE') : definition?.key;
 }
 
+function targetOf(block, { targets }) {
+  return targets.length === 1 ? targets[0][1] : block.getFieldValue('TARGET');
+}
+
 function readChain(root, describe) {
   const chain = [];
   for (let block = root; block; block = block.getNextBlock()) {
@@ -15,18 +19,24 @@ function readChain(root, describe) {
     const definition = describe(block.type);
     const kind = definition?.kind;
     const item = { id: block.id, type: block.type, kind, key: blockKey(block, definition) };
+    if (definition?.targets) item.target = targetOf(block, definition);
     if (definition?.amount) item.amount = block.getFieldValue('AMOUNT');
     if (kind === 'repeat') item.count = block.getFieldValue('N');
     if (kind === 'until' || kind === 'if') {
       const condition = block.getInputTargetBlock('COND');
-      if (condition && describe(condition.type)?.kind === 'condition') {
-        item.condition = { type: condition.type, key: describe(condition.type).key };
+      const conditionDefinition = condition && describe(condition.type);
+      if (conditionDefinition?.kind === 'condition') {
+        item.condition = { type: condition.type, key: conditionDefinition.key };
+        if (conditionDefinition.targets) item.condition.target = targetOf(condition, conditionDefinition);
       }
     }
     if (kind === 'repeat' || kind === 'until' || kind === 'if') {
       item.body = readChain(block.getInputTargetBlock('DO'), describe);
     }
-    if (kind === 'if') item.otherwise = readChain(block.getInputTargetBlock('ELSE'), describe);
+    if (kind === 'if') {
+      item.singleBranch = Boolean(definition.singleBranch);
+      item.otherwise = item.singleBranch ? [] : readChain(block.getInputTargetBlock('ELSE'), describe);
+    }
     chain.push(item);
   }
   return chain;
@@ -53,7 +63,7 @@ export function compile(workspace, describe, root) {
         code.push({ op: 'jump', target: index });
         instruction.end = code.length;
       } else if (kind === 'if') {
-        instruction.hasBody = body.length > 0 && otherwise.length > 0;
+        instruction.hasBody = body.length > 0 && (item.singleBranch || otherwise.length > 0);
         emit(body, [...parents, { id: item.id, branch: true }]);
         const jump = { op: 'jump' };
         code.push(jump);
@@ -117,7 +127,7 @@ export function createRunner({ describe, onExec, onBroadcast, onCond, onInput, o
     }
     onHighlight?.(id);
     if (op === 'action') {
-      const result = onExec(key, id, instruction.amount);
+      const result = onExec(key, id, instruction.amount, instruction.target);
       state.steps++;
       state.trace.push({ kind: 'action', id, key, parents, ok: result.ok });
       if (!result.ok) return stop({ ...result, blockId: id });
@@ -144,10 +154,15 @@ export function createRunner({ describe, onExec, onBroadcast, onCond, onInput, o
           '看看右边空着的六边形，把条件放进去。');
       }
       if (!instruction.hasBody) {
-        return fail(instruction, op === 'until' ? '循环里面还没有可以执行的动作。' : '「如果」和「否则」里都要放上要做的动作。');
+        const message = op === 'until' ? '循环里面还没有可以执行的动作。'
+          : instruction.singleBranch ? '「如果」里面还没有可以执行的动作。'
+            : '「如果」和「否则」里都要放上要做的动作。';
+        return fail(instruction, message);
       }
-      const pass = onCond(condition.key);
+      const pass = onCond(condition.key, condition.target, id);
+      if (pass?.ok === false) return fail(instruction, pass.message, pass.guide);
       if (typeof pass !== 'boolean') {
+        if (!pass?.input) return fail(instruction, '这一格的条件还无法判断。');
         state.waiting = pass.input;
         return 'input';
       }

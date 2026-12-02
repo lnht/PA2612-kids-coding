@@ -1,109 +1,84 @@
 import * as Blockly from 'blockly/core';
 import { registerBlocks, buildToolbox } from '../../U1-02-机器人厨房/prototype-duolingo-scratch/src/platform/blocks.js';
-import { createProgramWorkspace, bindProgramFilters, bindProgramDelete, selectProgramCategory } from '../../U1-02-机器人厨房/prototype-duolingo-scratch/src/platform/editor.js';
+import { createProgramWorkspace, bindProgramFilters, bindProgramDelete, selectProgramCategory, createProgramPreview, sizeProgramPreview } from '../../U1-02-机器人厨房/prototype-duolingo-scratch/src/platform/editor.js';
 import { blockKey, fingerprintOf } from '../../U1-02-机器人厨房/prototype-duolingo-scratch/src/platform/engine.js';
 import { createEventRunner } from '../../U1-02-机器人厨房/prototype-duolingo-scratch/src/platform/events.js';
-import { definitions, level, roles } from './level.js';
-import { applyAction, createWorld } from './world.js';
+import { icon, openLessonPicker, renderLessonMap, renderLessonTopbar, updateLessonStars } from '../../U1-02-机器人厨房/prototype-duolingo-scratch/src/platform/lesson-shell.js';
+import { definitions, levels, messageName, roleNames, typeFor } from './level.js';
+import { applyAction, createWorld, directions, enemyNames, inspect, judge } from './world.js';
+import { fillHelp, renderTask } from './pages.js';
 import footArt from './assets/foot.webp';
 import tankArt from './assets/tank-v2.webp';
-import heliArt from './assets/heli.webp';
+import planeArt from './assets/heli.webp';
+import launcherArt from './assets/launcher.webp';
+import flagArt from './assets/red-flag.webp';
 import { mountStage } from './stage.js';
 import stylesheet from './bridge.css';
 
 const $ = (selector) => document.querySelector(selector);
-const art = { foot: footArt, tank: tankArt, heli: heliArt };
-const label = Object.fromEntries(roles.map((role) => [role.id, role.name]));
+const art = { foot: footArt, tank: tankArt, plane: planeArt, launcher: launcherArt, flag: flagArt };
 const describe = registerBlocks(definitions);
-const toolbox = buildToolbox(level.blocks, describe);
-const actionText = { build: '士兵架好了桥。', cross: '坦克过桥，开到了对岸。' };
-const statuses = {
-  idle: '等待试跑', running: '运行中', step: '单步试跑', paused: '已暂停',
-  passed: '试跑通过', failed: '试跑未通过',
-};
-const layout = { split: 250, inset: 11, startY: 16 };
-const exampleY = { foot: 48, tank: 164, heli: 194 };
 const compactEditor = matchMedia('(max-width: 1319px)');
-const events = [];
+const storageKey = 'toy-brigade-u1-03-v1';
+const progress = { drafts: {}, trials: {}, stars: {}, last: null };
+try { Object.assign(progress, JSON.parse(localStorage.getItem(storageKey)) ?? {}); } catch {}
+const save = () => {
+  try { localStorage.setItem(storageKey, JSON.stringify(progress)); } catch {}
+};
+const statuses = {
+  idle: '等待试跑', running: '运行中', step: '单步试跑', paused: '已暂停', passed: '试跑通过', failed: '试跑未通过',
+};
+const layout = { width: 250, inset: 8, top: 12 };
+const trace = [];
+const sent = new Set();
 const received = new Set();
-let stage;
-let workspace;
-let scripts;
-let world = createWorld(level.board);
+const previews = new Map();
+let route, level, scenario, stage, world, workspace, scripts, active, blamed, verdict, runSignature, timer;
 let category = 0;
-let paletteOpen = !compactEditor.matches;
+let paletteOpen = false;
 let status = 'idle';
-let verdict;
-let runSignature;
-let timer;
 
-function setupPage() {
-  const style = document.createElement('style');
-  style.textContent = stylesheet;
-  document.head.append(style);
-  document.title = '玩具兵团 · 三角色并行样板';
-  document.body.classList.add('bridge-sample');
-  $('#topbar').innerHTML = '<div class="topbar-start"><span class="wordmark">玩具兵团</span></div><span class="sample-name">第 3 课 · 三角色并行样板</span>';
-  $('#codePage').hidden = false;
-  $('#wsHint').hidden = true;
-  $('.hint-toggle').hidden = true;
-  $('.stage-col').setAttribute('aria-label', '棋盘与运行结果');
-  $('#kitchenTitle').textContent = level.title;
-  $('#btnClear').textContent = '恢复示例';
+const sheet = document.createElement('style');
+sheet.textContent = stylesheet;
+document.head.append(sheet);
+document.body.classList.add('bridge-sample');
+document.title = '第 3 课 · 玩具兵团';
+$('#wsHint').hidden = true;
+$('.hint-toggle').hidden = true;
+$('.stage-col').setAttribute('aria-label', '棋盘与运行结果');
+$('#btnClear').textContent = '重置';
+$('#btnTaskHelp').insertAdjacentHTML('afterbegin', icon('book'));
+$('.editor-canvas').before(Object.assign(document.createElement('div'), { className: 'lane-labels' }));
+$('.lane-labels').setAttribute('aria-label', '角色泳道');
+$('#btnTaskHelp').insertAdjacentHTML('afterend', '<button class="quiet" id="btnReference" type="button">参考程序</button>');
+const dialog = document.createElement('dialog');
+dialog.className = 'dialog mission-help';
+dialog.setAttribute('aria-labelledby', 'mission-help-title');
+document.body.append(dialog);
 
-  const lanes = document.createElement('div');
-  lanes.className = 'lane-labels';
-  lanes.setAttribute('aria-label', '角色泳道');
-  lanes.innerHTML = roles.map(({ id, name }) => '<div data-actor="' + id + '"><img src="' +
-    art[id] + '" alt="">' + name + '</div>').join('');
-  $('.code-main').style.setProperty('--lanes', roles.length);
-  $('.editor-canvas').before(lanes);
-  $('.editor-canvas').insertAdjacentHTML('beforeend',
-    roles.slice(1).map(() => '<div class="lane-divider" aria-hidden="true"></div>').join(''));
-  stage = mountStage($('#stage'), level.board, roles, art);
-  const dialog = document.createElement('dialog');
-  dialog.className = 'dialog';
-  dialog.setAttribute('aria-labelledby', 'sampleTaskTitle');
-  dialog.innerHTML = '<h2 class="dlg-title" id="sampleTaskTitle">任务说明</h2><ol class="dlg-text">' +
-    level.task.map((item) => '<li>' + item + '</li>').join('') +
-    '</ol><form method="dialog" class="dlg-actions"><button class="button primary">回到编程</button></form>';
-  document.body.append(dialog);
-  $('#btnTaskHelp').onclick = () => {
-    if (status === 'running') pause();
-    dialog.showModal();
-  };
-}
-
-function laneX(index) {
-  return layout.inset + layout.split * index;
-}
-
+const laneX = (index) => layout.inset + layout.width * index;
 function arrangeLanes() {
   if (!scripts || workspace.isDragging()) return;
-  const anchors = scripts.map(({ root }) => root);
-  const occupied = scripts.map(() => []);
+  const topBlocks = workspace.getTopBlocks(false);
+  const anchors = new Set(scripts.map(({ root }) => root));
   Blockly.Events.disable();
   try {
-    const place = (block, lane, top) => {
-      const position = block.getRelativeToSurfaceXY();
-      const x = laneX(lane);
-      if (x !== position.x || top !== position.y) block.moveBy(x - position.x, top - position.y);
-      occupied[lane].push({ top, bottom: top + block.getHeightWidth().height });
-    };
-
-    anchors.forEach((root, lane) => place(root, lane, Math.max(layout.startY, root.getRelativeToSurfaceXY().y)));
-    const loose = workspace.getTopBlocks(false).filter((block) => !anchors.includes(block));
-    for (const block of loose) {
-      const position = block.getRelativeToSurfaceXY();
-      const column = Math.floor((position.x + layout.inset) / layout.split);
-      const lane = Math.min(Math.max(column, 0), occupied.length - 1);
-      let top = Math.max(layout.startY, position.y);
-      const height = block.getHeightWidth().height;
-      for (const area of occupied[lane].sort((a, b) => a.top - b.top)) {
-        if (top < area.bottom + 12 && top + height + 12 > area.top) top = area.bottom + 12;
+    level.roles.forEach((actor, lane) => {
+      const owned = scripts.filter((script) => script.actor === actor).map(({ root }) => root);
+      const loose = topBlocks.filter((block) => {
+        if (anchors.has(block)) return false;
+        const column = Math.floor(block.getRelativeToSurfaceXY().x / layout.width);
+        return Math.min(Math.max(column, 0), level.roles.length - 1) === lane;
+      });
+      const topOf = (block) => block.getRelativeToSurfaceXY().y;
+      let bottom = layout.top - 14;
+      for (const block of [...owned, ...loose].sort((a, b) => topOf(a) - topOf(b))) {
+        const { x, y } = block.getRelativeToSurfaceXY();
+        const top = Math.max(y, bottom + 14);
+        if (x !== laneX(lane) || y !== top) block.moveBy(laneX(lane) - x, top - y);
+        bottom = top + block.getHeightWidth().height;
       }
-      place(block, lane, top);
-    }
+    });
   } finally {
     Blockly.Events.enable();
   }
@@ -111,16 +86,18 @@ function arrangeLanes() {
 }
 
 function resizeEditor() {
+  if (!workspace || $('#codePage').hidden) return;
   const canvas = $('.editor-canvas');
   Blockly.svgResize(workspace);
   const paletteWidth = paletteOpen ? workspace.getToolbox().getFlyout().getWidth() : 0;
   const usableWidth = Math.max(1, canvas.clientWidth - paletteWidth - 14);
-  const scale = Math.min(0.69, Math.max(0.5, usableWidth / (roles.length * 257)));
+  const nominalWidth = Math.max(level.roles.length === 3 ? 300 : 236, ...workspace.getTopBlocks(false).map((root) => root.getHeightWidth().width + layout.inset * 2));
+  const scale = Math.min(0.69, Math.max(0.5, usableWidth / (level.roles.length * nominalWidth)));
   if (Math.abs(workspace.scale - scale) > 0.001) workspace.setScale(scale);
-  layout.split = usableWidth / (roles.length * workspace.scale);
+  layout.width = usableWidth / (level.roles.length * workspace.scale);
   canvas.parentElement.style.setProperty('--lane-left', paletteWidth + 'px');
   canvas.querySelectorAll('.lane-divider').forEach((divider, index) => {
-    divider.style.setProperty('--lane-boundary', paletteWidth + (index + 1) * usableWidth / roles.length + 'px');
+    divider.style.setProperty('--lane-boundary', paletteWidth + (index + 1) * usableWidth / level.roles.length + 'px');
   });
   arrangeLanes();
   workspace.scroll(0, workspace.scrollY, false);
@@ -144,111 +121,199 @@ function setPalette(open) {
 
 function signature() {
   return JSON.stringify(scripts.map(({ root }) => [
-    blockKey(root, describe(root.type)), fingerprintOf(workspace, describe, root),
-  ]));
+    root.isEnabled(), blockKey(root, describe(root.type)), JSON.parse(fingerprintOf(workspace, describe, root)),
+  ]), (key, value) => key === 'id' ? undefined : value);
 }
 
-function restoreExample() {
+function scopedBlock(block) {
+  const copy = { ...block, type: typeFor(level, block.type) };
+  if (block.next) copy.next = { block: scopedBlock(block.next.block) };
+  if (block.inputs) copy.inputs = Object.fromEntries(Object.entries(block.inputs).map(([key, input]) =>
+    [key, { block: scopedBlock(input.block) }]));
+  return copy;
+}
+
+function mountExamples(container) {
+  for (const host of container.querySelectorAll('[data-teaching]')) {
+    const blocks = level.teaching[Number(host.dataset.teaching)][2];
+    const preview = createProgramPreview(host, blocks.map(scopedBlock));
+    previews.set(host, preview);
+    sizeProgramPreview(host, preview);
+  }
+}
+
+function removeExamples(container) {
+  for (const [host, preview] of previews) {
+    if (!container.contains(host)) continue;
+    preview.dispose();
+    previews.delete(host);
+  }
+}
+
+function knowsBlock(block) {
+  return !block || (describe(block.type) && knowsBlock(block.next?.block) &&
+    Object.values(block.inputs ?? {}).every((input) => knowsBlock(input.block) && knowsBlock(input.shadow)));
+}
+
+function loadProgram(reference, draft) {
+  if (draft?.blocks?.blocks?.some((block) => !knowsBlock(block))) {
+    throw new Error('Saved program uses retired blocks');
+  }
   Blockly.Events.disable();
   try {
-    Blockly.serialization.workspaces.load({ blocks: {
-      languageVersion: 0,
-      blocks: roles.map(({ id }, i) => ({ ...level.example[id], id: 'script-' + id, x: laneX(i), y: exampleY[id] })),
-    } }, workspace);
-    scripts = roles.map((role) => {
-      const root = workspace.getBlockById('script-' + role.id);
+    const source = draft ?? { blocks: { languageVersion: 0, blocks: level.scripts.map(({ id, actor, y, body }) => ({
+      ...scopedBlock(body(reference)), id: 'script-' + id, x: laneX(level.roles.indexOf(actor)), y,
+    })) } };
+    Blockly.serialization.workspaces.load(source, workspace);
+    scripts = level.scripts.map(({ id, actor }) => {
+      const root = workspace.getBlockById('script-' + id);
+      if (!root) throw new Error('Missing script ' + id);
       root.setDeletable(false);
-      return { actor: role.id, root };
+      return { actor, root };
     });
-    arrangeLanes();
+    resizeEditor();
     workspace.scroll(0, 0, false);
+    workspace.clearUndo();
   } finally {
     Blockly.Events.enable();
   }
-  workspace.clearUndo();
-  resetRun();
+}
+
+function keepDraft() {
+  progress.drafts[level.id] = Blockly.serialization.workspaces.save(workspace);
+  save();
 }
 
 function record(kind, actor, text) {
-  events.push({ kind, actor, text });
+  trace.push({ kind, actor, text });
+}
+
+function actionDetail(actor, key, amount, target, result) {
+  const name = roleNames[actor];
+  const cell = world.actors[actor].cell;
+  if (Object.hasOwn(directions, key)) return name + '向' + directions[key].label + '移动 ' + amount + ' 格，到 ' + cell + '。';
+  if (key === 'build') return '士兵在 ' + world.board.build + ' 架好桥。';
+  if (key === 'shell') return name + '发射炮弹，清除 ' + result.target + ' 的' + enemyNames[result.enemy] + '。';
+  if (key === 'missile') return name + '清除 ' + target + ' 的' + enemyNames[result.enemy] + '。导弹剩 ' + world.ammo + ' 枚。';
+  return '士兵到达 ' + world.board.flag + '，夺旗成功。';
+}
+
+function focusBlock(id) {
+  const block = workspace.getBlockById(id);
+  if (!block?.getSvgRoot()) return;
+  const bounds = block.getSvgRoot().getBoundingClientRect();
+  const canvas = $('#ws').getBoundingClientRect();
+  if (bounds.top < canvas.top || bounds.top > canvas.bottom - 50) {
+    const view = workspace.getMetricsManager().getViewMetrics();
+    const scroll = workspace.getMetricsManager().getScrollMetrics();
+    const next = workspace.scrollY - (bounds.top - canvas.top - 14);
+    workspace.scroll(0, Math.max(view.height - scroll.height, Math.min(0, next)), false);
+  }
 }
 
 const runner = createEventRunner({
   describe,
-  onExec(actor, key, amount) {
-    const result = applyAction(world, actor, key, amount);
-    if (!result.ok) return result;
-    if (result.path) stage.animate(actor, result.path);
-    let detail = actionText[key];
-    if (key === 'left') detail = label[actor] + '原地左转。';
-    if (key === 'move') {
-      const passedSoldier = actor === 'tank' && result.path.slice(1, -1).some(({ row, col }) =>
-        row === world.actors.foot.row && col === world.actors.foot.col);
-      detail = label[actor] + '前进 ' + amount + ' 格' + (passedSoldier ? '，经过士兵所在格。' : '。');
+  onExec(actor, key, amount, _id, target) {
+    active = actor;
+    const result = applyAction(world, actor, key, amount, target);
+    if (result.ok) {
+      if (result.path) stage.animate(actor, result.path);
+      if (key === 'shell') stage.showShot(world.actors[actor].cell, result.target);
+      record(key, actor, actionDetail(actor, key, amount, target, result));
     }
-    record(key, actor, detail);
     return result;
   },
-  onMessage(actor, key, targets) {
-    const signal = '「' + level.messageName[key] + '」';
-    record('send', actor, label[actor] + '广播' + signal + '。');
-    for (const target of targets) {
+  onCond(actor, key, target) {
+    active = actor;
+    const result = inspect(world, actor, key, target);
+    if (!result.ok) return result;
+    record('check', actor, '坦克查看 ' + target + '：' + (enemyNames[result.enemy] ?? '空地') +
+      '，条件' + (result.pass ? '成立。' : '不成立。'));
+    return result.pass;
+  },
+  onMessage(actor, key, receivers) {
+    active = actor;
+    sent.add(key);
+    const signal = '「' + messageName[key] + '」';
+    record('send', actor, roleNames[actor] + '广播' + signal + '。');
+    for (const target of receivers) {
       received.add(target);
-      record('receive', target, label[target] + '收到' + signal + '。');
+      record('receive', target, roleNames[target] + '收到' + signal + '。');
     }
   },
-  onError(actor, message) {
-    const detail = label[actor] + '：' + message;
+  onError(actor, message, blockId) {
+    active = actor;
+    blamed = blockId;
+    const detail = roleNames[actor] + '：' + message;
     world.error ||= detail;
     record('blocked', actor, detail);
   },
   onHighlight(id) {
     workspace.highlightBlock(id);
-    const block = workspace.getBlockById(id);
-    if (!block) return;
-    const bounds = block.getSvgRoot().getBoundingClientRect();
-    const canvas = $('#ws').getBoundingClientRect();
-    if (bounds.top < canvas.top || bounds.bottom > canvas.bottom) {
-      workspace.scroll(0, workspace.scrollY - (bounds.top - canvas.top - 14), false);
-    }
+    focusBlock(id);
   },
 });
 
+function winners() {
+  const trial = progress.trials[level.id];
+  return trial?.signature === signature() ? trial.passed : [];
+}
+
 function render() {
-  stage.render(world);
+  stage.render(world, roleNames, active);
   document.querySelectorAll('.lane-labels [data-actor]').forEach((header) => {
-    header.dataset.received = String(received.has(header.dataset.actor));
+    const actor = header.dataset.actor;
+    header.dataset.active = String(active === actor);
+    header.dataset.received = String(received.has(actor));
   });
   $('#runStatus').dataset.state = status;
-  $('#ptrLabel').textContent = statuses[status];
+  $('#ptrLabel').textContent = verdict?.ok && !verdict.earned ? '布置 ' + scenario.id + ' 通过' : statuses[status];
   const playing = status === 'running';
   $('#ws').inert = playing;
-  $('#btnRun').textContent = playing ? '暂停' : status === 'paused' ? '继续' : '运行全部';
-  $('#btnStep').disabled = playing;
-  $('#btnClear').disabled = playing;
-  $('#btnPalette').disabled = playing;
-
+  $('#btnRun').innerHTML = playing ? icon('pause') + ' 暂停' : icon('play') + (status === 'paused' ? ' 继续' : ' 运行全部');
+  for (const id of ['btnStep', 'btnClear', 'btnPalette', 'btnReference']) $('#' + id).disabled = playing;
+  const choices = $('#scenarioProgress');
+  choices.hidden = level.scenarios.length === 1;
+  if (!choices.hidden) {
+    const passed = winners();
+    for (const button of choices.querySelectorAll('button')) {
+      const id = button.dataset.scenario;
+      button.textContent = '布置 ' + id + (passed.includes(id) ? ' ✓' : '');
+      button.disabled = playing;
+      button.setAttribute('aria-pressed', String(scenario.id === id));
+    }
+  }
   const panel = $('#resultBody');
-  if (!events.length && !verdict) {
-    panel.innerHTML = '<div class="result-empty"><strong>等待试跑</strong><p>拖住最上面的一块，可以上下移动整段程序。用「执行一步」看两条接收程序怎样出发。</p></div>';
+  if (!trace.length && !verdict) {
+    const next = level.scenarios.length > 1 ? '同一份程序要试过布置 A 和 B。' : '补齐广播，让两支接收程序接着跑。';
+    panel.innerHTML = '<div class="result-empty"><strong>等待试跑</strong><p>' + next +
+      '可以先点「执行一步」。</p></div>';
     return;
   }
+  const log = '<ol class="bridge-log" aria-label="运行记录">' + trace.map(({ kind, actor, text }) =>
+    '<li data-event="' + kind + '" data-actor="' + actor + '">' + text + '</li>').join('') + '</ol>';
+  const heading = verdict?.text ?? '运行记录';
+  const badge = verdict?.earned ? '<span class="res-stars">' + '★'.repeat(verdict.earned) + '</span>' : '';
+  const locate = blamed ? '<button type="button" class="res-where" id="locateProblem">定位出错模块</button>' : '';
+  const advance = verdict?.earned && level.id === 'harbor' ? '<a class="next-mission" href="#hill">去下一关 →</a>' : '';
   panel.innerHTML = '<div class="feedback' + (verdict && !verdict.ok ? ' bad' : '') + '">' +
-    (verdict ? '<strong class="res-head">' + verdict.text + '</strong>' : '<strong>刚刚发生了什么</strong>') +
-    '<ol class="bridge-log" aria-label="运行记录">' +
-    events.map(({ kind, actor, text }) => '<li data-event="' + kind + '" data-actor="' + actor + '">' + text + '</li>').join('') +
-    '</ol></div>';
+    '<strong class="res-head">' + heading + badge + '</strong>' + locate + advance + log + '</div>';
+  if (blamed) $('#locateProblem').onclick = () => {
+    workspace.highlightBlock(blamed);
+    focusBlock(blamed);
+  };
+  if (playing || status === 'step') panel.querySelector('.bridge-log').scrollTop = panel.querySelector('.bridge-log').scrollHeight;
 }
 
 function resetRun() {
   clearTimeout(timer);
   timer = undefined;
   stage.reset();
-  world = createWorld(level.board);
+  world = createWorld(level.board, scenario);
+  sent.clear();
   received.clear();
-  events.length = 0;
-  verdict = undefined;
-  runSignature = undefined;
+  trace.length = 0;
+  active = blamed = verdict = runSignature = undefined;
   workspace.highlightBlock(null);
   status = 'idle';
   render();
@@ -270,45 +335,176 @@ function prepareRun() {
   }
 }
 
-function step() {
-  if (runner.step() === 'end') {
-    verdict = level.judge(world);
-    status = verdict.ok ? 'passed' : 'failed';
+function finish() {
+  active = undefined;
+  verdict = judge(world, level, sent);
+  status = verdict.ok ? 'passed' : 'failed';
+  if (!verdict.ok) return;
+  const passed = [...new Set([...winners(), scenario.id])];
+  progress.trials[level.id] = { signature: runSignature, passed };
+  if (passed.length === level.scenarios.length) {
+    progress.stars[level.id] = level.stars;
+    verdict.earned = level.stars;
+    updateLessonStars(stars(level.id), level.stars, totalStars());
+  } else {
+    verdict.text = '布置 ' + scenario.id + ' 通过！保持程序，试试另一个布置。';
   }
+  save();
+}
+
+function stepRun() {
+  if (runner.step() === 'end') finish();
   render();
 }
 
 function runTick() {
-  step();
-  if (status === 'running') timer = setTimeout(runTick, 550);
+  stepRun();
+  if (status === 'running') timer = setTimeout(runTick, 475);
 }
 
-setupPage();
-workspace = createProgramWorkspace('ws', toolbox, 0.69);
-bindProgramFilters($('.filters'), toolbox, selectCategory);
-bindProgramDelete(workspace, $('#toast'));
-setPalette(paletteOpen);
-restoreExample();
-workspace.addChangeListener((event) => {
-  if (!['create', 'delete', 'move', 'change'].includes(event.type)) return;
-  arrangeLanes();
-  if (runSignature !== undefined && signature() !== runSignature) resetRun();
+function setScenario(index) {
+  scenario = level.scenarios[index];
+  resetRun();
+}
+
+function openCode() {
+  $('#kitchenTitle').textContent = level.title;
+  $('.code-main').style.setProperty('--lanes', level.roles.length);
+  $('.lane-labels').innerHTML = level.roles.map((id) => '<div data-actor="' + id + '"><img src="' +
+    art[id] + '" alt=""><span>' + roleNames[id] + '</span></div>').join('');
+  $('.editor-canvas').querySelectorAll('.lane-divider').forEach((node) => node.remove());
+  $('.editor-canvas').insertAdjacentHTML('beforeend', level.roles.slice(1).map(() => '<div class="lane-divider" aria-hidden="true"></div>').join(''));
+  fillHelp(dialog, level);
+
+  const toolbox = buildToolbox(level.blocks.map((name) => typeFor(level, 'toy_' + name)), describe);
+  category = 0;
+  stage = mountStage($('#stage'), level.board, level.roles, art);
+  workspace = createProgramWorkspace('ws', toolbox, 0.69);
+  bindProgramFilters($('.filters'), toolbox, selectCategory);
+  bindProgramDelete(workspace, $('#toast'));
+  setPalette(!compactEditor.matches);
+  try {
+    loadProgram(false, progress.drafts[level.id]);
+  } catch {
+    if (progress.drafts[level.id]) {
+      progress.previousDrafts ??= {};
+      const backups = [progress.previousDrafts[level.id]].flat().filter(Boolean);
+      progress.previousDrafts[level.id] = [...backups, progress.drafts[level.id]];
+      delete progress.drafts[level.id];
+      delete progress.trials[level.id];
+      save();
+    }
+    loadProgram(false);
+  }
+  $('#scenarioProgress').innerHTML = level.scenarios.map(({ id }) =>
+    '<button type="button" data-scenario="' + id + '" aria-pressed="false"></button>').join('');
+  $('#scenarioProgress').onclick = (event) => {
+    const id = event.target.closest('[data-scenario]')?.dataset.scenario;
+    if (id && id !== scenario.id) setScenario(level.scenarios.findIndex((item) => item.id === id));
+  };
+  setScenario(0);
+  workspace.addChangeListener((event) => {
+    if (!['create', 'delete', 'move', 'change', 'drag'].includes(event.type) || workspace.isDragging()) return;
+    resizeEditor();
+    keepDraft();
+    if (runSignature !== undefined && signature() !== runSignature) resetRun();
+    else render();
+  });
+}
+
+const stars = (id) => progress.stars[id] ?? 0;
+const totalStars = () => levels.reduce((sum, item) => sum + stars(item.id), 0);
+
+function useLessonTopbar() {
+  renderLessonTopbar($('#topbar'), {
+    title: '玩具兵团', level, count: levels.length, page: route.view,
+    mapHref: '#map', homeHref: null, earned: level ? stars(level.id) : 0, total: totalStars(),
+    onPage: (view) => { location.hash = level.id + (view === 'code' ? '/code' : ''); },
+    onPicker: () => openLessonPicker({
+      levels, current: level, stars, mapHref: '#map', onSelect: (id) => { location.hash = id; },
+    }),
+  });
+}
+
+function showRoute() {
+  const [id, view] = location.hash.slice(1).split('/');
+  const nextLevel = levels.find((item) => item.id === id);
+  if (workspace && nextLevel !== level) {
+    clearTimeout(timer);
+    keepDraft();
+    stage.reset();
+    workspace.dispose();
+    workspace = scripts = undefined;
+  } else if (workspace && status === 'running') {
+    pause();
+  }
+  if (dialog.open) dialog.close();
+  removeExamples(dialog);
+  removeExamples($('#taskPage'));
+  level = nextLevel;
+  route = { view: !level ? 'map' : view === 'code' ? 'code' : 'task' };
+  for (const page of ['map', 'task', 'code']) $('#' + page + 'Page').hidden = page !== route.view;
+  useLessonTopbar();
+  if (level) {
+    progress.last = level.id;
+    save();
+  }
+  if (route.view === 'map') renderLessonMap($('#mapPage'), {
+    title: '玩具兵团', course: '第 3 课', prompt: '用广播告诉队友什么时候出发，用条件处理问号格。',
+    levels, recent: levels.find(({ id }) => id === progress.last), stars,
+    image: (item) => item === levels[0] ? tankArt : launcherArt,
+  });
+  if (route.view === 'task') {
+    renderTask($('#taskPage'), level);
+    mountExamples($('#taskPage'));
+    const preview = mountStage($('#taskStage'), level.board, level.roles, art);
+    preview.render(createWorld(level.board, level.scenarios[0]), roleNames);
+  } else {
+    $('#taskPage').replaceChildren();
+  }
+  if (route.view === 'code') {
+    if (workspace) resizeEditor();
+    else openCode();
+  }
+  const heading = { map: '#mapTitle', task: '#taskTitle', code: '#programTitle' }[route.view];
+  $(heading)?.focus({ preventScroll: true });
+  window.scrollTo(0, 0);
+}
+
+function replaceProgram(reference) {
+  const message = reference ? '载入参考程序会替换这关当前的程序。继续吗？' : '把这关的程序恢复到练习起点吗？';
+  if (!confirm(message)) return;
+  loadProgram(reference);
+  keepDraft();
+  resetRun();
+}
+
+window.addEventListener('resize', () => {
+  resizeEditor();
+  for (const [host, preview] of previews) sizeProgramPreview(host, preview);
 });
-window.addEventListener('resize', resizeEditor);
-compactEditor.addEventListener('change', (event) => setPalette(!event.matches));
+window.addEventListener('hashchange', showRoute);
+compactEditor.addEventListener('change', (event) => { if (workspace) setPalette(!event.matches); });
+$('#btnTaskHelp').onclick = () => {
+  if (status === 'running') pause();
+  dialog.showModal();
+  if (!dialog.querySelector('.blocklySvg')) mountExamples(dialog);
+};
+dialog.addEventListener('close', () => {
+  if (!dialog.open) removeExamples(dialog);
+});
 $('#btnPalette').onclick = () => setPalette(!paletteOpen);
-$('#btnClear').onclick = restoreExample;
+$('#btnClear').onclick = () => replaceProgram(false);
+$('#btnReference').onclick = () => replaceProgram(true);
 $('#btnStep').onclick = () => {
   prepareRun();
   status = 'step';
-  step();
+  stepRun();
 };
 $('#btnRun').onclick = () => {
-  if (status === 'running') {
-    pause();
-    return;
-  }
+  if (status === 'running') return pause();
   prepareRun();
   status = 'running';
   runTick();
 };
+showRoute();
