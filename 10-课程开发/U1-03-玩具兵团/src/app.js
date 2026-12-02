@@ -12,11 +12,12 @@ import tankArt from './assets/tank-v2.webp';
 import planeArt from './assets/heli.webp';
 import launcherArt from './assets/launcher.webp';
 import flagArt from './assets/red-flag.webp';
+import riverArt from './assets/river-tile.webp';
 import { mountStage } from './stage.js';
 import stylesheet from './bridge.css';
 
 const $ = (selector) => document.querySelector(selector);
-const art = { foot: footArt, tank: tankArt, plane: planeArt, launcher: launcherArt, flag: flagArt };
+const art = { foot: footArt, tank: tankArt, plane: planeArt, launcher: launcherArt, flag: flagArt, river: riverArt };
 const describe = registerBlocks(definitions);
 const compactEditor = matchMedia('(max-width: 1319px)');
 const storageKey = 'toy-brigade-u1-03-v1';
@@ -47,9 +48,20 @@ $('#wsHint').hidden = true;
 $('.hint-toggle').hidden = true;
 $('.stage-col').setAttribute('aria-label', '棋盘与运行结果');
 $('#btnClear').textContent = '重置';
+const paletteButton = $('#btnPalette');
+const paletteHead = $('.palette-head');
+const paletteTitle = Object.assign(document.createElement('div'), { className: 'palette-title' });
+paletteHead.prepend(paletteTitle);
+paletteTitle.append(paletteHead.querySelector('h2'), paletteButton);
+const moduleFilters = paletteHead.querySelector('.filters');
+moduleFilters.id = 'moduleFilters';
+paletteButton.setAttribute('aria-controls', 'moduleFilters');
+const editorSubhead = Object.assign(document.createElement('div'), { className: 'editor-subhead' });
+const laneLabels = Object.assign(document.createElement('div'), { className: 'lane-labels' });
+laneLabels.setAttribute('aria-label', '角色泳道');
+editorSubhead.append(moduleFilters, laneLabels);
+$('.editor-canvas').before(editorSubhead);
 $('#btnTaskHelp').insertAdjacentHTML('afterbegin', icon('book'));
-$('.editor-canvas').before(Object.assign(document.createElement('div'), { className: 'lane-labels' }));
-$('.lane-labels').setAttribute('aria-label', '角色泳道');
 $('#btnTaskHelp').insertAdjacentHTML('afterend', '<button class="quiet" id="btnReference" type="button">参考程序</button>');
 const dialog = document.createElement('dialog');
 dialog.className = 'dialog mission-help';
@@ -92,10 +104,11 @@ function resizeEditor() {
   const paletteWidth = paletteOpen ? workspace.getToolbox().getFlyout().getWidth() : 0;
   const usableWidth = Math.max(1, canvas.clientWidth - paletteWidth - 14);
   const nominalWidth = Math.max(level.roles.length === 3 ? 300 : 236, ...workspace.getTopBlocks(false).map((root) => root.getHeightWidth().width + layout.inset * 2));
-  const scale = Math.min(0.69, Math.max(0.5, usableWidth / (level.roles.length * nominalWidth)));
+  const maxScale = matchMedia('(min-width: 1500px)').matches ? 0.94 : 0.69;
+  const scale = Math.min(maxScale, Math.max(0.5, usableWidth / (level.roles.length * nominalWidth)));
   if (Math.abs(workspace.scale - scale) > 0.001) workspace.setScale(scale);
   layout.width = usableWidth / (level.roles.length * workspace.scale);
-  canvas.parentElement.style.setProperty('--lane-left', paletteWidth + 'px');
+  editorSubhead.style.setProperty('--lane-left', paletteOpen ? paletteWidth + 'px' : 'var(--palette-rail)');
   canvas.querySelectorAll('.lane-divider').forEach((divider, index) => {
     divider.style.setProperty('--lane-boundary', paletteWidth + (index + 1) * usableWidth / level.roles.length + 'px');
   });
@@ -105,15 +118,20 @@ function resizeEditor() {
 
 function selectCategory(index) {
   category = index;
-  selectProgramCategory(workspace, $('.filters'), index);
+  selectProgramCategory(workspace, moduleFilters, index);
 }
 
 function setPalette(open) {
   paletteOpen = open;
   $('#codePage').classList.toggle('palette-visible', open);
   $('.code-main').classList.toggle('palette-closed', !open);
-  $('#btnPalette').textContent = open ? '收起模块' : '展开模块';
-  $('#btnPalette').setAttribute('aria-expanded', String(open));
+  const label = open ? '收起模块' : '展开模块';
+  paletteButton.setAttribute('aria-label', label);
+  paletteButton.setAttribute('aria-expanded', String(open));
+  paletteButton.title = label;
+  paletteButton.innerHTML = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<rect x="2.5" y="4" width="19" height="16" rx="3"/><path d="M9 4v16 M' +
+    (open ? '16.5 9l-3 3 3 3' : '13.5 9l3 3-3 3') + '"/></svg>';
   if (open) selectCategory(category);
   else workspace.getToolbox().clearSelection();
   resizeEditor();
@@ -369,8 +387,9 @@ function setScenario(index) {
 
 function openCode() {
   $('#kitchenTitle').textContent = level.title;
-  $('.code-main').style.setProperty('--lanes', level.roles.length);
-  $('.lane-labels').innerHTML = level.roles.map((id) => '<div data-actor="' + id + '"><img src="' +
+  $('#codePage').style.setProperty('--lanes', level.roles.length);
+  $('#codePage').dataset.lanes = String(level.roles.length);
+  laneLabels.innerHTML = level.roles.map((id) => '<div data-actor="' + id + '"><img src="' +
     art[id] + '" alt=""><span>' + roleNames[id] + '</span></div>').join('');
   $('.editor-canvas').querySelectorAll('.lane-divider').forEach((node) => node.remove());
   $('.editor-canvas').insertAdjacentHTML('beforeend', level.roles.slice(1).map(() => '<div class="lane-divider" aria-hidden="true"></div>').join(''));
@@ -380,7 +399,7 @@ function openCode() {
   category = 0;
   stage = mountStage($('#stage'), level.board, level.roles, art);
   workspace = createProgramWorkspace('ws', toolbox, 0.69);
-  bindProgramFilters($('.filters'), toolbox, selectCategory);
+  bindProgramFilters(moduleFilters, toolbox, selectCategory);
   bindProgramDelete(workspace, $('#toast'));
   setPalette(!compactEditor.matches);
   try {

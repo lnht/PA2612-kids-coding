@@ -152,30 +152,77 @@ async function rect(page, selector) {
   });
 }
 
-async function verifyScreen(page) {
-  for (const width of [1024, 1203, 1536]) {
-    await page.setViewport({ width, height: width === 1024 ? 768 : 955 });
-    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-    const centers = await page.$$eval('.lane-labels > div', (lanes) => lanes.map((lane) => {
-      const { left, right } = lane.getBoundingClientRect();
-      const icon = lane.querySelector('img').getBoundingClientRect();
-      const name = lane.querySelector('span').getBoundingClientRect();
-      return Math.abs((left + right) / 2 - (icon.left + name.right) / 2);
-    }));
-    assert.equal(centers.length, 3);
-    assert.ok(centers.every((offset) => offset < 1));
-    const rightEdge = await rect(page, '.bridge-board');
-    const run = await rect(page, '#btnRun');
-    assert.ok(rightEdge.right < width);
-    assert.ok(rightEdge.right - rightEdge.left > 280);
-    assert.ok(run.bottom < (width === 1024 ? 768 : 955));
-    for (const id of ['tank', 'launcher', 'foot-flag']) {
-      const lane = await rect(page, '.lane-labels [data-actor="' + id.replace('-flag', '') + '"]');
-      const script = await rect(page, root(id));
-      assert.ok(script.left >= lane.left - 1);
-      assert.ok(script.right <= lane.right + 1, id + ' out of lane at ' + width);
+async function verifyScreen(page, mission) {
+  const isHill = mission === 'hill';
+  const stackIds = isHill ? ['tank', 'launcher', 'foot-flag'] : ['foot-start', 'tank'];
+  const settle = () => page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  for (const [width, height] of [[981, 768], [1024, 768], [1203, 955], [1268, 859], [1536, 955], [1920, 955]]) {
+    await page.setViewport({ width, height });
+    await settle();
+    for (const open of [false, true]) {
+      const expanded = await page.$eval('#btnPalette', (node) => node.getAttribute('aria-expanded') === 'true');
+      if (expanded !== open) await page.click('#btnPalette');
+      await settle();
+      assert.ok(await page.$('.palette-head #btnPalette svg'));
+      assert.ok(await page.$('#btnPalette[aria-controls=moduleFilters]'));
+      assert.equal(await page.$eval('#btnPalette', (node) => node.textContent.trim()), '');
+      assert.equal(await page.$eval('#btnPalette', (node) => node.getAttribute('aria-label')), open ? '收起模块' : '展开模块');
+      assert.equal(await page.$eval('#moduleFilters', (node) => getComputedStyle(node).display !== 'none'), open);
+      assert.equal(await page.$eval('.palette-title h2', (node) => getComputedStyle(node).display !== 'none'), open);
+      const titleRow = await rect(page, '.editor-head');
+      assert.ok(titleRow.bottom - titleRow.top <= (width >= 1500 ? 74 : 62));
+      const grid = await page.$eval('.editor-canvas', (canvas) => ({
+        offset: parseFloat(getComputedStyle(canvas, '::before').left),
+        left: canvas.getBoundingClientRect().left,
+      }));
+      const header = await rect(page, '.lane-labels');
+      assert.ok(Math.abs(grid.left + grid.offset - header.left) < 1, `泳道网格在 ${width} 像素窗口未与标题对齐`);
+      if (open) {
+        const filters = await rect(page, '#moduleFilters');
+        const laneRow = await rect(page, '.lane-labels');
+        assert.equal(filters.top, titleRow.bottom);
+        assert.equal(filters.top, laneRow.top);
+        assert.ok(laneRow.left - filters.right >= 6 && laneRow.left - filters.right <= 12);
+        const categoryBoxes = await page.$$eval('#moduleFilters button', (buttons) =>
+          buttons.map((button) => {
+            const { top, right } = button.getBoundingClientRect();
+            return { top, right };
+          }));
+        assert.equal(categoryBoxes.length, isHill ? 5 : 3);
+        assert.ok(categoryBoxes.every(({ top, right }) => top === categoryBoxes[0].top && right < filters.right));
+        const broadcast = await rect(page, `.blocklyFlyout .toy_broadcast_${mission} > .blocklyPath`);
+        assert.ok(broadcast.right <= (await rect(page, '.blocklyFlyoutBackground')).right + 1);
+      }
+
+      const centers = await page.$$eval('.lane-labels > div', (lanes) => lanes.map((lane) => {
+        const { left, right } = lane.getBoundingClientRect();
+        const icon = lane.querySelector('img').getBoundingClientRect();
+        const name = lane.querySelector('span').getBoundingClientRect();
+        return Math.abs((left + right) / 2 - (icon.left + name.right) / 2);
+      }));
+      assert.equal(centers.length, stackIds.length);
+      assert.ok(centers.every((offset) => offset < 1));
+      const board = await rect(page, '.bridge-board');
+      const stage = await rect(page, '.stage-card');
+      const editor = await rect(page, '.code-main');
+      assert.ok(board.left > editor.right && board.right < width);
+      assert.ok(board.right - board.left >= (width >= 1536 ? 546 : width < 1000 ? 240 : 270));
+      if (width >= 1536) assert.ok(stage.right - stage.left >= 638);
+      assert.ok(stage.bottom < height);
+      const run = await rect(page, '#btnRun');
+      assert.ok(run.bottom < height, `${width}×${height}：运行按钮底部 ${run.bottom} 超出视口`);
+      assert.ok(run.right < editor.right, `${width}×${height}：运行按钮超出编辑区右侧`);
+      if (width === 1920) assert.ok(stage.right - editor.left >= 1710);
+      const laneWidth = (header.right - header.left - 14) / stackIds.length;
+      for (const [index, id] of stackIds.entries()) {
+        const script = await rect(page, root(id));
+        const left = header.left + laneWidth * index;
+        assert.ok(script.left >= left - 1, id + ' left of lane at ' + width);
+        assert.ok(script.right <= left + laneWidth + 1, id + ' right of lane at ' + width);
+      }
     }
   }
+  console.log(`PASS ${mission} 六种横屏可同时查看舞台、全部角色泳道和运行按钮`);
 }
 
 async function verifyHarbor(page) {
@@ -183,6 +230,32 @@ async function verifyHarbor(page) {
   await page.waitForSelector('#taskPage:not([hidden]) a[href="#harbor/code"]');
   await page.click('#taskPage a[href="#harbor/code"]');
   await page.waitForSelector(root('foot-start'));
+  await page.mouse.move(0, 0);
+  const theme = await page.evaluate(() => {
+    const css = (selector) => getComputedStyle(document.querySelector(selector));
+    return {
+      surfaces: ['body', '.stage-card', '.result-panel'].map((selector) => css(selector).backgroundColor),
+      topbar: css('.topbar').backgroundColor,
+      navigation: css('.topbar .wordmark').backgroundImage,
+      titleMarker: getComputedStyle(document.querySelector('.kitchen-title'), '::before').backgroundColor,
+      primary: css('#btnRun').backgroundColor,
+      icon: css('#btnPalette .icon rect').fill,
+      borders: [
+        getComputedStyle(document.querySelector('.code-main'), '::after').borderTopColor,
+        css('.stage-card').borderTopColor,
+        css('.result-panel').borderTopColor,
+      ],
+      boardFrame: css('.stage-card .board-frame').boxShadow,
+    };
+  });
+  assert.deepEqual(theme.surfaces, Array(3).fill('rgb(255, 255, 255)'));
+  assert.equal(theme.topbar, 'rgb(76, 131, 49)');
+  assert.match(theme.navigation, /linear-gradient/);
+  assert.equal(theme.titleMarker, 'rgb(203, 150, 75)');
+  assert.equal(new Set(theme.borders).size, 1);
+  assert.notEqual(theme.boardFrame, 'none');
+  assert.equal(theme.primary, 'rgb(76, 131, 49)');
+  assert.equal(theme.icon, 'rgb(219, 199, 153)');
   assert.equal(await page.$eval('nav [aria-current=page]', (node) => node.dataset.page), 'code');
   assert.match(await page.$eval('#crumbBtn', (node) => node.textContent), /第 1\/2 关/);
   assert.ok(await page.$('#whoBtn'));
@@ -290,6 +363,7 @@ async function verifyHarbor(page) {
   await page.waitForSelector('#runStatus[data-state=passed]');
   assert.deepEqual(await trace(page), expected);
   console.log('PASS 第一关单步和暂停后续跑一致，上下移动整段接收脚本不改发送和接收结果');
+  await verifyScreen(page, 'harbor');
 }
 
 async function verifyHill(page) {
@@ -303,7 +377,7 @@ async function verifyHill(page) {
   await stepToEnd(page, 'failed');
   assert.match(await summary(page), /里面还没有可以执行的动作/);
   await page.click('#btnReference');
-  await verifyScreen(page);
+  await verifyScreen(page, 'hill');
   await stepToEnd(page, 'passed');
   assert.match((await trace(page)).join('\n'), /C4：敌方坦克，条件成立/);
   assert.match((await trace(page)).join('\n'), /导弹车清除 C8 的敌方坦克/);
@@ -342,7 +416,7 @@ async function verifyHill(page) {
     return oldest.savedByOlderRevision && latest.blocks.blocks.some((block) => block.next?.block.type === 'toy_move');
   }));
   assert.equal(await page.$eval('#totalCount', (node) => node.textContent), '3');
-  console.log('PASS 两种隐藏布置共用程序、补给复位、同一程序收齐试跑、重开存档、三种横屏尺寸');
+  console.log('PASS 两种隐藏布置共用程序、补给复位、同一程序收齐试跑、重开存档');
 }
 
 async function main() {

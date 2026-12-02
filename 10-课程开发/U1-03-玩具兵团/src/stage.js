@@ -22,6 +22,7 @@ export function mountStage(container, board, roles, art) {
   frame.className = 'board-frame';
   frame.style.setProperty('--columns', board.columns);
   frame.style.setProperty('--rows', board.rows);
+  if (art.river) frame.style.setProperty('--river-tile', 'url("' + art.river + '")');
   const tiles = Array.from({ length: board.rows * board.columns }, (_, index) => {
     const col = index % board.columns;
     const row = Math.floor(index / board.columns);
