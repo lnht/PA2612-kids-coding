@@ -12,7 +12,7 @@ export const LEVEL = {
       explanation: '把想重复的动作放到里面，在数字槽里填次数。外面的动作只在轮次做完后执行一次。',
       example: [{ type: 'kc_repeat_n', count: 8, body: ['kc_stir_rice'] }, 'kc_serve'],
       caption: '翻炒写在循环里。装盘接在循环之后，只做一次。' },
-    reference: ['在「开始」下接「倒油」，再放米饭和鸡蛋。米饭和鸡蛋谁先下锅都可以。', '接上「重复」，白色数字槽填 8。把一个「炒一下」放进里面。', '把「装盘」接在循环下面。试跑时看锅边计数，应该刚好翻炒 8 下。'],
+    reference: ['在「开始」下接「倒油」，再放米饭和鸡蛋。米饭和鸡蛋谁先下锅都可以。', '接上「重复」，白色数字槽填 8。把一个「翻炒一次」放进里面。', '把「装盘」接在循环下面。试跑时看锅边计数，应该刚好翻炒 8 下。'],
   },
   judge({ facts, trace }) {
     if (!facts.rice || facts.egg === 'none') return { ok: false, title: '食材还没齐', symptom: '米饭和鸡蛋都要下锅。' };

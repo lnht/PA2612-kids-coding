@@ -68,12 +68,12 @@ export function compile(workspace, describe, root) {
 }
 
 export function createRunner({ describe, onExec, onBroadcast, onCond, onInput, onDecision, stateKey, onHighlight, onEnd }) {
-  const state = { code: [], ptr: 0, steps: 0, trace: [], done: false, waiting: null };
+  const state = { code: [], ptr: 0, steps: 0, trace: [], done: false, waiting: null, result: null };
   const visits = new Map();
   const counts = new Map();
 
   function load(workspace, root) {
-    Object.assign(state, { code: compile(workspace, describe, root), ptr: 0, steps: 0, trace: [], done: false, waiting: null });
+    Object.assign(state, { code: compile(workspace, describe, root), ptr: 0, steps: 0, trace: [], done: false, waiting: null, result: null });
     visits.clear();
     counts.clear();
     onHighlight?.(null);
@@ -81,6 +81,7 @@ export function createRunner({ describe, onExec, onBroadcast, onCond, onInput, o
 
   function stop(result) {
     state.done = true;
+    state.result = result;
     state.waiting = null;
     onHighlight?.(null);
     onEnd?.(result, state.trace);
@@ -118,6 +119,10 @@ export function createRunner({ describe, onExec, onBroadcast, onCond, onInput, o
     onHighlight?.(id);
     if (op === 'action') {
       const result = onExec(key, id, instruction.amount);
+      if (result.input) {
+        state.waiting = result.input;
+        return 'input';
+      }
       state.steps++;
       state.trace.push({ kind: 'action', id, key, parents, ok: result.ok });
       if (!result.ok) return stop({ ...result, blockId: id });

@@ -7,6 +7,7 @@ const zlib = require('zlib');
 const ROOT = __dirname;
 const DIST = path.join(ROOT, 'dist');
 const MEDIA_SRC = path.join(ROOT, 'node_modules/blockly/media');
+const BLOCKLY_LICENSE = path.join(ROOT, 'node_modules/blockly/LICENSE');
 const MEDIA_BASE = 'data:text/plain,blockly-media/';
 
 async function bundle(debug, entryPoint) {
@@ -20,7 +21,7 @@ async function bundle(debug, entryPoint) {
       __MEDIA_BASE__: JSON.stringify(MEDIA_BASE),
       __RENDERER__: JSON.stringify(process.env.RENDERER || 'zelos'),
     },
-    loader: { '.webp': 'dataurl', '.css': 'text' },
+    loader: { '.webp': 'dataurl', '.svg': 'base64', '.css': 'text' },
     legalComments: 'none',
   });
   return r.outputFiles[0].contents;
@@ -77,7 +78,8 @@ async function buildHtml({ debug = false, entryPoint = path.join(ROOT, 'src/app.
     .replace(/<<<PATH>>>\/([a-z0-9.-]+)/gi, (reference, name) => media[name] || reference);
   const patch = PATCH.replace('__MEDIA_MAP__', JSON.stringify(media))
     .replace('__MEDIA_PREFIX__', JSON.stringify(MEDIA_BASE));
-  const inject = `<script>${patch}</script>\n<script>${js}</script>`;
+  const license = fs.readFileSync(BLOCKLY_LICENSE, 'utf8');
+  const inject = `<script type="text/plain" id="blocklyLicense">${license}</script>\n<script>${patch}</script>\n<script>${js}</script>`;
   return tpl.replace('<!--BUNDLE-->', () => inject);
 }
 

@@ -5,6 +5,7 @@ const http = require('node:http');
 const { pathToFileURL } = require('node:url');
 const { buildHtml } = require('./build.js');
 const { verifyCourse } = require('./test-course.js');
+const { verifyExpedition, verifyOfflineExpedition } = require('./test-expedition.js');
 const puppeteer = require('puppeteer-core');
 
 const shots = process.env.QA_SHOTS;
@@ -53,8 +54,10 @@ async function capture(page, name) {
 const text = (page, selector) => page.$eval(selector, (element) => element.textContent);
 
 async function openEditor(page) {
+  const title = await text(page, '#taskTitle');
   await page.click('#startCode');
   await page.waitForSelector('.blocklyFlyout .blocklyDraggable', { visible: true });
+  assert.equal(await text(page, '#kitchenTitle'), title);
 }
 
 async function run() {
@@ -77,18 +80,29 @@ async function run() {
     });
     await page.setViewport({ width, height, hasTouch: touch, isMobile: touch });
     await page.goto(base + hash);
-    await page.waitForFunction(() => window.__P1__);
+    await page.waitForFunction(() => window.__P1__, { timeout: 10000 }).catch((error) => {
+      if (errors.length) throw new Error(errors.join("\n"), { cause: error });
+      throw error;
+    });
     return page;
   };
   try {
+    if (process.argv.includes('--expedition')) {
+      await verifyExpedition({ open, loadProgram, openEditor, capture });
+      await verifyOfflineExpedition(browser);
+      assert.deepEqual(errors, []);
+      return;
+    }
     const page = await open(1280, 800);
     assert.equal(await text(page, 'h1'), '西红柿炒蛋');
     assert.deepEqual(await page.$$eval('.lesson-nav button', (buttons) =>
       buttons.map((button) => button.textContent.trim())), ['任务', '编程']);
-    assert.equal((await text(page, '#crumbBtn')).trim(), '第 4/8 关');
+    assert.equal((await text(page, '#crumbBtn')).trim(), '第 4/18 关');
     const headerOrder = await page.$$eval('.topbar-start > *', (nodes) =>
-      nodes.map((node) => node.textContent.trim()));
-    assert.deepEqual(headerOrder, ['机器人厨房', '第 4/8 关']);
+      nodes.map((node) => node.querySelector('img')?.alt ?? node.textContent.trim()));
+    assert.deepEqual(headerOrder, ['机器人厨师', '第 4/18 关']);
+    assert.equal(await page.$eval('a.wordmark', (link) => link.getAttribute('href')), '#');
+    assert.ok(await page.$eval('.wordmark img', (img) => img.src.startsWith('data:image/webp') && img.naturalWidth > 0));
     assert.equal(await page.$$eval('#crumbBtn .icon', (icons) => icons.length), 1);
     assert.equal(await text(page, '#totalCount'), '0');
     assert.equal(await page.$$eval('#levelStars .icon', (stars) => stars.length), 2);
@@ -97,9 +111,9 @@ async function run() {
     assert.ok(learnerName);
     await page.click('#crumbBtn');
     assert.match(await text(page, 'dialog .dlg-title'), /选一关/);
-    assert.equal(await page.$$eval('.lv-item', (items) => items.length), 8);
+    assert.equal(await page.$$eval('.lv-item', (items) => items.length), 18);
     assert.equal(await page.$$eval('.lv-item:disabled', (items) => items.length), 0);
-    assert.equal(await page.$$eval('.lv-item:not(:disabled)', (items) => items.length), 8);
+    assert.equal(await page.$$eval('.lv-item:not(:disabled)', (items) => items.length), 18);
     await page.click('.lv-item.cur');
     await page.waitForSelector('dialog', { hidden: true });
     await page.click('#whoBtn');
@@ -299,7 +313,7 @@ async function run() {
       await page.click('#btnStep');
       const message = await text(page, '#resultBody');
       if (message.includes('鸡蛋变金黄了') && message.includes('跳出循环')) eggExited = true;
-      if (message.includes('西红柿还没软') && message.includes('再炒一下')) {
+      if (message.includes('西红柿还没软') && message.includes('再翻炒一次')) {
         if (!continued) await capture(page, '04-loop-continue');
         continued = true;
       }
@@ -416,6 +430,14 @@ async function run() {
         await responsive.click('[data-category="' + index + '"]');
         assert.equal(await responsive.$eval('.blocklyFlyout', (node) => node.getBoundingClientRect().width), sizes.palette);
       }
+      assert.ok(await responsive.$('.palette-head #btnPalette svg'));
+      assert.equal(await responsive.$eval('#btnPalette', (el) => el.textContent.trim()), '');
+      assert.ok(sizes.palette >= (width <= 650 ? 204 : 260));
+      await responsive.click('#btnPalette');
+      await responsive.waitForFunction(() => document.querySelector('.blocklyFlyout').getBoundingClientRect().width === 0);
+      assert.equal(await responsive.$eval('#btnPalette', (el) => el.getAttribute('aria-label')), '展开模块');
+      await responsive.click('#btnPalette');
+      await responsive.waitForFunction((original) => document.querySelector('.blocklyFlyout').getBoundingClientRect().width === original, {}, sizes.palette);
       if (width < 650) {
         await loadProgram(responsive, correct);
         await responsive.click('#btnPalette');
@@ -466,6 +488,8 @@ async function run() {
       open, loadProgram, openEditor, capture, text, correct, eggLoop, tomatoLoop, browser,
       offline: pathToFileURL(path.join(__dirname, 'dist/u1-02.html')).href,
     });
+    await verifyExpedition({ open, loadProgram, openEditor, capture });
+    await verifyOfflineExpedition(browser);
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

@@ -7,6 +7,8 @@ export function createProgress(storage, levels) {
   let available = true;
 
   function migrate(old) {
+    // Keep the stage mapping and the three-star completion marker from the
+    // V0.1.2 migration. Current saves use the v2 IDs and their real star counts.
     const records = old?.levels ?? {};
     for (const id of ['l01', 'l02', 'l03', 'l04', 'l08']) {
       if (records[id]) {
@@ -58,8 +60,10 @@ export function createProgress(storage, levels) {
     stars: (id) => storedStars(read().levels[id], id),
     program: (id) => read().levels[id]?.program,
     dishName: (id) => read().levels[id]?.dishName,
+    choices: (id) => read().levels[id]?.choices,
     remember: (id) => update(id, {}, true),
     saveProgram: (id, program) => update(id, { program }),
+    saveChoices: (id, choices) => update(id, { choices }),
     award: (id, amount, dishName) => {
       const first = storedStars(read().levels[id], id) < amount;
       if (first || dishName) update(id, { stars: amount, ...(dishName ? { dishName } : {}) });

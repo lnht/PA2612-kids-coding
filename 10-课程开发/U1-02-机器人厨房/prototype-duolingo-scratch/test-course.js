@@ -59,9 +59,9 @@ async function verifyCourse({ open, loadProgram, openEditor, capture, text, corr
   const map = await open(1180, 820, true, '');
   const courseURL = new URL(map.url());
   assert.deepEqual(await map.$$eval('.course-stars', (nodes) => nodes.map((node) => node.querySelectorAll('.icon').length)),
-    [1, 1, 2, 2, 3, 3, 3, 3]);
+    [1, 1, 2, 2, 3, 3, 3, 3, ...Array(10).fill(3)]);
   assert.equal(await text(map, '#mapTitle'), '机器人厨房');
-  assert.equal(await map.$$eval('a.course-card', (cards) => cards.length), 8);
+  assert.equal(await map.$$eval('a.course-card', (cards) => cards.length), 18);
   assert.match(await text(map, '.course-card[href="#l08"]'), /第 8 关.*创意菜/s);
   assert.deepEqual(await map.$$eval('.course-art', (images) =>
     images.map((image) => getComputedStyle(image).opacity)), Array(8).fill('1'));
@@ -74,6 +74,7 @@ async function verifyCourse({ open, loadProgram, openEditor, capture, text, corr
   assert.equal(await map.$$eval('.concept-preview g.blocklyBlock', (nodes) => nodes.length), 3);
   assert.match(await text(map, '#startCode'), /去编程/);
   await openEditor(map);
+  assert.equal(await text(map, '#kitchenTitle'), '汉堡包');
   await loadProgram(map, [start, 'kc_add_bottom_bun', 'kc_add_lettuce', serve]);
   await stepToEnd(map);
   assert.match(await text(map, '#resultBody'), /第 2 层放了生菜/);
@@ -101,7 +102,7 @@ async function verifyCourse({ open, loadProgram, openEditor, capture, text, corr
   await openEditor(map);
   assert.equal(await map.evaluate(() => window.__P1__.workspace.getAllBlocks(false).length), burger.length);
   await map.close();
-  console.log('PASS map defaults to 8 playable levels, lazy editor, burger layering, direct return, repeated reward and execution parity');
+  console.log('PASS map includes the eight original levels and ten expedition levels, lazy editor, burger layering, direct return, repeated reward and execution parity');
 
   const rice = await open(1280, 800, false, '#l02');
   await openEditor(rice);
@@ -128,13 +129,16 @@ async function verifyCourse({ open, loadProgram, openEditor, capture, text, corr
 
   const eggs = await open(1024, 768, true, '#l03');
   await openEditor(eggs);
+  assert.equal(await text(eggs, '#kitchenTitle'), '炒鸡蛋');
   await loadProgram(eggs, [...cook, 'kc_add_egg', ...Array(4).fill('kc_stir_egg'), eggLoop, serve]);
   await stepToEnd(eggs);
   assert.match(await text(eggs, '#resultBody'), /鸡蛋还没变金黄时进入/);
   await loadProgram(eggs, [...cook, 'kc_add_egg', eggLoop, serve]);
   await stepToEnd(eggs);
-  assert.match(await text(eggs, '[data-scenario="small"]'), /翻炒 4 下/);
-  assert.equal(await eggs.$('.win-dialog'), null);
+  await closeWin(eggs);
+  assert.match(await text(eggs, '#resultBody'), /大份.*翻炒 6 次/);
+  assert.equal(await eggs.evaluate(() => window.__P1__.runner.state.trace.filter((event) => event.key === 'stir_egg').length), 4);
+  assert.equal(await eggs.$('[data-scenario]'), null);
   await eggs.evaluate(() => {
     const { workspace } = window.__P1__;
     const detached = workspace.newBlock('kc_stir_egg');
@@ -143,18 +147,13 @@ async function verifyCourse({ open, loadProgram, openEditor, capture, text, corr
     detached.moveBy(310, 190);
   });
   await eggs.waitForFunction(() => window.__P1__.workspace.getTopBlocks(false).length === 2);
-  assert.match(await text(eggs, '[data-scenario="small"]'), /翻炒 4 下/);
-  await eggs.click('[data-scenario="large"]');
-  await stepToEnd(eggs);
-  await closeWin(eggs);
-  assert.match(await text(eggs, '[data-scenario="large"]'), /翻炒 6 下/);
-  assert.match(await text(eggs, '#resultBody'), /两份鸡蛋都炒好了/);
+  assert.match(await text(eggs, '#resultBody'), /大份.*翻炒 6 次/);
   await capture(eggs, 'course-egg-ipad');
   await eggs.evaluate(() => {
     const { workspace } = window.__P1__;
     workspace.getAllBlocks(false).find((block) => block.type === 'kc_serve').dispose(false);
   });
-  await eggs.waitForFunction(() => [...document.querySelectorAll('[data-scenario]')].every((chip) => chip.textContent.includes('待试跑')));
+  await eggs.waitForFunction(() => document.querySelector('#resultBody').textContent.includes('还没试跑'));
   assert.ok(await eggs.$('#levelStars.earned'));
   await eggs.close();
   console.log('PASS same egg program succeeds with 4 and 6 stirs, no-op loop rejection, detached blocks and edits handled');
@@ -213,7 +212,7 @@ async function verifyCourse({ open, loadProgram, openEditor, capture, text, corr
   await orders.waitForSelector('.order-dialog[open]');
   await orders.keyboard.press('Escape');
   await orders.waitForFunction(() => document.querySelector('#ptrLabel').textContent === '等待试跑');
-  for (const flavor of ['sweet', 'sweet', 'salty']) {
+  for (const flavor of ['sweet', 'salty']) {
     await orders.click('#btnRun');
     await orders.waitForSelector('.order-dialog[open]');
     assert.equal(await text(orders, '#ptrLabel'), '等待选择');
@@ -221,12 +220,11 @@ async function verifyCourse({ open, loadProgram, openEditor, capture, text, corr
     await orders.click(`.order-dialog button[value="${flavor}"]`);
     await orders.waitForFunction(() => window.__P1__.state.verdict && !window.__P1__.state.playback);
     assert.deepEqual(await orders.evaluate(() => window.__P1__.state.world.seasonings), [flavor === 'sweet' ? 'add_sugar' : 'add_salt']);
-    if (flavor === 'sweet') {
-      assert.match(await text(orders, '#resultBody'), /再跑一次，试试咸口/);
-      assert.equal(await orders.$('.win-dialog'), null);
-    }
+    assert.match(await text(orders, '#resultBody'), flavor === 'sweet' ? /甜口订单做好了/ : /咸口订单做好了/);
+    await orders.waitForSelector('.win-dialog[open]');
+    if (flavor === 'sweet') await closeWin(orders);
   }
-  assert.match(await text(orders, '#resultBody'), /两份订单都做好了/);
+  assert.equal(await orders.$('.scenario-chip'), null);
   assert.equal(await text(orders, '#totalCount'), '12');
   assert.equal(await orders.evaluate(() => document.activeElement.value), 'next');
   await orders.click('.win-dialog button[value="next"]');
@@ -248,9 +246,9 @@ async function verifyCourse({ open, loadProgram, openEditor, capture, text, corr
   assert.ok(await lunch.evaluate(() => {
     const area = document.querySelector('#ws').getBoundingClientRect();
     const palette = document.querySelector('.blocklyFlyout').getBoundingClientRect().width;
-    return (area.width - palette > 335 && area.width - palette < 350) &&
+    return (palette === 260 && area.width - palette > 310 && area.width - palette < 330) &&
       window.__P1__.workspace.getAllBlocks(false).every((block) => block.getSvgRoot().getBoundingClientRect().right <= area.right);
-  }), '1024px nested program should fit the reduced 343px area');
+  }), '1024px nested program fits beside the wider module column');
   assert.equal(await text(lunch, '#btnTaskHelp'), '任务说明');
   assert.ok(await lunch.$('#btnTaskHelp svg'));
   assert.doesNotMatch(await text(lunch, '#codePage'), /积木/);
@@ -327,7 +325,7 @@ async function verifyCourse({ open, loadProgram, openEditor, capture, text, corr
     assert.equal(await creative.$('#resultBody .dish-name b'), null);
     if (index === 0) {
       assert.equal(await text(creative, '.win-dialog .dish-name'), name);
-      assert.equal(await text(creative, '.win-dialog button[value="next"]'), '返回地图');
+      assert.equal(await text(creative, '.win-dialog button[value="next"]'), '下一关');
       await closeWin(creative);
     } else assert.equal(await creative.$('.win-dialog'), null);
     assert.equal(await text(creative, '#totalCount'), '18');
@@ -396,7 +394,7 @@ async function verifyCourse({ open, loadProgram, openEditor, capture, text, corr
   await page.click('[data-level="l08"]');
   await page.waitForFunction(() => document.title.includes('创意菜'));
   await openEditor(page);
-  const recipe = ['倒油', '打鸡蛋', '放西红柿', ...Array(5).fill('炒一下'), '装盘'];
+  const recipe = ['倒油', '打鸡蛋', '放西红柿', ...Array(5).fill('翻炒一次'), '装盘'];
   for (const [index, label] of recipe.entries()) await dragAction(page, label, index + 2);
   await page.click('#btnRun');
   await page.waitForSelector('#dishName');

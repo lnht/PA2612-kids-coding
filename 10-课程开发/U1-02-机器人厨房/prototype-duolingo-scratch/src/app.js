@@ -1,4 +1,5 @@
 import * as Blockly from 'blockly/core';
+import robotChefWordmark from './assets/robot-chef-wordmark-v1.webp';
 import { THEME, registerBlocks, buildToolbox } from './platform/blocks.js';
 import { START_INSET, createProgramWorkspace, selectProgramCategory, bindProgramFilters, bindProgramDelete } from './platform/editor.js';
 import { createRunner, fingerprintOf, topBlockOf } from './platform/engine.js';
@@ -6,10 +7,13 @@ import { createWorld, applyAction, applyInput, checkCondition, getView, kitchenF
 import { kitchenArt, kitchenBlocks } from './kitchen-blocks.js';
 import { burgerStack, renderWorld } from './kitchen-view.js';
 import { actionId } from './levels/evidence.js';
-import { levels } from './levels/index.js';
+import { levels as originalLevels } from './levels/index.js';
 import { createProgress } from './progress.js';
+import { cleanChoices, createExpedition, expeditionAction, expeditionBlocks, expeditionCondition, expeditionInput, expeditionLevels, loopOverrunHint } from './expedition/index.js';
+import { finaleImage, flowHint, renderTripStage, renderTripTask, tripFlag, tripThumbnail } from './expedition/view.js';
 
-const describeBlock = registerBlocks(kitchenBlocks);
+const levels = [...originalLevels, ...expeditionLevels];
+const describeBlock = registerBlocks([...kitchenBlocks, ...expeditionBlocks]);
 const LEVEL_COUNT = levels.length;
 const progress = createProgress(() => window.localStorage, levels);
 let LEVEL = null;
@@ -29,15 +33,19 @@ const icons = {
   play: '<path d="m8 4 12 8-12 8Z" fill="currentColor" stroke="none"/>',
   pause: '<path d="M9 5v14m6-14v14" stroke-width="3"/>',
   book: '<path d="M12 6c-2-2-5-3-9-2v14c4-1 7 0 9 2 2-2 5-3 9-2V4c-4-1-7 0-9 2Zm0 0v14M6 8l3 1m6 0 3-1"/>',
+  collapsePalette: '<path d="M5 5v14m11-12-5 5 5 5m-5-5h8"/>',
+  expandPalette: '<path d="M5 5v14m10-12 5 5-5 5m-4-5h9"/>',
   star: '<path class="star-base" d="M11.1 3.6a1 1 0 0 1 1.8 0l2.3 4.7 5.2.8a1 1 0 0 1 .5 1.7l-3.8 3.6.9 5.2a1 1 0 0 1-1.5 1l-4.5-2.4-4.6 2.4a1 1 0 0 1-1.5-1l.9-5.2-3.8-3.6a1 1 0 0 1 .5-1.7l5.2-.8Z"/><path class="star-light" d="m11.8 6.2-1.9 3.7-3.9.6"/>',
 };
 const icon = (name) => `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name]}</svg>`;
 const S = {
   page: 'task',
   plan: ['', '', ''],
+  choices: {},
   world: null,
   scenario: null,
-  scenarioResults: {},
+  verified: '',
+  stageMotion: '',
   orderDialog: null,
   starsCurrent: 0,
   hintOn: true,
@@ -63,9 +71,11 @@ function updateStars() {
 }
 
 function renderTopbar() {
+  const wordmark = `<img src="${robotChefWordmark}" width="740" height="176" alt="机器人厨师">`;
   $('#topbar').innerHTML = `
     <div class="topbar-start">
-      <a class="wordmark" href="${LEVEL ? '#' : 'index.html'}" aria-label="${LEVEL ? '回到机器人厨房关卡地图' : '返回课程主页'}">${LEVEL ? '机器人厨房' : '← 课程主页'}</a>
+      ${LEVEL ? `<a class="wordmark" href="#" aria-label="机器人厨师，返回关卡地图">${wordmark}</a>`
+        : `<span class="wordmark">${wordmark}</span>`}
       ${LEVEL ? `<button type="button" class="quiet level-button" id="crumbBtn" aria-haspopup="dialog"
         aria-label="选关，第 ${LEVEL.index}/${LEVEL_COUNT} 关">
         <span>第 ${LEVEL.index}/${LEVEL_COUNT} 关</span>${icon('chevron')}
@@ -148,6 +158,13 @@ function renderExample() {
 }
 
 function renderTask() {
+  if (LEVEL.chapter) {
+    renderTripTask($('#taskPage'), LEVEL, S.choices, (choices) => {
+      progress.saveChoices(LEVEL.id, choices);
+      if (workspace) resetRun();
+    }, () => switchPage('code'));
+    return;
+  }
   const { design } = LEVEL;
   $('#taskPage').innerHTML = `
     <aside class="task-brief">
@@ -156,6 +173,7 @@ function renderTask() {
     </aside>
     <section class="task-design" aria-labelledby="designTitle">
       <h2 id="designTitle">${LEVEL.design.question}</h2>
+      ${design.recipePlanner ? recipePlanner() : ''}
       ${design.choices ? `<div class="design-grid">
         <div>
           <div class="choices" role="group" aria-label="选择下一步">
@@ -192,6 +210,7 @@ function renderTask() {
       </div>
     </section>`;
   $('.task-brief').append(taskIllustration(LEVEL));
+  if (design.recipePlanner) bindRecipePlanner($('.recipe-planner'));
   const choices = $('.choices');
   if (choices) choices.onclick = (event) => {
     const button = event.target.closest('[data-choice]');
@@ -210,8 +229,39 @@ function renderTask() {
   $('#startCode').onclick = () => switchPage('code');
 }
 
+function recipePlanner() {
+  const group = (title, options, multiple = false) => `<fieldset><legend>${title}</legend>
+    <div class="recipe-options">${options.map((option) => `<label>
+      <input type="${multiple ? 'checkbox' : 'radio'}" name="${title}" value="${option}"><span>${option}</span>
+    </label>`).join('')}</div></fieldset>`;
+  return `<section class="recipe-planner" aria-label="想一想我的菜谱">
+    ${group('挑两样想放在一起的食材', ['鸡蛋', '西红柿', '熟肉片', '玉米', '青椒', '蘑菇'], true)}
+    ${group('怎么做熟？', ['翻炒', '加水焖'])}
+    ${group('想加一点自己的变化吗？', ['加第三种食材', '按客人口味调味', '起一个好玩的菜名'])}
+    <p class="recipe-note" aria-live="polite">先点你想放在一起的食材，想好了就可以去编程。</p>
+    <p>想加挑战？在调味时问客人要甜口还是咸口，再用「如果／否则」决定加糖或盐。</p>
+  </section>`;
+}
+
+function bindRecipePlanner(planner) {
+  planner.onchange = () => {
+    const picked = [...planner.querySelectorAll('input:checked')];
+    const foods = picked.filter((choice) => choice.type === 'checkbox').map(({ value }) => value);
+    const [method, twist] = [...planner.querySelectorAll('fieldset')].slice(1)
+      .map((group) => group.querySelector('input:checked')?.value);
+    const note = planner.querySelector('.recipe-note');
+    note.textContent = foods.length < 2 ? '先挑至少两样食材，你也可以选更多。'
+      : !method ? `选好了${foods.join('、')}。想翻炒还是加水焖？`
+        : `我的菜：${foods.join('＋')}，用${method}。${twist ? '我的点子：' + twist + '。' : ''}去用程序做出来吧！`;
+  };
+}
+
 function switchPage(id) {
   if (!LEVEL || !Object.hasOwn(pages, id)) return;
+  if (id === 'code' && LEVEL.choices?.some(([key]) => !S.choices[key])) {
+    $('#tripChallenge')?.scrollIntoView({ block: 'start' });
+    return;
+  }
   stopPlayback();
   S.page = id;
   Object.keys(pages).forEach((page) => { $(`#${page}Page`).hidden = page !== id; });
@@ -233,9 +283,6 @@ function switchPage(id) {
 const narrow = window.matchMedia('(max-width: 650px)');
 const tight = window.matchMedia('(min-width: 901px) and (max-width: 1100px)');
 const programScale = () => narrow.matches ? 0.72 : tight.matches ? 0.84 : 0.92;
-const collapsiblePalette = window.matchMedia(
-  '(max-width: 650px), (min-width: 670px) and (max-width: 780px) and (max-height: 560px)',
-);
 
 function createWorkspace() {
   toolboxConfig = buildToolbox(LEVEL.blocks, describe);
@@ -249,6 +296,16 @@ function createWorkspace() {
       Blockly.serialization.workspaces.load(saved, workspace);
     } catch {
       workspace.clear();
+    } finally {
+      Blockly.Events.enable();
+    }
+  }
+  if (!saved && LEVEL.starter) {
+    Blockly.Events.disable();
+    try {
+      Blockly.serialization.workspaces.load({
+        blocks: { languageVersion: 0, blocks: [exampleChain(['kc_start', ...LEVEL.starter])] },
+      }, workspace);
     } finally {
       Blockly.Events.enable();
     }
@@ -270,7 +327,9 @@ function setPalette(open) {
   $('.code-main').classList.toggle('palette-closed', !open);
   const toggle = $('#btnPalette');
   toggle.setAttribute('aria-expanded', open);
-  toggle.textContent = open ? '收起模块' : '展开模块';
+  toggle.title = open ? '收起模块' : '展开模块';
+  toggle.setAttribute('aria-label', toggle.title);
+  toggle.innerHTML = icon(open ? 'collapsePalette' : 'expandPalette');
   if (S.page !== 'code') return;
   if (open) selectCategory(S.category);
   else workspace.getToolbox().clearSelection();
@@ -318,7 +377,7 @@ function seedStart() {
 }
 
 function revealWideBlock(block) {
-  if (!block || S.page !== 'code' || !S.paletteOpen || !collapsiblePalette.matches) return;
+  if (!block || S.page !== 'code' || !S.paletteOpen) return;
   if (block.getSvgRoot().getBoundingClientRect().right > $('#ws').getBoundingClientRect().right - 5) {
     setPalette(false);
   }
@@ -365,7 +424,7 @@ function renderResult() {
     box.innerHTML = `<div class="feedback"><p class="res-head ok">${v.title}
       <span class="res-stars" aria-label="获得 ${LEVEL.stars} 颗星">${'★'.repeat(LEVEL.stars)}</span></p>
       ${v.dishName ? '<p class="dish-name"></p>' : ''}
-      <p class="res-text">${v.text}</p></div>`;
+      <p class="res-text">${v.text}</p>${S.verified ? `<p class="res-text">${S.verified}</p>` : ''}</div>`;
     if (v.dishName) box.querySelector('.dish-name').textContent = v.dishName;
   } else if (v?.needsName) {
     if (box.querySelector('.dish-form')) return;
@@ -394,7 +453,7 @@ function renderResult() {
       updateControls();
     };
   } else if (v) {
-    const style = v.next ? 'waiting' : 'bad';
+    const style = 'bad';
     box.innerHTML = `<div class="feedback ${style}"><p class="res-head ${style}">${v.title}</p><p class="res-text">${v.symptom}</p>
       ${v.where && v.blameId && S.hintOn ? `<button type="button" class="res-where">${v.where} · 查看模块</button>` : ''}
       ${v.guide ? `<p class="res-guide">${v.guide}</p>` : ''}</div>`;
@@ -411,25 +470,10 @@ function renderResult() {
   }
 }
 
-function renderScenarioProgress() {
-  const panel = $('#scenarioProgress');
-  const cases = LEVEL.resultScenarios ?? [];
-  panel.hidden = !cases.length;
-  if (!cases.length) {
-    panel.replaceChildren();
-    return;
-  }
-  const selectable = LEVEL.scenarios.length > 1;
-  panel.innerHTML = cases.map(({ id, label }) => {
-    const detail = S.scenarioResults[id]?.detail ?? '待试跑';
-    return selectable
-      ? `<button class="scenario-chip" type="button" data-scenario="${id}" aria-pressed="${S.scenario.id === id}" ${S.playback || runner.state.waiting ? 'disabled' : ''}><strong>${label}</strong><span>${detail}</span></button>`
-      : `<div class="scenario-chip"><strong>${label}</strong><span>${detail}</span></div>`;
-  }).join('');
-}
-
 function renderStage() {
-  if (LEVEL.id === 'l04' && S.world.served) {
+  if (LEVEL.chapter) {
+    renderTripStage($('#stage'), S.world, LEVEL, S.stageMotion);
+  } else if (LEVEL.id === 'l04' && S.world.served) {
     const image = dishArt();
     image.className = 'served-dish';
     $('#stage').replaceChildren(image);
@@ -439,13 +483,56 @@ function renderStage() {
   renderResult();
 }
 
-const judge = (trace, dishName) => LEVEL.judge({
-  facts: kitchenFacts(S.world), trace, scenarioId: S.scenario.id, scenarioResults: S.scenarioResults, dishName,
+const freshWorld = (scenario) => LEVEL.chapter ? createExpedition(scenario, S.choices) : createWorld(scenario);
+const advanceWorld = (world, key) => LEVEL.chapter ? expeditionAction(world, key) : applyAction(world, key);
+const readWorld = (world, key) => LEVEL.chapter ? expeditionCondition(world, key) : checkCondition(world, key);
+const worldKey = (world) => LEVEL.chapter ? JSON.stringify(world) : cookingStateKey(world);
+const judge = (trace, dishName, world = S.world) => LEVEL.judge({
+  facts: LEVEL.chapter ? world : kitchenFacts(world), trace, dishName,
 });
+
+function failedRun(result, trace) {
+  return {
+    ok: false, title: '机器人停住了', symptom: result.message,
+    where: '停在这里', guide: result.guide || '看看这一步以前，锅里是什么样子。',
+    blameId: result.blockId, ...loopOverrunHint(LEVEL.id, result, trace),
+  };
+}
+
+function checkAnotherSetup(verdict) {
+  if (!verdict.ok && !verdict.needsName) return verdict;
+  const alternative = LEVEL.scenarios.find((scenario) => scenario !== S.scenario);
+  if (!alternative) return verdict;
+  let alternateWorld = freshWorld(alternative);
+  const check = createRunner({
+    describe,
+    onExec(key) {
+      const result = advanceWorld(alternateWorld, key);
+      alternateWorld = result.state;
+      return result;
+    },
+    onCond: (key) => readWorld(alternateWorld, key),
+    stateKey: () => worldKey(alternateWorld),
+  });
+  check.load(workspace);
+  let outcome;
+  while ((outcome = check.step()) === 'continue') { /* The runner bounds its own steps. */ }
+  if (outcome === 'input') return verdict; // A customer must choose; a background check cannot answer for them.
+  const other = check.state.result.ok
+    ? judge(check.state.trace, undefined, alternateWorld)
+    : failedRun(check.state.result, check.state.trace);
+  if (!other.ok && !other.needsName) {
+    S.scenario = alternative;
+    S.world = alternateWorld;
+    S.stageMotion = 'error';
+    return { ...other, title: `${alternative.label}还有一步要改` };
+  }
+  S.verified = `同一份程序也通过了「${alternative.label}」${other.detail ? ' · ' + other.detail : ''}。`;
+  return verdict;
+}
 
 function finishTrial(verdict, trace) {
   const v = verdict;
-  if (v.record) S.scenarioResults[v.record.id] = v.record;
   const firstWin = v.ok && progress.award(LEVEL.id, LEVEL.stars, v.dishName);
   if (v.ok) {
     S.starsCurrent = progress.stars(LEVEL.id);
@@ -461,34 +548,43 @@ function finishTrial(verdict, trace) {
 const runner = createRunner({
   describe,
   onExec(key) {
-    const { state, ...result } = applyAction(S.world, key);
+    const servedBefore = LEVEL.chapter ? S.world.served.length : 0;
+    const { state, ...result } = advanceWorld(S.world, key);
     S.world = state;
+    S.stageMotion = result.input ? 'wait' : !result.ok ? 'error'
+      : LEVEL.chapter && S.world.served.length > servedBefore ? 'serve'
+        : key.endsWith('_rotate') ? 'turn'
+          : /_(cook|bake|steam|heat|soak|preheat|broth)$/.test(key) ? 'heat' : 'work';
+    if (result.input) {
+      renderStage();
+      return result;
+    }
     S.trace = { seen: result.message || '机器人做了一步' };
     renderStage();
     return result;
   },
-  onCond(key) { return checkCondition(S.world, key); },
-  onInput(inputId, value) { S.world = applyInput(S.world, inputId, value); },
-  stateKey() { return cookingStateKey(S.world); },
+  onCond(key) {
+    const outcome = readWorld(S.world, key);
+    if (outcome?.input && LEVEL.chapter) { S.stageMotion = 'wait'; renderStage(); }
+    return outcome;
+  },
+  onInput(inputId, value) {
+    S.world = LEVEL.chapter ? expeditionInput(S.world, inputId, value) : applyInput(S.world, inputId, value);
+  },
+  stateKey() { return worldKey(S.world); },
   onDecision({ op, key, pass, count, target }) {
+    S.stageMotion = 'look';
     const seen = LEVEL.conditionStatus?.[key]?.[Number(pass)] ?? '检查条件';
     S.trace = op === 'repeat' ? { seen: `第 ${count}/${target} 次` } : {
       seen, next: op === 'if' ? (pass ? '走「如果」' : '走「否则」') : (pass ? '跳出循环' :
-        ({ pork_boiled: '再煮一下', all_food_ready: '再做一次' })[key] ?? '再炒一下'),
+        (LEVEL.chapter ? '执行循环里的动作' : ({ pork_boiled: '再煮一轮', all_food_ready: '再做一次' })[key] ?? '再翻炒一次')),
     };
     renderStage();
   },
   onHighlight: highlight,
   onEnd(result, trace) {
-    const v = result.ok ? judge(trace) : {
-      ok: false,
-      title: '机器人停住了',
-      symptom: result.message,
-      where: '停在这里',
-      guide: result.guide || '看看这一步以前，锅里是什么样子。',
-      blameId: result.blockId,
-    };
-    finishTrial(v, trace);
+    const verdict = result.ok ? checkAnotherSetup(judge(trace)) : failedRun(result, trace);
+    finishTrial(verdict, trace);
   },
 });
 
@@ -496,7 +592,6 @@ function runStatus() {
   if (runner.state.waiting) return ['paused', '等待选择'];
   if (S.playback) return ['running', '运行中'];
   if (S.verdict?.needsName) return ['step', '等待起菜名'];
-  if (S.verdict?.next) return ['step', '还需试跑'];
   if (S.verdict) return S.verdict.ok ? ['passed', '试跑通过'] : ['failed', '试跑未通过'];
   if (S.paused) return ['paused', '已暂停'];
   if (runner.state.steps) return ['step', '单步试跑'];
@@ -507,22 +602,22 @@ function updateControls() {
   $('#btnRun').innerHTML = S.playback ? `${icon('pause')} 暂停` : `${icon('play')} 运行全部`;
   const waiting = Boolean(runner.state.waiting);
   $('#btnRun').disabled = waiting;
-  $('#btnStep').disabled = Boolean(S.playback) || waiting;
+  $('#btnStep').disabled = Boolean(S.playback) || waiting || Boolean(LEVEL.chapter && S.verdict?.needsName);
   $('#btnClear').disabled = Boolean(S.playback) || waiting;
   const [state, label] = runStatus();
   $('#runStatus').dataset.state = state;
   if ($('#ptrLabel').textContent !== label) $('#ptrLabel').textContent = label;
   document.body.classList.toggle('playing', Boolean(S.playback));
   $('#ws').inert = Boolean(S.playback) || waiting;
-  renderScenarioProgress();
 }
 
 function resetRun(fingerprint = fingerprintOf(workspace, describe)) {
-  if (fingerprint !== lastFingerprint) S.scenarioResults = {};
   lastFingerprint = fingerprint;
   S.paused = false;
   S.runMode = null;
-  S.world = createWorld(S.scenario);
+  S.world = freshWorld(S.scenario);
+  S.verified = '';
+  S.stageMotion = '';
   S.trace = null;
   S.verdict = null;
   markBlame(null);
@@ -598,7 +693,7 @@ function promptOrder(resume) {
   const request = runner.state.waiting;
   const level = LEVEL;
   const dialog = modal(`<h2 class="dlg-title" id="dialogTitle">${request.question}</h2>
-    <p class="dlg-text">机器人会走符合这一单口味的那条路。</p>
+    <p class="dlg-text">${request.description ?? '你来扮演顾客。选甜口或咸口都可以，机器人会接着做。'}</p>
     <form method="dialog" class="dlg-actions">
       <button class="quiet" value="cancel">取消本次</button>
       ${request.options.map(({ value, label }) => `<button class="button primary" value="${value}">${label}</button>`).join('')}
@@ -630,6 +725,7 @@ function showWin(verdict, firstWin) {
   const level = LEVEL;
   const next = levels[level.index];
   const dialog = modal(`<h2 class="dlg-title" id="dialogTitle">过关啦！</h2>
+    ${level.id === 'l18' ? finaleImage() : ''}
     <div class="win-stars" aria-hidden="true">${icon('star').repeat(S.starsCurrent)}</div>
     <p class="win-gain">${firstWin ? '获得' : '本关已获'} ${S.starsCurrent} 颗星</p>
     ${verdict.dishName ? '<p class="dish-name"></p>' : ''}
@@ -661,7 +757,6 @@ function doClear() {
     if (start) fitProgram();
     else seedStart();
     resetRun();
-    S.scenarioResults = {};
     updateControls();
     persistProgram();
   }, { once: true });
@@ -670,21 +765,31 @@ function doClear() {
 function renderMap() {
   const last = progress.last();
   const recent = levels.find((level) => level.id === last);
-  const done = levels.filter((level) => progress.stars(level.id)).length;
+  const section = (group, title) => `<section>
+    <div class="map-section-head"><h2>${title}</h2><span>已通过 ${group.filter((level) => progress.stars(level.id)).length}/${group.length} 关</span></div>
+    <div class="course-grid">${group.map((level) => {
+      const earned = progress.stars(level.id);
+      const chapter = level.chapter;
+      return `<a class="course-card${chapter ? ' trip-card' : ''}" href="#${level.id}"><span class="course-number">第 ${level.index} 关${chapter
+        ? ` <span class="course-country"><span aria-hidden="true">·</span> ${chapter.mapLabel ?? chapter.country}${tripFlag(chapter)}</span>` : ''}</span>
+        ${chapter ? tripThumbnail(level) : `<img src="${kitchenArt[level.art]}" alt="" class="course-art">`}
+        <strong>${level.title}</strong>
+        <span class="course-stars${earned ? ' earned' : ''}" aria-label="已获得 ${earned} 颗星，可获得 ${level.stars} 颗星">${icon('star').repeat(level.stars)}</span></a>`;
+    }).join('')}</div></section>`;
+  const stamps = expeditionLevels.filter((level) => progress.stars(level.id));
+  const passport = `<details class="trip-passport reference"><summary>我的美食护照 · ${stamps.length}/${expeditionLevels.length} 枚章</summary>
+      ${stamps.length ? `<ul>${stamps.map(({ id, chapter }) =>
+        `<li><a href="#${id}">${chapter.country}</a> · ${chapter.stamp}</li>`).join('')}</ul>`
+        : '<p>去第 9 关打开邀请函。每学会一道世界美食，回来就能看到你的厨房笔记。</p>'}</details>`;
   const lessonMap = $('#mapPage');
   lessonMap.innerHTML = `<div class="map-intro">
     <div><p class="map-course">第 2 课</p><h1 id="mapTitle" tabindex="-1">机器人厨房</h1>
       <p>挑一道菜，写程序教机器人做菜。</p></div>
     ${recent ? `<a class="button primary" href="#${recent.id}">回到第 ${recent.index} 关 ${icon('arrow')}</a>` : ''}
   </div>
-  <div class="map-section-head"><h2>选一关</h2><span>已通过 ${done}/${LEVEL_COUNT} 关</span></div>
-  <div class="course-grid">${levels.map((level) => {
-    const earned = progress.stars(level.id);
-    return `<a class="course-card" href="#${level.id}"><span class="course-number">第 ${level.index} 关</span>
-      <img src="${kitchenArt[level.art]}" alt="" class="course-art">
-      <strong>${level.title}</strong>
-      <span class="course-stars${earned ? ' earned' : ''}" aria-label="已获得 ${earned} 颗星，可获得 ${level.stars} 颗星">${icon('star').repeat(level.stars)}</span></a>`;
-  }).join('')}</div>`;
+  ${section(originalLevels, '机器人厨房 · 基础八关')}
+  ${section(expeditionLevels, '世界美食大赛 · 十站旅程')}
+  ${passport}`;
 }
 
 function openLevelMap() {
@@ -723,9 +828,9 @@ function openTaskHelp() {
     <section class="task-help">
       <h3>${LEVEL.title}</h3>
       <p class="dlg-text">${LEVEL.brief.require}<br>${LEVEL.brief.goal}</p>
-      <details class="reference"><summary>提示做法</summary>
+      ${LEVEL.chapter ? flowHint(LEVEL) : `<details class="reference"><summary>提示做法</summary>
         <ol>${LEVEL.design.reference.map((line) => `<li>${line}</li>`).join('')}</ol>
-      </details>
+      </details>`}
     </section>
     <form method="dialog" class="dlg-actions"><button class="button primary" autofocus>继续编程</button></form>`);
 }
@@ -773,6 +878,7 @@ function route() {
   markedId = null;
   lastFingerprint = '';
   LEVEL = next;
+  document.body.classList.toggle('expedition-page', Boolean(LEVEL?.chapter));
   $('#mapPage').hidden = Boolean(LEVEL);
   $('#taskPage').hidden = true;
   $('#codePage').hidden = true;
@@ -787,33 +893,33 @@ function route() {
     return;
   }
   Object.assign(S, {
-    page: 'task', plan: ['', '', ''], scenario: LEVEL.scenarios[0], scenarioResults: {},
+    page: 'task', plan: ['', '', ''], scenario: LEVEL.scenarios[0], verified: '', stageMotion: '', choices: cleanChoices(LEVEL, progress.choices(LEVEL.id)),
     starsCurrent: progress.stars(LEVEL.id), paletteOpen: true, category: 0,
   });
   progress.remember(LEVEL.id);
-  $('.code-main').classList.remove('palette-closed');
-  $('#btnPalette').textContent = '收起模块';
-  $('#btnPalette').setAttribute('aria-expanded', 'true');
+  $('#kitchenTitle').textContent = LEVEL.title;
+  setPalette(true);
   document.title = '机器人厨房 · ' + LEVEL.title;
   renderTask();
   switchPage('task');
 }
 
 function boot() {
+  document.body.classList.add('kitchen-course');
+  const paletteTitle = $('.palette-head h2');
+  const paletteHeading = document.createElement('div');
+  const paletteToggle = $('#btnPalette');
+  paletteHeading.className = 'palette-heading';
+  paletteTitle.before(paletteHeading);
+  paletteHeading.append(paletteTitle, paletteToggle);
+  paletteToggle.classList.add('palette-icon');
+  setPalette(true);
   $('#btnTaskHelp').insertAdjacentHTML('afterbegin', icon('book'));
   $('#btnTaskHelp').onclick = openTaskHelp;
   $('#btnPalette').onclick = () => setPalette(!S.paletteOpen);
   $('#btnStep').onclick = doStep;
   $('#btnRun').onclick = doRun;
   $('#btnClear').onclick = doClear;
-  $('#scenarioProgress').onclick = (event) => {
-    const id = event.target.closest('[data-scenario]')?.dataset.scenario;
-    const next = LEVEL.scenarios.find((scenario) => scenario.id === id);
-    if (!next || next === S.scenario || S.playback || runner.state.waiting) return;
-    S.scenario = next;
-    resetRun();
-    $(`[data-scenario="${id}"]`)?.focus();
-  };
   $('#hintToggle').checked = S.hintOn;
   $('#hintToggle').onchange = (event) => {
     S.hintOn = event.target.checked;
@@ -827,9 +933,6 @@ function boot() {
   }
   narrow.addEventListener('change', resizeProgram);
   tight.addEventListener('change', resizeProgram);
-  collapsiblePalette.addEventListener('change', (event) => {
-    if (workspace && !event.matches && !S.paletteOpen) setPalette(true);
-  });
   window.addEventListener('resize', () => {
     if (LEVEL && S.page === 'task') renderExample();
     if (workspace && S.page === 'code') {
