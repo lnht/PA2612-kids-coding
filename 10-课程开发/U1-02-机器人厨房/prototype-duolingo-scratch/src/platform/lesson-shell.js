@@ -21,13 +21,13 @@ export function updateLessonStars(earned, available, total) {
 
 export function renderLessonTopbar(container, {
   title, mapHref = '#', homeHref = 'index.html', level, count, page, earned, total, onPage, onPicker,
-  brandIcon, renderStar = () => icon('star'),
+  brandWordmark, renderStar = () => icon('star'),
 }) {
   const wordmark = level ? title : homeHref ? '← 课程主页' : title;
   const wordmarkHref = level ? mapHref : homeHref ?? mapHref;
   const position = level && (level.positionLabel ?? `第 ${level.index}/${count} 关`);
-  const brand = brandIcon
-    ? `<span class="wordmark course-brand"><img src="${brandIcon}" alt=""><span>${title}</span></span>`
+  const brand = brandWordmark
+    ? `<span class="wordmark course-brand"><img src="${brandWordmark}" alt="${title}"></span>`
     : `<a class="wordmark" href="${wordmarkHref}" aria-label="${level || !homeHref ? '回到' + title + '关卡地图' : '返回课程主页'}">${wordmark}</a>`;
   container.innerHTML = `
     <div class="topbar-start">

@@ -31,12 +31,11 @@ body.bridge-sample {
   text-decoration: none; font-size: clamp(18px, 2.35vw, 36px); font-weight: 900;
 }
 .bridge-sample .topbar .course-brand {
-  gap: 5px; min-width: 0; padding: 0; color: #fff9e7;
-  font-size: clamp(18px, 2.05vw, 27px);
+  min-width: 0; padding: 0;
 }
 .bridge-sample .course-brand img {
-  inline-size: clamp(28px, 3.05vw, 43px); block-size: clamp(28px, 3.05vw, 43px); object-fit: contain;
-  filter: drop-shadow(0 2px 1px #1e361c77);
+  inline-size: clamp(101px, 11vw, 168px); block-size: clamp(27px, 3.1vw, 44px);
+  object-fit: contain; object-position: left center;
 }
 .bridge-sample :is(.topbar .quiet, .topbar .total-stars) {
   min-height: clamp(40px, 3.65vw, 56px); padding-inline: clamp(9px, 1.18vw, 18px);
@@ -341,7 +340,8 @@ body.bridge-sample {
 @media (max-width: 650px) {
   .bridge-sample .topbar { min-height: 64px; padding-block: 5px; gap: 4px; }
   .bridge-sample .topbar .quiet { min-height: 36px; }
-  .bridge-sample .topbar .wordmark { padding-inline: 8px; min-height: 36px; font-size: 17px; }
+  .bridge-sample .topbar .wordmark { min-height: 36px; }
+  .bridge-sample .topbar .wordmark:not(.course-brand) { padding-inline: 8px; font-size: 17px; }
   .bridge-sample .lesson-nav button { padding-inline: 7px; min-width: 55px; font-size: 14px; }
   .bridge-sample .code-page { overflow-x: auto; }
   .bridge-sample .code-main { min-width: 535px; }

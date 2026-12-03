@@ -10,7 +10,8 @@ import { actorType, applyAction, createWorld, directions, enemyNames, inspect, n
 import { judge } from './levels/judge.js';
 import { renderCourseMap, renderHelp, renderPickerLevels, renderTask } from './pages.js';
 import { mountStage } from './stage.js';
-import { stageArt as art, courseCrest, rewardStar } from './stage-art.js';
+import { stageArt as art, rewardStar } from './stage-art.js';
+import courseWordmark from './assets/course-wordmark.webp';
 import stylesheet from './bridge.css';
 import taskStyles from './task.css';
 import typeStyles from './typography.css';
@@ -497,7 +498,7 @@ const totalStars = () => levels.reduce((sum, item) => sum + stars(item.id), 0);
 function useLessonTopbar() {
   $('#topbar').classList.toggle('topbar-with-mission', Boolean(level));
   renderLessonTopbar($('#topbar'), {
-    title: '玩具兵团', brandIcon: courseCrest, renderStar: renderRewardStar, level, count: levels.length, page: route.view,
+    title: '玩具兵团', brandWordmark: courseWordmark, renderStar: renderRewardStar, level, count: levels.length, page: route.view,
     mapHref: '#map', homeHref: null, earned: level ? stars(level.id) : 0, total: totalStars(),
     onPage: (view) => { location.hash = level.id + (view === 'code' ? '/code' : ''); },
     onPicker: () => openLessonPicker({

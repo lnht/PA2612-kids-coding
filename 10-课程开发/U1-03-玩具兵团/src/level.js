@@ -1,5 +1,6 @@
 import { startIcon, repeatIcon, choiceIcon } from '../../program-modules/common-icons.js';
-import { broadcastIcon, receiveIcon, directionIcons, bridgeIcon, tankIcon, launcherIcon, flagIcon } from '../../program-modules/toy-icons.js';
+import { broadcastIcon, receiveIcon, directionIcons, bridgeIcon, tankIcon, launcherIcon, flagIcon,
+  enemyIcon, lastReportIcon } from '../../program-modules/toy-icons.js';
 import { directions } from './world.js';
 import { harbor } from './levels/harbor.js';
 import { hill } from './levels/hill.js';
@@ -41,8 +42,8 @@ function definitionsFor(level) {
     { type: 'toy_if_else', text: '如果', icon: choiceIcon, compact: true, kind: 'if', cat: 'ctrl' },
     { type: 'toy_repeat', text: '重复', icon: repeatIcon, kind: 'repeat', cat: 'ctrl' },
     { type: 'toy_is_tank', text: '有敌坦', icon: tankIcon, kind: 'condition', cat: 'cond', key: 'isTank', targets: choices('is_tank', ['C4']) },
-    { type: 'toy_has_enemy', text: '有敌人', icon: flagIcon, kind: 'condition', cat: 'cond', key: 'hasEnemy', targets: choices('has_enemy', ['C8']) },
-    { type: 'toy_last_report', text: '最后报到', icon: choiceIcon, kind: 'condition', cat: 'cond', key: 'lastReport',
+    { type: 'toy_has_enemy', text: '有敌人', icon: enemyIcon, kind: 'condition', cat: 'cond', key: 'hasEnemy', targets: choices('has_enemy', ['C8']) },
+    { type: 'toy_last_report', text: '最后报到', icon: lastReportIcon, kind: 'condition', cat: 'cond', key: 'lastReport',
       targets: [['北路', 'northReady'], ['南路', 'southReady']] },
   ];
 }

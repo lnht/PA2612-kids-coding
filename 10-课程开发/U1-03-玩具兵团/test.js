@@ -317,7 +317,9 @@ async function verifyHarbor(page) {
   assert.deepEqual(theme.surfaces, Array(3).fill('rgb(255, 255, 255)'));
   assert.equal(theme.topbar, 'rgb(76, 131, 49)');
   assert.equal(theme.navigation, 'none');
-  assert.ok(await page.$('.course-brand:not(a) img[src^="data:image/"]'));
+  assert.equal(await page.$eval('.course-brand:not(a)', (brand) =>
+    brand.children.length === 1 && brand.firstElementChild.matches('img[alt="玩具兵团"][src^="data:image/webp"]') &&
+    brand.firstElementChild.naturalWidth > 0 && brand.textContent.trim() === ''), true);
   assert.equal(theme.titleMarker, 'rgb(203, 150, 75)');
   assert.equal(new Set(theme.borders).size, 1);
   assert.notEqual(theme.boardFrame, 'none');
