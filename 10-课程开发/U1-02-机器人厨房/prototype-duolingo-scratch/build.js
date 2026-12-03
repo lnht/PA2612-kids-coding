@@ -10,7 +10,7 @@ const MEDIA_SRC = path.join(ROOT, 'node_modules/blockly/media');
 const BLOCKLY_LICENSE = path.join(ROOT, 'node_modules/blockly/LICENSE');
 const MEDIA_BASE = 'data:text/plain,blockly-media/';
 
-async function bundle(debug, entryPoint) {
+async function bundle(debug, entryPoint, platform) {
   const r = await esbuild.build({
     entryPoints: [entryPoint],
     nodePaths: [path.join(ROOT, 'node_modules')],
@@ -18,6 +18,7 @@ async function bundle(debug, entryPoint) {
     minify: !debug, sourcemap: debug ? "inline" : false, format: 'iife', target: ['es2020'], write: false,
     define: {
       __DEBUG__: JSON.stringify(debug),
+      __PLATFORM_BUNDLE__: JSON.stringify(platform),
       __MEDIA_BASE__: JSON.stringify(MEDIA_BASE),
       __RENDERER__: JSON.stringify(process.env.RENDERER || 'zelos'),
     },
@@ -68,13 +69,13 @@ const PATCH = `
 })();
 `;
 
-async function buildHtml({ debug = false, entryPoint = path.join(ROOT, 'src/app.js') } = {}) {
+async function buildHtml({ debug = false, platform = false, entryPoint = path.join(ROOT, 'src/app.js') } = {}) {
   const art = fs.readFileSync(path.join(ROOT, 'src/assets/robot-chef.webp')).toString('base64');
   const tpl = fs.readFileSync(path.join(ROOT, 'src/template.html'), 'utf8')
     .replace('<!--DISH_ART-->', 'data:image/webp;base64,' + art);
   const media = mediaMap();
   // Blockly references icons both in injected CSS and in SVG elements.
-  const js = Buffer.from(await bundle(debug, entryPoint)).toString('utf8')
+  const js = Buffer.from(await bundle(debug, entryPoint, platform)).toString('utf8')
     .replace(/<<<PATH>>>\/([a-z0-9.-]+)/gi, (reference, name) => media[name] || reference);
   const patch = PATCH.replace('__MEDIA_MAP__', JSON.stringify(media))
     .replace('__MEDIA_PREFIX__', JSON.stringify(MEDIA_BASE));

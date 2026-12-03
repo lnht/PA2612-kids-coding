@@ -781,11 +781,18 @@ function renderMap() {
       ${stamps.length ? `<ul>${stamps.map(({ id, chapter }) =>
         `<li><a href="#${id}">${chapter.country}</a> · ${chapter.stamp}</li>`).join('')}</ul>`
         : '<p>去第 9 关打开邀请函。每学会一道世界美食，回来就能看到你的厨房笔记。</p>'}</details>`;
+  const resume = recent ? `<a class="button primary" href="#${recent.id}">回到第 ${recent.index} 关 ${icon('arrow')}</a>` : '';
+  let mapActions = resume;
+  if (__PLATFORM_BUNDLE__) {
+    const sharecode = location.protocol === 'file:' ? null : new URLSearchParams(location.search).get('sharecode');
+    const search = sharecode ? `?${new URLSearchParams({ sharecode })}` : '';
+    mapActions = `<div class="map-actions"><a class="button" href="index.html${search}">返回课程总览</a>${resume}</div>`;
+  }
   const lessonMap = $('#mapPage');
   lessonMap.innerHTML = `<div class="map-intro">
     <div><p class="map-course">第 2 课</p><h1 id="mapTitle" tabindex="-1">机器人厨房</h1>
       <p>挑一道菜，写程序教机器人做菜。</p></div>
-    ${recent ? `<a class="button primary" href="#${recent.id}">回到第 ${recent.index} 关 ${icon('arrow')}</a>` : ''}
+    ${mapActions}
   </div>
   ${section(originalLevels, '机器人厨房 · 基础八关')}
   ${section(expeditionLevels, '世界美食大赛 · 十站旅程')}
