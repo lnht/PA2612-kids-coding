@@ -243,7 +243,7 @@ async function verifyExpedition(harness) {
       marker: el.querySelector('.country-map .map-pin')?.getAttribute('transform'),
       links: el.querySelectorAll('a').length,
     }));
-    assert.match(notes.intro, /^第[一二三四五六七八九十]站，机器人阿楚来到.+，学习制作.+。$/);
+    assert.match(notes.intro, /^第[一二三四五六七八九十]站，机器人阿厨来到.+，学习制作.+。$/);
     assert.ok(notes.goal.startsWith('这次要做') && notes.location && notes.taste && notes.map?.length > 70 && notes.marker, id);
     assert.equal(notes.recipe, notes.dish.split(' · ')[0] + '的做法', id);
     assert.equal(notes.recipeSteps, 3, id);
