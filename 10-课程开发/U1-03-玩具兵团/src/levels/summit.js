@@ -5,6 +5,7 @@ const dispatch = (id, y, report) => ({ id, actor: 'launcher', y, body: (ref) => 
 
 export const summit = {
   id: 'summit',
+  starterActor: 'foot',
   title: '山顶夺旗',
   roles: ['foot', 'tank', 'tank2', 'launcher'],
   roleNames: { tank: '北坦克', tank2: '南坦克' },

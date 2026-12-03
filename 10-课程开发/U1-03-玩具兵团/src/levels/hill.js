@@ -2,6 +2,7 @@ import { branch, broadcast, chain, go, receive, start, step, target } from './sc
 
 export const hill = {
   id: 'hill',
+  starterActor: 'tank',
   index: 2,
   title: '唯一一枚导弹',
   stars: 2,

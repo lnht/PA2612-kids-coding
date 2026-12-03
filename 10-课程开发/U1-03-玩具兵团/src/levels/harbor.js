@@ -2,6 +2,7 @@ import { broadcast, chain, go, receive, start, step } from './scripts.js';
 
 export const harbor = {
   id: 'harbor',
+  starterActor: 'foot',
   index: 1,
   title: '打通渡口',
   stars: 1,

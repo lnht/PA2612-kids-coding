@@ -23,9 +23,11 @@
   font-size: clamp(27px, 3.6vw, 55px); font-weight: 900; line-height: 1.16; letter-spacing: -.035em; text-wrap: balance;
 }
 .bridge-sample .task-brief :is(.task-story, .task-goal) {
-  margin: 0; color: #4d3526; font-size: clamp(16px, 1.98vw, 30px); font-weight: 700; line-height: 1.58;
+  margin: 0; color: #4d3526;
 }
-.bridge-sample .task-brief .task-goal { margin-top: -.55em; font-size: clamp(16px, 1.64vw, 25px); }
+.bridge-sample .task-brief .task-goal {
+  margin-top: -.55em; font-size: clamp(16px, 1.64vw, 25px); font-weight: 700; line-height: 1.58;
+}
 .bridge-sample .task-board { margin: 4px 0 0; }
 .bridge-sample .task-board .board-frame {
   grid-template: minmax(20px, auto) auto / clamp(16px, 1.7vw, 26px) minmax(0, 1fr);

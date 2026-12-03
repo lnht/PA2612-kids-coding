@@ -4,6 +4,7 @@ const climbs = () => chain(go('east', 1), go('north', 1));
 
 export const stairHill = {
   id: 'stair-hill',
+  starterActor: 'tank',
   title: '丘陵会合',
   roles: ['tank', 'foot'],
   stars: 2,

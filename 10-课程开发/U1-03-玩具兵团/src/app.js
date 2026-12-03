@@ -42,6 +42,7 @@ const sent = new Set();
 const received = new Set();
 const previews = new Map();
 let route, level, scenario, stage, world, workspace, active, blamed, verdict, runSignature, timer, helpDialog;
+let starterBlock;
 let category = 0;
 let paletteOpen = false;
 let status = 'idle';
@@ -79,13 +80,16 @@ const namesForStage = () => Object.fromEntries(level.roles.map((actor) => [actor
 const minEditorScale = () => level.roles.length === 4 ? 0.32 : 0.5;
 const actorAt = (x) => level.roles[Math.min(Math.max(Math.floor(x / layout.width), 0), level.roles.length - 1)];
 const isEventRoot = (block) => ['start', 'receive'].includes(describe(block.type)?.kind);
+const starterGuidance = () => '把第一条指令接到' + nameOf(level.starterActor) + '的「开始」下面。';
 function sizeExample(host, preview) {
-  const maxScale = level.id === typographyPilot ? pilotBlockScale : host.hasAttribute('data-example') ? 1.12 : 0.8;
+  const followsTypeSpec = level.id === typographyPilot || host.closest('.task-type-preview');
+  const maxScale = followsTypeSpec ? pilotBlockScale : host.hasAttribute('data-example') ? 1.12 : 0.8;
   sizeProgramPreview(host, preview, maxScale);
 }
 
 function programScripts() {
-  return workspace.getTopBlocks(false).filter(isEventRoot).map((root) => ({ root, actor: root.data }))
+  return workspace.getTopBlocks(false).filter((root) => isEventRoot(root) && (root !== starterBlock || root.getNextBlock()))
+    .map((root) => ({ root, actor: root.data }))
     .sort((a, b) => level.roles.indexOf(a.actor) - level.roles.indexOf(b.actor));
 }
 
@@ -100,9 +104,11 @@ function arrangeLanes() {
     level.roles.forEach((actor, lane) => {
       const topOf = (block) => block.getRelativeToSurfaceXY().y;
       let bottom = layout.top - 14;
-      for (const block of topBlocks.filter((item) => item.data === actor).sort((a, b) => topOf(a) - topOf(b))) {
+      const blocks = topBlocks.filter((item) => item.data === actor)
+        .sort((a, b) => Number(b === starterBlock) - Number(a === starterBlock) || topOf(a) - topOf(b));
+      for (const block of blocks) {
         const { x, y } = block.getRelativeToSurfaceXY();
-        const top = Math.max(y, bottom + 14);
+        const top = block === starterBlock ? layout.top : Math.max(y, bottom + 14);
         if (x !== laneX(lane) || y !== top) block.moveBy(laneX(lane) - x, top - y);
         bottom = top + block.getHeightWidth().height;
       }
@@ -185,6 +191,22 @@ function knowsBlock(block) {
     Object.values(block.inputs ?? {}).every((input) => knowsBlock(input.block) && knowsBlock(input.shadow)));
 }
 
+function ensureStarter() {
+  const candidates = workspace.getTopBlocks(true).filter((block) =>
+    block.type === 'toy_start' && block.data === level.starterActor && block.isEnabled());
+  starterBlock = candidates.find((block) => !block.isMovable() && !block.isDeletable()) ?? candidates[0];
+  if (!starterBlock) {
+    starterBlock = workspace.newBlock('toy_start');
+    starterBlock.data = level.starterActor;
+    starterBlock.initSvg();
+    starterBlock.render();
+  }
+  starterBlock.setMovable(false);
+  starterBlock.setDeletable(false);
+  starterBlock.contextMenu = false;
+  starterBlock.getSvgRoot().classList.add('lesson-starter');
+}
+
 function loadProgram(draft) {
   if (draft?.blocks?.blocks?.some((block) => !knowsBlock(block))) {
     throw new Error('Saved program uses retired blocks');
@@ -198,11 +220,15 @@ function loadProgram(draft) {
       const id = block.id.startsWith('script-') ? block.id.slice(7) : '';
       block.data = previous.get(id) ?? level.legacyOwners?.[id] ?? actorAt(block.getRelativeToSurfaceXY().x);
     }
+    const trial = draft && progress.trials[level.id];
+    const oldScripts = trial ? programScripts() : [];
+    ensureStarter();
     resizeEditor();
     workspace.scroll(0, 0, false);
     workspace.clearUndo();
-    const trial = progress.trials[level.id];
-    if (draft && trial?.signature === signature(programScripts(), false)) trial.signature = signature();
+    if (trial && (trial.signature === signature(oldScripts) || trial.signature === signature(oldScripts, false))) {
+      trial.signature = signature();
+    }
   } finally {
     Blockly.Events.enable();
   }
@@ -330,9 +356,11 @@ function render() {
   }
   const panel = $('#resultBody');
   if (!trace.length && !verdict) {
-    const next = programScripts().length ? level.readyText ?? '运行前先想一想，谁会先出发。' : '从「事件」拖一块「开始」或「当收到」，放到对应角色下面。';
-    panel.innerHTML = '<div class="result-empty"><strong>等待试跑</strong><p>' + next +
-      '可以先点「执行一步」。</p></div>';
+    const hasProgram = programScripts().some(({ root }) => root.getNextBlock());
+    const next = hasProgram
+      ? (level.readyText ?? '运行前先想一想，谁会先出发。') + '可以先点「执行一步」。'
+      : starterGuidance();
+    panel.innerHTML = '<div class="result-empty"><strong>等待试跑</strong><p>' + next + '</p></div>';
     return;
   }
   const log = '<ol class="bridge-log" aria-label="运行记录">' + trace.map(({ kind, actor, text }) =>
@@ -377,12 +405,12 @@ function pause() {
 
 function prepareRun() {
   const scripts = programScripts();
-  const starting = scripts.filter(({ root }) => describe(root.type).kind === 'start');
+  const starting = scripts.filter(({ root }) => describe(root.type).kind === 'start' && root.getNextBlock());
   if (!starting.some(({ root }) => root.isEnabled())) {
     resetRun();
     verdict = { ok: false, text: starting.length
       ? '画布上的「开始」已停用。启用一块「开始」再试。'
-      : '先给第一个出发的角色放一块「开始」。' };
+      : starterGuidance() };
     status = 'failed';
     render();
     return false;
@@ -440,6 +468,7 @@ function openCode() {
   const toolbox = buildToolbox(types, describe, { eventRoots: true });
   category = 0;
   stage = mountStage($('#stage'), level.board, level.roles, art);
+  starterBlock = undefined;
   workspace = createProgramWorkspace('ws', toolbox, 0.69, { minScale: minEditorScale(), withGrid: false });
   bindProgramFilters(moduleFilters, toolbox, selectCategory);
   moduleFilters.style.setProperty('--category-columns', Math.min(4, toolbox.contents.length));
@@ -458,6 +487,7 @@ function openCode() {
     }
     loadProgram();
   }
+  keepDraft();
   $('#scenarioProgress').innerHTML = level.scenarios.map(({ id }) =>
     '<button type="button" data-scenario="' + id + '" aria-pressed="false"></button>').join('');
   $('#scenarioProgress').onclick = (event) => {
@@ -528,6 +558,7 @@ function showRoute() {
   route = { view: !level ? 'map' : view === 'code' ? 'code' : 'task' };
   document.body.classList.toggle('type-pilot', level?.id === typographyPilot);
   document.body.classList.toggle('show-task', route.view === 'task');
+  $('#taskPage').classList.toggle('task-type-preview', route.view === 'task' && level.id === 'first-radio');
   for (const page of ['map', 'task', 'code']) $('#' + page + 'Page').hidden = page !== route.view;
   useLessonTopbar();
   if (level) {
@@ -583,11 +614,13 @@ function applyProgramReset(sectionsToRemove) {
   Blockly.Events.disable();
   try {
     for (const block of sectionsToRemove) block.dispose(false);
+    ensureStarter();
   } finally {
     Blockly.Events.enable();
   }
   workspace.clearUndo();
   resizeEditor();
+  workspace.scroll(0, 0, false);
   delete progress.trials[level.id];
   keepDraft();
   resetRun();

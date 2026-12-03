@@ -2,6 +2,7 @@ import { broadcast, chain, go, receive, start, step } from './scripts.js';
 
 const bridgeMission = {
   roles: ['foot', 'tank'],
+  starterActor: 'foot',
   stars: 1,
   signals: ['bridge', 'ready', 'clear'],
   board: {

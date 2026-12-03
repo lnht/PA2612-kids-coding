@@ -13,6 +13,9 @@ const trace = (page) => page.$$eval('.bridge-log li', (nodes) => nodes.map((node
 const summary = (page) => page.$eval('#resultBody .res-head', (node) => node.textContent);
 const hasFlag = (page) => page.$eval('.board-marker.flag', (node) => node.dataset.taken === 'true');
 const workspaceRoots = '#ws svg.blocklySvg .blocklyBlockCanvas > .blocklyBlock';
+const starterRoot = workspaceRoots + '.toy_start.lesson-starter';
+const savedRootsFor = (page, id) => page.evaluate((level) =>
+  JSON.parse(localStorage.getItem('toy-brigade-u1-03-v1')).drafts[level].blocks?.blocks ?? [], id);
 const lessonData = {
   'first-radio': ['first-radio', 'firstRadio'],
   'wrong-radio': ['first-radio', 'wrongRadio'],
@@ -510,7 +513,8 @@ async function verifyHill(page) {
   await page.goto('about:blank');
   await page.goto(candidate + '#harbor/code');
   await page.waitForSelector('#codePage:not([hidden]) #ws .blocklySvg');
-  assert.equal(await page.$$(workspaceRoots).then((roots) => roots.length), 0);
+  await page.waitForSelector(starterRoot);
+  assert.equal((await page.$$(workspaceRoots)).length, 1);
   assert.ok(await page.evaluate(() => {
     const saved = JSON.parse(localStorage.getItem('toy-brigade-u1-03-v1'));
     const [oldest, latest] = saved.previousDrafts.harbor;
@@ -626,7 +630,29 @@ async function verifyTaskPages(page) {
       assert.ok(categories.every(({ height, radius, background }) =>
         height === 24 && radius === '6px' && background !== 'rgba(0, 0, 0, 0)'));
     }
-    assert.equal((await page.$$(workspaceRoots)).length, 0, id);
+    const expectedRole = ['hill', 'stair-hill'].includes(id) ? 'tank' : 'foot';
+    const starterId = await page.$eval(starterRoot, (node) => node.dataset.id);
+    const savedRoots = await savedRootsFor(page, id);
+    assert.equal(savedRoots.length, 1, id);
+    assert.deepEqual(savedRoots.map(({ id, type, data, y, movable, deletable, next }) =>
+      ({ id, type, data, y, movable, deletable, next })), [{
+      id: starterId, type: 'toy_start', data: expectedRole, y: 12, movable: false, deletable: false, next: undefined,
+    }]);
+    const starter = await rect(page, starterRoot);
+    const lanes = await rect(page, '.lane-labels');
+    const { index, count, scrollbar } = await page.$eval('.lane-labels', (node, role) => ({
+      index: [...node.children].findIndex((child) => child.dataset.actor === role),
+      count: node.children.length,
+      scrollbar: parseFloat(getComputedStyle(node).paddingRight),
+    }), expectedRole);
+    const laneWidth = (lanes.right - lanes.left - scrollbar) / count;
+    const laneLeft = lanes.left + laneWidth * index;
+    const canvas = await rect(page, '.editor-canvas');
+    assert.ok(index >= 0 && starter.left >= laneLeft && starter.right <= laneLeft + laneWidth &&
+      starter.top >= canvas.top && starter.top - canvas.top < 20, id);
+    assert.match(await page.$eval('#resultBody p', (node) => node.textContent), /接到.*「开始」下面/);
+    await page.click('#btnClear');
+    assert.equal(await page.$eval(starterRoot, (node) => node.dataset.id), starterId);
     await page.click('#btnTaskHelp');
     await page.waitForSelector('dialog.mission-help[open]');
     assert.deepEqual(await readReference(page, 'dialog.mission-help', flowTitles[id] ?? []), taskReference);
@@ -645,7 +671,7 @@ async function verifyTaskPages(page) {
   assert.deepEqual(await rect(page, '#startCode'), footer);
   assert.equal(await page.evaluate(() => scrollY), 0);
   await page.setViewport({ width: 1024, height: 768 });
-  console.log('PASS 八关两处参考默认收起，文字和流程图一致且没有积木；任务说明独立滚动，新关编程画布为空');
+  console.log('PASS 八关两处参考默认收起；任务说明独立滚动；新关只有首发泳道顶部的固定开始，重置后保留');
 }
 
 async function verifyTutorials(page) {
@@ -658,20 +684,32 @@ async function verifyTutorials(page) {
   await openMission(page, 'first-radio', '桥修好再出发');
   await stepToEnd(page, 'failed');
   assert.equal(await actor(page, 'tank'), 'C2');
-  assert.match(await summary(page), /先给第一个出发的角色/);
+  assert.match(await summary(page), /接到士兵的「开始」下面/);
   const foot = await rect(page, '.lane-labels [data-actor=foot]');
   const tank = await rect(page, '.lane-labels [data-actor=tank]');
   const canvas = await rect(page, '.editor-canvas');
+  const starterShape = starterRoot + ' > .blocklyPath';
+  const starter = await rect(page, starterShape);
+  const starterId = await page.$eval(starterRoot, (node) => node.dataset.id);
+  await dragBlock(page, starter, tank.left + 24, canvas.top + 169);
+  await page.click(starterShape, { clickCount: 2 });
+  await page.keyboard.press('Backspace');
+  assert.deepEqual(await rect(page, starterShape), starter);
+  assert.equal(await page.$eval(starterRoot, (node) => node.dataset.id), starterId);
+
+  await page.click('.filter[data-category="2"]');
+  await dragBlock(page, await rect(page, '.blocklyFlyout .toy_go_east > .blocklyPath'), starter.left + 16, starter.bottom + 7);
+  await page.waitForSelector(starterRoot + ' .toy_go_east');
   await page.click('.filter[data-category="1"]');
-  await dragBlock(page, await rect(page, '.blocklyFlyout .toy_start > .blocklyPath'), foot.left + 24, canvas.top + 52);
+  await dragBlock(page, await rect(page, '.blocklyFlyout .toy_start > .blocklyPath'), foot.left + 24, canvas.top + 110);
   await dragBlock(page, await rect(page, '.blocklyFlyout .toy_receive_first-radio > .blocklyPath'), tank.left + 24, canvas.top + 52);
   const waitForOwner = (type, owner) => page.waitForFunction(({ type, owner }) => {
     const items = JSON.parse(localStorage.getItem('toy-brigade-u1-03-v1')).drafts['first-radio']?.blocks?.blocks ?? [];
-    return items.some((block) => block.type === type && block.data === owner);
+    return items.some((block) => block.type === type && block.data === owner && block.movable !== false);
   }, {}, { type, owner });
   await waitForOwner('toy_start', 'foot');
   await waitForOwner('toy_receive_first-radio', 'tank');
-  const startShape = workspaceRoots + '.toy_start > .blocklyPath';
+  const startShape = workspaceRoots + '.toy_start:not(.lesson-starter) > .blocklyPath';
   await dragBlock(page, await rect(page, startShape), tank.left + 24, canvas.top + 169);
   await waitForOwner('toy_start', 'tank');
   await page.setViewport({ width: 1024, height: 768 });
@@ -688,13 +726,7 @@ async function verifyTutorials(page) {
   await page.reload();
   await page.waitForSelector(startShape);
   assert.ok((await rect(page, startShape)).left >= (await rect(page, '.lane-labels [data-actor=tank]')).left - 4);
-  const resizedFoot = await rect(page, '.lane-labels [data-actor=foot]');
-  const resizedCanvas = await rect(page, '.editor-canvas');
-  await page.click('.filter[data-category="1"]');
-  await dragBlock(page, await rect(page, '.blocklyFlyout .toy_start > .blocklyPath'), resizedFoot.left + 24, resizedCanvas.top + 83);
-  await waitForOwner('toy_start', 'foot');
-  const savedRoots = () => page.evaluate(() =>
-    JSON.parse(localStorage.getItem('toy-brigade-u1-03-v1')).drafts['first-radio'].blocks?.blocks ?? []);
+  const savedRoots = () => savedRootsFor(page, 'first-radio');
   const beforeReset = await savedRoots();
   const startAnchors = (blocks) => blocks.filter(({ type }) => type === 'toy_start')
     .map(({ id, data, y }) => ({ id, data, y }));
@@ -721,9 +753,11 @@ async function verifyTutorials(page) {
   });
   await page.reload();
   await page.waitForSelector('#ws [data-id="receive-only"]');
+  assert.equal((await page.$$(workspaceRoots)).length, 2);
   await resetProgram(page);
-  assert.equal((await page.$$(workspaceRoots)).length, 0);
-  console.log('PASS 取消重置保留草稿；确认后保留两角色各自的开始及纵向位置，刷新后仍保留，原本没有开始时清空');
+  assert.equal((await page.$$(workspaceRoots)).length, 1);
+  assert.ok(await page.$(starterRoot));
+  console.log('PASS 固定开始可接动作、无法拖走或删除；旧草稿补齐起点，取消重置、确认与刷新保留开始');
 
   await page.evaluate(() => {
     const key = 'toy-brigade-u1-03-v1';
@@ -736,11 +770,12 @@ async function verifyTutorials(page) {
   });
   await page.reload();
   await page.waitForSelector('#ws [data-id="disabled-start"]');
-  await resetProgram(page);
-  assert.deepEqual((await savedRoots()).map(({ id, next, disabledReasons }) => [id, next, disabledReasons]),
-    [['disabled-start', undefined, ['MANUALLY_DISABLED']]]);
   await stepToEnd(page, 'failed');
   assert.match(await summary(page), /开始.*已停用.*启用/);
+  await resetProgram(page);
+  assert.deepEqual((await savedRoots()).filter(({ id }) => id === 'disabled-start')
+    .map(({ id, next, disabledReasons }) => [id, next, disabledReasons]), [['disabled-start', undefined, ['MANUALLY_DISABLED']]]);
+  assert.ok(await page.$(starterRoot));
 
   await loadSavedFixture(page, 'first-radio');
   await stepToEnd(page, 'passed');

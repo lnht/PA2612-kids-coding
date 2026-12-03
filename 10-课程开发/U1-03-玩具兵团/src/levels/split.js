@@ -8,6 +8,7 @@ const splitExample = ['一条广播，两个接收程序', '北坦克和南坦�
 
 export const twoReceivers = {
   id: 'two-receivers',
+  starterActor: 'foot',
   title: '一条消息，两路出发',
   roles, roleNames, stars: 1,
   signals: ['depart', 'clear'],
@@ -39,6 +40,7 @@ export const twoReceivers = {
 
 export const twoRoutes = {
   id: 'two-routes',
+  starterActor: 'foot',
   title: '双路开道',
   roles, roleNames, stars: 2,
   signals: ['depart', 'northReady', 'clear'],
