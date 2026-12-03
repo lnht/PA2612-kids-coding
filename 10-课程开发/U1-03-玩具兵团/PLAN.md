@@ -109,3 +109,142 @@
 ### 整课本地版验收
 
 - 2026-12-03，项目维护者回复「a」，接受上述 SHA-256 对应的本地八关版。验收范围为三个教学关和正式 1—5。正式 6—10 保持规划状态。iPad 真机触控与儿童课堂表现尚无实测记录。
+
+## 2026-12-03 任务页和空白编程起点修订
+
+- 项目维护者选择 ImageGen 第 2 张设计稿，编号 `exec-acb8539a-b2b5-4027-9324-93038943b521`，作为本课八关共用任务页框架。现有顶栏继续由共享组件生成。左侧固定展示本关任务和棋盘，右侧说明独立滚动，参考做法默认收起，「去编程」固定在右栏底部。
+- 编程页默认展开模块栏，新开和重置均用空白画布。孩子从事件分类拖入「开始」或「当收到」。旧草稿及星星保留，完整参考只在说明中按需查看。教学 1 的旗移到 C8，取消守卫与第二次广播，判定检查坦克收到「桥已修好」并过桥，以及士兵到达旗格。
+- 当前会话实现和回归，项目维护者验收本地候选。验收覆盖八关任务页共用框架、右栏独立滚动、参考展开与关闭、空白起点、真实拖拽、旧草稿恢复、广播过桥和其余关卡通关。
+
+### 本地候选与验证
+
+- 在 1536×1024 做同尺寸设计稿对照。用 1024×768 检查八关统一布局，并在 625×859 的浏览器分屏验证右栏独立滚动，左栏和「去编程」保持位置。参考做法默认收起，展开后显示只读程序。方向、条件、广播等示例继续使用现有积木绘制。
+- 从全空画布用鼠标逐块拖出教学 1 的两段程序，实际数格、架桥、发出一次广播，让坦克过桥、士兵在 C8 夺旗。用不同的对岸停靠格复测同一关。回归验证八关的默认模块栏、重置与刷新，以及角色程序拖动后跨尺寸重新打开。核对第 2 课共享模块回归。
+- 独立复核后补齐八关左侧任务目标，把旧提示改为从空白编程，并增加跨泳道撤销、重做及缩放后保留角色归属的浏览器验证。两栏独立布局使用路由状态，不依赖 CSS 的 `:has()`。
+- 本机预览和离线文件字节一致。候选 [u1-03.html](u1-03.html) 的 SHA-256 为 `537b881857150b2b94661e2b4b6fe4405409af3098092438bef56e0400f611ca`，待项目维护者试玩验收。iPad 真机触控待验证。
+
+## 任务页试玩修订
+
+- 按项目维护者反馈，确认「重置」后保留画布上已有的「开始」及其角色归属，清除其余模块并复位试跑。首次进入仍为空白。取消重置时保留现有程序。
+- 两处「参考做法」共用分步文字提示，循环和条件用概念流程图辅助。完整程序只供工程回归。验收覆盖八关两处说明、重置取消和确认、已有「开始」的位置与角色、嵌套程序清除、刷新恢复和已得星星。
+- 当前会话负责实现、自测和离线候选。pi / deepseek/deepseek-flash 独立复核，项目维护者试玩验收。
+- 独立复核后补入试跑复位与取消对照。已停用的「开始」保留原状态，执行时提示孩子先启用。缩短窄栏条件分支文案。
+- Chromium 回归覆盖八关通关、两处参考一致、重置取消和确认、两个角色的「开始」及其纵向位置、嵌套清除、刷新恢复和保留星星。另在 1024×768 与 625×859 核对流程图排版。
+- 本机预览和离线文件字节一致。候选 [u1-03.html](u1-03.html) 的 SHA-256 为 `8017a44330a817a19c8354c6b4e10e687c5f22d44ef31e1d5f27e5a9db24fc46`，待试玩验收。
+
+## 正式第 4 关字号试点
+
+- 项目维护者要求先在「丘陵会合」看效果。范围为该关任务页、编程页、任务说明和进入该关时的顶栏。文字按 28、22、18、16、14、12 像素分档，正文统一 16 像素。积木按实际显示字号核对。
+- 交付同一离线 HTML 的关内试点，供项目维护者对照试玩。当前会话实现与验证，核对 1024×768、1536×1024 和窄窗，走查正式第 4 关两种布置及切到其他关恢复原字号。
+- Chromium 实测两个横屏尺寸的积木文字分别为约 12.3、14 像素。六个分类均用 14 像素并维持单行，两条泳道和棋盘同屏。任务页、编程页和弹窗实际字号一致于各自的用途等级。另核对 625×859 窄窗及切换其他关、返回地图后退出试点。
+- pi / deepseek/deepseek-flash 独立只读复核确认试点按关卡生效。复核提示检查模块栏与泳道边界，已在不同窗口宽度和模块栏展开、收起状态核对。
+- 构建、八关浏览器回归和 `git diff --check` 均通过。本机预览与 [u1-03.html](u1-03.html) 字节一致，SHA-256 为 `271aa1a8159343e9c03c07d7ab3a80cac58acda54e7b1ad60d533d7a8123de15`。待项目维护者确认视觉效果。
+
+## 分类、模块库与第 4 关标题修订
+
+- 分类颜色沿用对应模块类别，未选择使用空心，已选择使用实心。「全部」为主题绿 RGB（76，131，49）。正式第 4 关编程页的舞台名、运行结果和编辑区标题同为 18 px，程序模块标题加竖线。
+- 将现有 Blockly 模块定义接口、颜色、图标和分类表现抽至课程目录之外的 [统一程序模块库](../program-modules/)。第 2、3 课使用同一份源码。已有位图原样迁移。第三课此前缺图标的重复、分支和条件从现有资产选用。
+- 当前会话实现与回归，项目维护者验收本地候选。验证范围含分类状态、模块图标、两课离线整课、正式第 4 关布局。第一课已发布的独立 HTML 沿用独立开发入口，迁移须先确认源码与交付范围。
+- 两课 16 关通过浏览器分类状态与图标检查。共 29 张原有 WebP 与迁移前内容逐字节一致。第 4 关在 1024×768 时，四标题均为 18 px，展开模块栏后两条程序及棋盘同屏，积木文字约 12.1 px。第 5 关四泳道在窄窗按程序宽度自动缩小，981 像素宽的展开状态约 7.1 px，四泳道均保留在同一画面。
+- 第 3 课本机预览和离线 HTML 字节一致，候选 SHA-256 为 `10676a99de4d1969b9513f03a0aca42280f4a914211bc76eab7de9c278e5ff39`。两课整课回归覆盖通关、存档和离线运行。
+- 独立复核确认图标与编辑器资源均离线内联，积木字段和旧存档格式兼容。第 2 课继续通过原模块入口转接共享库，保留固定的「开始」。第三课继续使用现有共用构建入口。
+
+## 第三课舞台美术与编程区整理
+
+- 舞台清单共 20 项。绿队士兵、坦克和导弹车，红队坦克和直升机，旗台、木桥、架桥区底板，浅草地、深草地、沙地、河流、土堆和丘脊，问号盖板、方向标、绿队图例、红队图例、炮弹和导弹动画。北坦克和南坦克共用绿队坦克棋子。坐标、「空地」、「架桥区」等显示文字，及行走和当前角色高亮，继续由页面渲染。
+- 内置 ImageGen 生成三组美术原稿并做两次透明背景整理。提示方向为叶绿和珊瑚红阵营、奶油色倒角、哑光立体玩具、同一俯视角度和左上光、无文字，按棋子、平铺地形、图标分别排版。导出的 22 个 WebP 在 [舞台资产目录](src/assets/stage/)，额外两项为头盔课程徽章和亮金奖星。
+- 第三课顶栏采用静态课名和徽章、按关卡类型显示序号，编程页星星、计数和学员字号加大。奖星在顶栏、关卡地图和通关结果共用。编程页模块区用纯色，画布用单色点阵，泳道线加粗，滚动条轨道和拖动滑块加宽。
+- 交付第三课本地离线版。当前会话实现与回归，并检查第 2 课的共享界面接口。项目维护者验收舞台视觉与拖动体验。
+- 第 3 课八关与第 2 课八关通过 Chromium 离线回归。320、390、625、929、1024、1536 像素宽检查顶栏控件无重叠。1024×768 的垂直轨道宽 19 像素、手柄宽 14 像素，可实际拖动模块列表。图像内联且与浏览器本机预览字节一致，候选 SHA-256 为 `af0a3c4d4461f3eb2d49d52c947be3d6221f0946f4bbc86d5292ba3410e6525a`。
+- 独立只读复核确认素材、内容规则和旧存档接口齐全。根据复核把任务页和大屏编程页收拢到同一方格比例。夺旗后旗台变淡，明确显示状态变化。
+
+<details>
+<summary>ImageGen 提示词和原稿编号</summary>
+
+### 棋子与机关原稿
+
+原稿编号 `exec-031cb1e6-02bb-4997-b2f3-46fae5ae152e`。
+
+> Original children's programming game Toy Brigade, cohesive premium 3D toy-board pieces with very clean silhouettes, smooth carved matte-coated plastic and tiny soft top-left specular highlight, warm cream bevels, calm moderately desaturated colors, primary leaf green #4C8331 and coral red #BD463E. Friendly rounded, sturdy toy proportions, neutral 3/4 elevated view and matching lighting. No text, no letters, no numbers, no visual clutter. OUTPUT a strict exact 4-column × 2-row landscape sprite atlas, each cell at exact equally spaced x centers 12.5%,37.5%,62.5%,87.5% and y centers 25%,75%, with real alpha outside every object. One object per cell. No gridlines, tiles behind objects, labels, colored plate backgrounds, off-cell elements or dividing rules. Pack objects at about 67% of each cell width and 68% height, each entirely within its cell, centered and visually consistent. Ensure balanced small-icon legibility. Row 1 left to right: friendly green toy soldier figurine with round helmet and yellow friendly face, friendly green low toy tracked tank pointing its short toy barrel right, friendly green wheeled toy rocket-launcher cart as a toy vehicle, red opposing toy tracked tank pointing right with same shape and scale as the green tank. Row 2 left to right: red opposing toy helicopter pointing right with compact rounded toy fuselage and chunky crossed rotor, vivid red fabric flag on a small square layered beige-and-terracotta plinth, top-down rectangular wooden plank bridge deck (exactly horizontal width more than height) with rounded golden rail details, an empty sandy square bridge-building pad with warm-copper corner brackets and low bevel, with no symbol and no text. Aim for classic tabletop educational toy, no realism, no actual people, no scene.
+
+### 地形原稿
+
+原稿编号 `exec-413045be-3e74-45ef-b149-1b7f1316672c`。
+
+> Original children's programming game Toy Brigade, cohesive premium 3D toy-board pieces with very clean silhouettes, smooth carved matte-coated plastic and tiny soft top-left specular highlight, warm cream bevels, calm moderately desaturated colors, primary leaf green #4C8331 and coral red #BD463E. Friendly rounded, sturdy toy proportions, neutral 3/4 elevated view and matching lighting. No text, no letters, no numbers, no visual clutter. OUTPUT one exact 3-column × 2-row landscape sprite atlas for a square tabletop grid. Every cell equal and aligned; no visible grid lines or divisions, no margin or gutters between the first four full-bleed textures. Row 1 from left to right: light sage green grass seamless texture, slightly deeper yellow-green grass seamless texture, light golden sandy ground seamless texture. Row 2 from left to right: bright soft blue river water, edges top and bottom compatible with vertical tiling, gentle repeated short wave shapes moving downward, fills its entire cell end-to-end; a single clay-colored rounded earth mound on genuine transparent alpha with a tiny matte warm ground shadow, centered in its cell; a short straight ridge wall of smooth warm clay/brown stones upright vertically from top to bottom with rounded compact profile, centered in its cell against genuine alpha. View all textures directly overhead, very subtle large-scale texture only. No perspective, grass tufts, white glints, sparkles, typography, signs, grids, exterior shadows on textures or repeated objects. First four cells are full bleed edge to edge, final two cells have space and transparent surroundings so extracted art can overlay grass.
+
+### 舞台标记、徽章及奖星
+
+原稿编号 `exec-8802eac8-d098-4264-8d32-e3cd04eddc92`。
+
+> Original children's programming game Toy Brigade, cohesive premium 3D toy-board pieces with very clean silhouettes, smooth carved matte-coated plastic and tiny soft top-left specular highlight, warm cream bevels, calm moderately desaturated colors, primary leaf green #4C8331 and coral red #BD463E. Friendly rounded, sturdy toy proportions, neutral 3/4 elevated view and matching lighting. No text, no letters, no numbers, no visual clutter. OUTPUT a strict exact 4-column × 2-row landscape sprite atlas, each cell at exact equally spaced x centers 12.5%,37.5%,62.5%,87.5% and y centers 25%,75%, with real alpha outside every object. One object per cell. No gridlines, tiles behind objects, labels, colored plate backgrounds, off-cell elements or dividing rules. Pack objects at about 67% of each cell width and 68% height, each entirely within its cell, centered and visually consistent. Ensure balanced small-icon legibility. Row 1 left to right: mysterious pale lavender beveled square cover tile with empty blank center (no question mark), small round ivory direction badge with a single blunt deep forest-green arrow pointing right, round glossy green team token, round glossy coral red team token. Row 2 left to right: tiny acorn-shaped warm golden toy-game projectile pointing right without violence, tiny rounded cream-and-coral toy rocket pointing right, simple hexagonal forest-green-and-ivory course crest with a rounded raised green toy helmet emblem (no letters), brilliant rounded saturated sunshine-yellow 3D five-point reward star with cream white sharp gloss near top left, gold bottom edge and no glitter specks outside silhouette. Reward star should read as polished cheerful enamel when 20px small. All icons independent, no extra objects and no text.
+
+### 棋子与机关透明底整理
+
+原稿编号 `exec-18fc2c15-9d19-44a7-be81-e05d81e8602f`。
+
+> Edit the supplied finished 4-by-2 toy tabletop sprite sheet only to remove the light off-white studio background. Keep all eight objects, colors, forms, row positions, directions, and spacing exactly like the reference. The green helmeted soldier, green tank, green launcher cart, red tank, red helicopter, red flag podium, wood-and-gold bridge deck and square sandy build pad must remain in their exact reference slots with their reference color. Return a clean game sprite atlas with genuine RGBA transparency: every pixel outside the eight tight object silhouettes must have exactly alpha 0, without off-white haze, translucent white floor, tint halo, matte, lighting spill, backdrop or ambient floor shadows. Give the outer edges just enough natural antialiasing. Deliver the same landscape 4-by-2 layout at the same proportions. No text, no dividing lines.
+
+### 土堆与丘脊透明底独立导出
+
+原稿编号 `exec-a8e8e4fe-c99c-440d-9169-571516124714`。
+
+> Create a brand new clean transparent two-piece game sprite atlas using only the exact clay toy obstacle designs shown in the bottom middle and bottom right of the attached sheet. Perfectly square terrain tiles and colored terrain textures should be omitted from this new asset. LEFT half: one low broad rounded toy clay mound with the same smooth carved burnt-orange stones. RIGHT half: one single straight vertical toy ridge made of five chunky warm terracotta stones as seen in the reference, slightly overlapping, no base. Both pieces centered in their own equal halves of a strict 2-column, 1-row landscape sheet, similar top-down elevated lighting and scale. Exact alpha zero everywhere outside the objects. Genuinely transparent background with no white tint, studio floor, fog, edges or shadows outside the silhouettes. One object per half, wide gutters, no visible seams, no text.
+
+</details>
+
+## 预备棋子和未知格
+
+- 绿、红两队各有士兵、坦克、导弹车、直升机、固定翼侦察机。ImageGen 补齐绿直升机、两队侦察机、红士兵和红导弹车，沿用既有在场棋子的设计。新增同阵营对应棋子作为预备素材。
+- 八关的绿队开局统一朝右，红队棋子朝左。显式地图朝向可用于后续关卡，实际移动仍更新朝向。
+- 问号格换成靛紫色的谜雾棋子。盖住时两种布置显示同一视觉，判断后再显示实际棋子或空地。
+- 交付第三课可离线打开的本地候选和统一棋子素材。当前会话负责制作和验证，项目维护者验收。
+- Chromium 八关离线回归通过。浏览器逐关核对绿右红左、移动后按路径更新朝向、两种隐藏布置在判断前用同一素材。候选 SHA-256 为 `095333b82b0048d4b5333c5f9c270d1bea1390e676099b100eb3c7a5e9553ba9`，与本机预览字节一致。
+- 独立复核确认已开发关卡的移动和检查规则未改变。对照全部十枚棋子在浅底下的实际成像，核对新红队原图自带左朝向，现有红坦克和红直升机在舞台镜像朝左。整课规格记录了本次默认朝向修订，保留历史验收描述。
+
+<details>
+<summary>ImageGen 提示词和原稿编号</summary>
+
+预备棋子原稿 `exec-e2446c0c-994d-493a-a370-b14cc376b455`。
+
+> Create one production-ready 3-column by 2-row raster toy chess-piece extension atlas for the attached original children's Toy Brigade sprites. The attached image is only the style/proportion reference. Match its matte rounded molding, warm ivory raised trim, leaf green #4C8331, toy coral red #BD463E and warm subtle top-left lighting. All new pieces are friendly stylized toy game pieces, not real equipment, no scenery. Precisely equal cells, each object centered well inside its cell, no cropping between cells, no labels, grid, logos or background shadows. True transparent RGBA, exactly alpha zero outside the object silhouettes. Row 1 left: a GREEN helicopter, clearly facing RIGHT, a green recolor in the exact mold of the red round helicopter from the reference, with cream rotor and cream skids. Row 1 center: a GREEN fixed-wing toy scout airplane pointing RIGHT, a broad low-wing monoplane with a round ivory nose and one rounded cockpit, cute scale, broad wings fully in view, no rotor. Row 1 right: the exact same mold as the scout airplane at center, in coral RED and pointing LEFT. Row 2 left: RED soldier with cream band and coral helmet and uniform, full classic toy figurine on a small cream plinth, 3/4 view looking LEFT; the same sculpt and friendly toy face as the green soldier in the reference. Row 2 center: RED wheeled toy launcher cart pointing LEFT, equivalent mold to the green cart above in the reference, same cream wheels and rounded toy ornaments. Row 2 right: leave completely transparent and empty. Orthographic-like tabletop 3/4 perspective. View the green and red scout forms as a matched mirrored pair. Deliver a crisp asset atlas, not an illustration or layout preview.
+
+红队朝向和透明底整理 `exec-66614b8c-bb27-47fe-960a-c365ec62bcab`。
+
+> EDIT this existing 3-column x 2-row toy sprite atlas strictly, keeping the toy color palette, modeling, scale, five silhouettes and their center positions. Remove ALL colored glow and floor; every pixel outside tight toy silhouettes must be fully clear RGBA alpha zero. Keep upper row unchanged (left green helicopter facing right, center green scout plane facing right, right red scout plane facing left). In the lower row only, explicitly mirror the two objects HORIZONTALLY in place: the red soldier in the LOWER LEFT must look toward the LEFT edge of the atlas, with the visible face oriented left. The red launcher cart in the LOWER CENTER must point to the LEFT edge of the atlas, with its cabin and toy rockets on the left and the back wheel on the right. LOWER RIGHT remains completely blank with alpha 0. This is an atlas of physically molded classroom toy pieces, no text, no effects, no boxes, no outlines, no floor, matching the reference objects and row layout exactly. Do not arrange against a colored or dark background. Flat transparency around clean antialiased silhouettes is a critical production requirement.
+
+未知格原稿 `exec-9226e787-985d-42e8-914e-e81a1e201ef7`。
+
+> Generate one clean, isolated mystery chess-piece icon for the attached original children's toy-board app style. The reference supplies only materials and lighting. The mystery tile must be legible at 32 pixels: a rounded, low, square lavender-purple plastic game pedestal with a warm cream bevel, carrying one small upright deep-indigo toy mystery silhouette. The silhouette resembles a generic pawn under a smooth rounded shroud, with subtle two-tone lavender mist ribbons hugging the base. It must not resemble a soldier, tank, plane, helicopter, rocket, or specific team. Leave a broad calm blank front on the dark shroud, because the app will overlay a large light question mark on it. Do not render text, symbols or punctuation yourself. Keep it unmistakably distinct from rock, grass, and the toy red/green pieces. Matte molded material, small warm specular highlights from upper left, elevated table-top 3/4 view. Centered on a square canvas, generous margin, precise antialiased silhouette with true transparent background and no glow or specks outside the piece.
+
+</details>
+
+## 分组选关、红队问号卡和模块分类
+
+- 第三课的选关弹窗按 ImageGen 稿扩展，分开显示教学关、正式关和挑战关。关号、题目、星星各占一行。挑战关当前只显示未开放状态。保留选关、关卡地图、关闭与返回本关。第 2 课沿用共用选关组件的默认外观。
+- 未知格使用 ImageGen 立体红边卡片，正面叠加清楚的红色问号。两种布置在判断前使用同一张盖卡。
+- 第三课模块分类每行最多四个。未选中用类别浅底和同色边框，选中后用类别实底。按钮高 24 像素、圆角 6 像素。
+- Chromium 测得 1052×955 和 1024×768 下选关宽 840 像素、三组同屏。625 像素宽可查看全部分区，390 像素宽时说明区可滚动且标题与关闭、返回操作留在边缘。第三课和第二课八关离线回归的断言全部通过。
+- 独立复核检查共享组件兼容性；本轮按复核补入当前关焦点和换关后标题焦点的验证。最终本机预览与离线文件 SHA-256 一致，为 `4905ec61cccfa65f022fc50a2a764f1b0edf645a51f4a7aad4ffb801b88d07aa`。
+
+<details>
+<summary>ImageGen 提示词与原稿</summary>
+
+选关稿 `exec-501be12b-4179-41de-8489-d3c7923f47cf`，网页保留实际关号和星级。
+
+> Design a high-fidelity frontend redesign of the attached original Toy Brigade / 玩具兵团 lesson-picker modal. Preserve the look of the custom course page behind the dim overlay, with forest green #4C8331 and clean warm white. Create ONE centered large modal around 820px wide in a landscape 1052x955 app viewport, with warm white rounded rectangular shell, warm copper outlines and a gentle tactile shadow. Original kid-friendly polished educational interface with tactile depth, not a branded copy. Header “选一关” with a small real close button. Organize three distinct sections STACKED VERTICALLY, never side by side or mixed: first “教学关” with THREE cards in one row on a subtle sage background, second “正式关” with FIVE cards in one row on a subtle cream/ochre background, third “挑战关” in its own compact muted panel with the status “暂未开放”, no fake selectable challenge card. Every level card contains EXACTLY THREE separately aligned lines (number / mission title / one line of stars), with ample vertical space: use “第 1 关” / “桥修好再出发” / one gold star, “第 2 关” / “坦克怎么没动” / one outlined star (the current card, outlined with a subtle green accent), “第 3 关” / “一条消息，两路出发” / one outlined star. Formal titles “打通渡口”, “双路开道”, “唯一一枚导弹”, “丘陵会合”, “山顶夺旗”. Use a single consistent font scale, small contrast between sections, rounded 12px card corners, clearer card labels. Footer with “关卡地图” secondary and “返回本关” green. UI screenshot only. No explanatory filler, extra controls, lanterns, side banners, brand marks, watermarks or unrelated imagery.
+
+卡片原稿 `exec-28d5be68-612c-40cd-a588-c4205eefd54c`，导出到 [mystery-card.webp](src/assets/stage/mystery-card.webp)。
+
+> Create a single clean, isolated game sprite for an original children's Toy Brigade checkerboard: a THREE-DIMENSIONAL mystery CARD associated with the coral red team. Front-facing overhead with only a slight tilt so it reads as a thin rigid square card with beveled corners, not a standing pawn or thick box. Warm ivory clean front face, thin coral red #BD463E border with rounded corners, a small secondary dark red side edge visible on the right and bottom to show tactile depth, small top-left highlights. Match the matte kid-friendly molded toy board game: soft ivory #F6EDD9, leaf green board theme, warm light. Keep the whole central 62 percent of the ivory face plain and blank so the web interface can put one large red question mark in that space. DO NOT draw the question mark, text, letters, colored haze, ambient floor shadow, grid, stick or any other object. Center the sprite in a square transparent PNG; true zero alpha exterior. Limit perspective so the mark is visually centered and very legible at 33 pixels. The shape should look like a face-up red-team clue card on a tabletop.
+
+</details>
+
+## 共用弹窗和中性棋盘
+
+- 以「选一关」为样式基准，温白底、暖铜边框、居中标题、右上角关闭、可滚动正文和固定操作区集中在第 2 课的平台弹窗组件。第三课选关、学员菜单、任务说明和重置确认复用组件，第二课选关、学员菜单、任务说明、清空确认、订单和通关弹窗同步接入。
+- 任务页与编程页共用棋盘渲染。可通行的陆地格用相近的两档灰色碎石纹，黄色土路只铺在小山格，蓝色河流、架桥标记和棋子单独绘制。
+- 碎石纹由 ImageGen 生成，原稿 `exec-fc0353fa-6edd-4392-b155-2a10cb6d4ad5`，两块样本导出为 `gravel.webp` 和 `gravel-alt.webp`。生成提示要求正俯视、低对比、细碎石和中性灰，并避免把纹理画成会被误认作障碍的大石块。
+- 独立复核后将家长菜单和第二课选关卡片统一到暖中性色，并恢复第二课通关按钮的居中。积木编辑器的提示、确认和输入也走共用弹窗。浏览器实际从右键菜单触发批量删除，验证默认聚焦取消、Esc 保留程序、确认后删除。
+- Chromium 核对八关地形分类和离线运行，并在 390×500 像素视口核对任务说明仅滚动正文，关闭和返回按钮持续可见。第三课离线候选和本机预览内容一致，SHA-256 为 `697608bd15c68eea6d1c3fbf2908e2d04bd9e2a2fbe4b8f14ff5292fa68bb754`。
+- 2026-12-03，项目维护者回复「1a」，接受上述候选中的共用弹窗和三类地面样式。

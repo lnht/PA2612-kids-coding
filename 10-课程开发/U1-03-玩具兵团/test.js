@@ -12,6 +12,45 @@ const actor = (page, id) => page.$eval('.bridge-actor[data-actor="' + id + '"]',
 const trace = (page) => page.$$eval('.bridge-log li', (nodes) => nodes.map((node) => node.textContent));
 const summary = (page) => page.$eval('#resultBody .res-head', (node) => node.textContent);
 const hasFlag = (page) => page.$eval('.board-marker.flag', (node) => node.dataset.taken === 'true');
+const workspaceRoots = '#ws svg.blocklySvg .blocklyBlockCanvas > .blocklyBlock';
+const lessonData = {
+  'first-radio': ['first-radio', 'firstRadio'],
+  'wrong-radio': ['first-radio', 'wrongRadio'],
+  'two-receivers': ['split', 'twoReceivers'],
+  harbor: ['harbor', 'harbor'],
+  'two-routes': ['split', 'twoRoutes'],
+  hill: ['hill', 'hill'],
+  'stair-hill': ['stair-hill', 'stairHill'],
+  summit: ['summit', 'summit'],
+};
+
+async function resetProgram(page, value = 'reset') {
+  await page.click('#btnClear');
+  await page.waitForSelector('.reset-dialog[open]');
+  assert.equal(await page.$eval('.reset-dialog', (dialog) =>
+    document.activeElement.value), 'cancel');
+  await page.click('.reset-dialog [value="' + value + '"]');
+  await page.waitForFunction(() => !document.querySelector('.reset-dialog'));
+}
+
+async function loadSavedFixture(page, id, solved = true) {
+  const [file, name] = lessonData[id];
+  const { [name]: level } = await import('./src/levels/' + file + '.js');
+  const { scopedBlock } = await import('./src/levels/scripts.js');
+  // Exercise reopening old drafts, where role ownership lives in the fixed stack IDs.
+  const blocks = level.scripts.map((script) => ({
+    ...scopedBlock(level, script.body(solved)),
+    id: 'script-' + script.id, x: 8 + level.roles.indexOf(script.actor) * 250, y: script.y,
+  }));
+  await page.evaluate(({ id, blocks }) => {
+    const key = 'toy-brigade-u1-03-v1';
+    const saved = JSON.parse(localStorage.getItem(key));
+    saved.drafts[id] = { blocks: { languageVersion: 0, blocks } };
+    localStorage.setItem(key, JSON.stringify(saved));
+  }, { id, blocks });
+  await page.reload();
+  await page.waitForSelector('#codePage:not([hidden]) ' + root(level.scripts[0].id));
+}
 
 async function verifyRules() {
   const { applyAction, createWorld, inspect, noteReport } = await import('./src/world.js');
@@ -25,6 +64,9 @@ async function verifyRules() {
   const action = (world, actor, type, target) => applyAction(world, actor, type, undefined, target);
 
   const water = createWorld(harbor.board, harbor.scenarios[0]);
+  assert.equal(water.actors.tank.heading, 'east');
+  const chosenHeading = createWorld({ ...harbor.board, starts: { tank: ['B3', 'north'] } }, harbor.scenarios[0]);
+  assert.equal(chosenHeading.actors.tank.heading, 'north');
   assert.deepEqual(go(water, 'tank', 'south', 1).path, ['B3', 'C3']);
   assert.match(go(water, 'tank', 'east', 4).message, /先架桥/);
   assert.deepEqual(water.actors.tank, { cell: 'C3', heading: 'south' });
@@ -210,7 +252,9 @@ async function verifyScreen(page, mission) {
             return { top, right };
           }));
         assert.equal(categoryBoxes.length, isHill ? 5 : 3);
-        assert.ok(categoryBoxes.every(({ top, right }) => top === categoryBoxes[0].top && right < filters.right));
+        assert.ok(categoryBoxes.every(({ right }) => right < filters.right));
+        assert.deepEqual([...new Set(categoryBoxes.map(({ top }) => top))].map((row) =>
+          categoryBoxes.filter(({ top }) => top === row).length), isHill ? [4, 1] : [3]);
         const broadcast = await rect(page, `.blocklyFlyout .toy_broadcast_${mission} > .blocklyPath`);
         assert.ok(broadcast.right <= (await rect(page, '.blocklyFlyoutBackground')).right + 1);
       }
@@ -250,7 +294,8 @@ async function verifyHarbor(page) {
   await page.click('.course-card[href="#harbor"]');
   await page.waitForSelector('#taskPage:not([hidden]) a[href="#harbor/code"]');
   await page.click('#taskPage a[href="#harbor/code"]');
-  await page.waitForSelector(root('foot-start'));
+  await page.waitForSelector('#codePage:not([hidden]) #ws .blocklySvg');
+  await loadSavedFixture(page, 'harbor', false);
   await page.mouse.move(0, 0);
   const theme = await page.evaluate(() => {
     const css = (selector) => getComputedStyle(document.querySelector(selector));
@@ -271,16 +316,18 @@ async function verifyHarbor(page) {
   });
   assert.deepEqual(theme.surfaces, Array(3).fill('rgb(255, 255, 255)'));
   assert.equal(theme.topbar, 'rgb(76, 131, 49)');
-  assert.match(theme.navigation, /linear-gradient/);
+  assert.equal(theme.navigation, 'none');
+  assert.ok(await page.$('.course-brand:not(a) img[src^="data:image/"]'));
   assert.equal(theme.titleMarker, 'rgb(203, 150, 75)');
   assert.equal(new Set(theme.borders).size, 1);
   assert.notEqual(theme.boardFrame, 'none');
   assert.equal(theme.primary, 'rgb(76, 131, 49)');
   assert.equal(theme.icon, 'rgb(219, 199, 153)');
   assert.equal(await page.$eval('nav [aria-current=page]', (node) => node.dataset.page), 'code');
-  assert.match(await page.$eval('#crumbBtn', (node) => node.textContent), /正式 1\/5/);
+  assert.equal(await page.$eval('#crumbBtn span', (node) => node.textContent), '第 1/5 关');
   assert.ok(await page.$('#whoBtn'));
   assert.ok(await page.$('.flag img[src^="data:"]'));
+  assert.match(await page.$eval('.bridge-cell.river', (node) => getComputedStyle(node).backgroundImage), /data:image\/webp/);
   assert.equal(await page.$eval('.flag', (node) => node.textContent.trim()), '');
   assert.equal(await page.$eval('.flag', (node) => getComputedStyle(node, '::before').content), 'none');
   assert.equal(await page.$eval('.opponent[data-contact=tank]', (node) => node.textContent.trim()), '');
@@ -310,7 +357,6 @@ async function verifyHarbor(page) {
   assert.equal(await actor(page, 'tank'), 'B3');
   assert.equal(await hasFlag(page), false);
 
-  await page.click('#btnPalette');
   await page.click('.filter[data-category="2"]');
   for (const heading of ['north', 'south', 'west', 'east']) {
     assert.ok(await page.$('.blocklyFlyout .toy_go_' + heading + ' .blocklyNumberField'));
@@ -335,7 +381,7 @@ async function verifyHarbor(page) {
   assert.match(await summary(page), /士兵还没夺旗/);
   console.log('PASS 第一关从任务页进入，能诊断漏发，真实拖入广播后坦克出发');
 
-  await page.click('#btnReference');
+  await loadSavedFixture(page, 'harbor');
   await page.waitForSelector(root('tank') + ' .toy_broadcast_harbor');
   const amount = root('tank') + ' .toy_go_east > .blocklyNumberField';
   await page.click(amount);
@@ -351,7 +397,7 @@ async function verifyHarbor(page) {
   assert.match(await summary(page), /落点已经有友军/);
   assert.equal(await actor(page, 'tank'), 'C3');
 
-  await page.click('#btnReference');
+  await loadSavedFixture(page, 'harbor');
   await page.waitForFunction((selector) => document.querySelector(selector)?.textContent === '4', {}, amount);
   for (let index = 0; index < 5; index++) await page.click('#btnStep');
   assert.equal(await actor(page, 'tank'), 'C3');
@@ -389,15 +435,32 @@ async function verifyHarbor(page) {
 
 async function verifyHill(page) {
   await page.click('#crumbBtn');
-  await page.waitForSelector('dialog[open] [data-level=hill]');
+  await page.waitForSelector('.grouped-picker[open] [data-level=hill]');
+  assert.deepEqual(await page.$$eval('.picker-chapter', (nodes) => nodes.map((node) =>
+    [node.querySelector('h3').textContent, node.querySelectorAll('.picker-level').length])),
+  [['教学关', 3], ['正式关', 5], ['挑战关', 0]]);
+  assert.deepEqual(await page.$eval('.picker-level[aria-current=true]', (node) =>
+    [...node.children].map((item) => item.className)), ['picker-level-order', 'picker-level-name', 'picker-stars']);
+  assert.equal(await page.$eval('.picker-level[aria-current=true]', (node) => node === document.activeElement), true);
+  assert.equal(await page.$eval('.picker-chapter[data-empty] p', (node) => node.textContent), '暂未开放');
   await page.click('dialog[open] [data-level=hill]');
   await page.waitForSelector('#taskPage a[href="#hill/code"]');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'taskTitle');
   await page.click('#taskPage a[href="#hill/code"]');
   await page.waitForSelector('#scenarioProgress:not([hidden]) [data-scenario=A]', { visible: true });
-  assert.equal(await page.$$eval('.opponent[data-contact=unknown]', (nodes) => nodes.length), 2);
+  const concealed = () => page.$$eval('.opponent[data-contact=unknown]', (nodes) => nodes.map((node) =>
+    [node.dataset.cell, node.querySelector('strong').textContent, getComputedStyle(node).backgroundImage]));
+  const layoutA = await concealed();
+  assert.equal(layoutA.length, 2);
+  assert.ok(layoutA.every(([, label, art]) => label === '?' && art.startsWith('url("data:image/webp')));
+  assert.equal(await page.$eval('.board-contact[data-contact=unknown] strong', (node) => getComputedStyle(node).color), 'rgb(181, 48, 44)');
+  await page.click('[data-scenario=B]');
+  assert.deepEqual(await concealed(), layoutA);
+  await page.click('[data-scenario=A]');
+  await loadSavedFixture(page, 'hill', false);
   await stepToEnd(page, 'failed');
   assert.match(await summary(page), /里面还没有可以执行的动作/);
-  await page.click('#btnReference');
+  await loadSavedFixture(page, 'hill');
   await verifyScreen(page, 'hill');
   await stepToEnd(page, 'passed');
   assert.match((await trace(page)).join('\n'), /C4：敌方坦克，条件成立/);
@@ -418,9 +481,23 @@ async function verifyHill(page) {
   await page.waitForSelector('[data-scenario=A]');
   assert.match(await page.$eval('[data-scenario=B]', (node) => node.textContent), /✓/);
   assert.equal(await page.$eval('#totalCount', (node) => node.textContent), '3');
-  await page.click('#btnClear');
+  await stepToEnd(page, 'passed');
+  const beforeResetTrace = await trace(page);
+  await resetProgram(page, 'cancel');
+  assert.deepEqual(await trace(page), beforeResetTrace);
+  assert.equal(await hasFlag(page), true);
+  assert.equal(await page.$eval('#runStatus', (node) => node.dataset.state), 'passed');
+  await resetProgram(page);
+  assert.equal(await page.$eval('#runStatus', (node) => node.dataset.state), 'idle');
+  assert.equal(await page.$eval('#resultBody strong', (node) => node.textContent), '等待试跑');
+  assert.equal(await actor(page, 'tank'), 'C2');
+  assert.equal(await hasFlag(page), false);
+  assert.equal(await page.$eval('.board-supply', (node) => node.dataset.ammo), '1');
   assert.doesNotMatch(await page.$eval('[data-scenario=A]', (node) => node.textContent), /✓/);
   assert.doesNotMatch(await page.$eval('[data-scenario=B]', (node) => node.textContent), /✓/);
+  assert.equal(await page.$$('#ws svg.blocklySvg .blocklyBlockCanvas .blocklyBlock').then((blocks) => blocks.length), 1);
+  assert.ok(await page.$(root('tank') + '.toy_start'));
+  assert.equal(await page.$eval('#totalCount', (node) => node.textContent), '3');
   await page.evaluate(() => {
     const key = 'toy-brigade-u1-03-v1';
     const saved = JSON.parse(localStorage.getItem(key));
@@ -430,7 +507,8 @@ async function verifyHill(page) {
   });
   await page.goto('about:blank');
   await page.goto(candidate + '#harbor/code');
-  await page.waitForSelector(root('tank') + ' .toy_go_east');
+  await page.waitForSelector('#codePage:not([hidden]) #ws .blocklySvg');
+  assert.equal(await page.$$(workspaceRoots).then((roots) => roots.length), 0);
   assert.ok(await page.evaluate(() => {
     const saved = JSON.parse(localStorage.getItem('toy-brigade-u1-03-v1'));
     const [oldest, latest] = saved.previousDrafts.harbor;
@@ -462,6 +540,112 @@ async function chooseMessage(page, field, text) {
   await choice.asElement().click();
 }
 
+async function dragBlock(page, from, x, y) {
+  await page.mouse.move(from.left + 16, from.top + 14);
+  await page.mouse.down();
+  await page.mouse.move(x, y, { steps: 18 });
+  await page.mouse.up();
+}
+
+async function readReference(page, container, diagrams) {
+  const selector = container + ' .task-reference';
+  assert.equal(await page.$eval(selector, (node) => node.open), false);
+  await page.click(selector + ' summary');
+  const reference = await page.$eval(selector, (node) => ({
+    open: node.open,
+    text: [...node.querySelectorAll('li')].map(({ textContent }) => textContent.trim()),
+    diagrams: [...node.querySelectorAll('.task-flow figcaption')].map(({ textContent }) => textContent),
+    hasBlocks: Boolean(node.querySelector('.concept-preview, .blocklySvg, [data-reference-script]')),
+  }));
+  assert.equal(reference.open, true);
+  assert.ok(reference.text.length > 0 && reference.text.every(Boolean));
+  assert.deepEqual(reference.diagrams, diagrams);
+  assert.equal(reference.hasBlocks, false);
+  return reference;
+}
+
+async function verifyTaskPages(page) {
+  const flowTitles = {
+    hill: ['条件怎么走'],
+    'stair-hill': ['循环怎么走', '条件怎么走'],
+    summit: ['条件怎么走'],
+  };
+  await page.setViewport({ width: 1024, height: 768 });
+  for (const id of Object.keys(lessonData)) {
+    await page.goto(candidate + '#' + id);
+    await page.waitForSelector('#taskPage:not([hidden]) #startCode[href="#' + id + '/code"]');
+    const [source, name] = lessonData[id];
+    const { [name]: { board } } = await import('./src/levels/' + source + '.js');
+    const terrain = await page.$$eval('#taskStage .bridge-cell', (tiles) => tiles.map((tile) =>
+      [tile.dataset.cell, [...tile.classList].find((name) => ['hill', 'river', 'gravel'].includes(name))]));
+    assert.equal(terrain.length, board.rows * board.columns);
+    for (const [cell, surface] of terrain) {
+      const column = Number(cell.slice(1)) - 1;
+      assert.equal(surface, column === board.river ? 'river' : board.hills?.includes(cell) ? 'hill' : 'gravel', id + ' ' + cell);
+    }
+    const initialSides = await page.$$eval('#taskStage .board-unit', (nodes) =>
+      nodes.map((node) => [node.classList.contains('opponent'), node.dataset.heading]));
+    assert.ok(initialSides.some(([enemy]) => !enemy));
+    assert.ok(initialSides.every(([enemy, facing]) => facing === (enemy ? 'west' : 'east')));
+    const headings = await page.$$eval('.task-reading .task-section h3', (nodes) => nodes.map((node) => node.textContent));
+    assert.deepEqual(headings.slice(1), ['用哪些程序模块', '棋盘约定', '先想一想']);
+    assert.ok(await page.$eval('#taskPage .task-goal', (node) => node.textContent.trim()));
+    assert.equal(await page.$$('#taskPage details').then((nodes) => nodes.length), 1);
+    const task = await rect(page, '#taskPage .task-brief');
+    const explanation = await rect(page, '#taskPage .task-design');
+    const button = await rect(page, '#startCode');
+    assert.ok(task.right < explanation.left && button.left >= explanation.left && button.bottom < 768);
+    assert.equal(await page.$eval('#taskPage #startCode', (node) => Boolean(node.closest('.task-footer'))), true);
+    const taskReference = await readReference(page, '#taskPage', flowTitles[id] ?? []);
+    if (id === 'first-radio') {
+      assert.equal(await page.$eval('#crumbBtn span', (node) => node.textContent), '第 1/3 教学关');
+      assert.equal(await page.$('#taskStage .opponent'), null);
+      assert.match(await page.$eval('#taskStage .bridge-board', (node) => node.getAttribute('aria-label')), /C8 旗台/);
+    }
+    if (id === 'stair-hill') {
+      await page.evaluate(() => { document.querySelector('.task-reading').scrollTop = 10000; });
+      assert.ok(await page.$eval('.task-reading', (node) => node.scrollTop > 30));
+      assert.deepEqual(await rect(page, '#taskPage .task-brief'), task);
+      assert.deepEqual(await rect(page, '#startCode'), button);
+    }
+    await page.click('#startCode');
+    await page.waitForSelector('#codePage:not([hidden]) #ws .blocklySvg');
+    assert.equal(await page.$eval('#btnPalette', (node) => node.getAttribute('aria-expanded')), 'true');
+    if (id === 'stair-hill') {
+      const categories = await page.$$eval('#moduleFilters .filter', (buttons) => buttons.map((button) => {
+        const styles = getComputedStyle(button);
+        return {
+          row: button.offsetTop, height: button.offsetHeight, radius: styles.borderTopLeftRadius,
+          background: styles.backgroundColor,
+        };
+      }));
+      assert.deepEqual([...new Set(categories.map(({ row }) => row))].map((row) =>
+        categories.filter((item) => item.row === row).length), [4, 2]);
+      assert.ok(categories.every(({ height, radius, background }) =>
+        height === 24 && radius === '6px' && background !== 'rgba(0, 0, 0, 0)'));
+    }
+    assert.equal((await page.$$(workspaceRoots)).length, 0, id);
+    await page.click('#btnTaskHelp');
+    await page.waitForSelector('dialog.mission-help[open]');
+    assert.deepEqual(await readReference(page, 'dialog.mission-help', flowTitles[id] ?? []), taskReference);
+    await page.click('dialog.mission-help .dlg-actions button');
+  }
+  await page.setViewport({ width: 625, height: 859 });
+  await page.goto(candidate + '#first-radio');
+  await page.waitForSelector('#taskPage:not([hidden]) .task-reference summary');
+  const task = await rect(page, '#taskPage .task-brief');
+  const footer = await rect(page, '#startCode');
+  assert.ok(task.right < (await rect(page, '#taskPage .task-design')).left && footer.bottom < 859);
+  await readReference(page, '#taskPage', []);
+  await page.evaluate(() => { document.querySelector('.task-reading').scrollTop = 10000; });
+  assert.ok(await page.$eval('.task-reading', (node) => node.scrollTop > 30));
+  assert.deepEqual(await rect(page, '#taskPage .task-brief'), task);
+  assert.deepEqual(await rect(page, '#startCode'), footer);
+  assert.equal(await page.evaluate(() => scrollY), 0);
+  await page.setViewport({ width: 1024, height: 768 });
+  console.log('PASS 八关两处参考默认收起，文字和流程图一致且没有积木；任务说明独立滚动，新关编程画布为空');
+}
+
 async function verifyTutorials(page) {
   await page.setViewport({ width: 1268, height: 859 });
   await page.goto(candidate + '#map');
@@ -472,34 +656,115 @@ async function verifyTutorials(page) {
   await openMission(page, 'first-radio', '桥修好再出发');
   await stepToEnd(page, 'failed');
   assert.equal(await actor(page, 'tank'), 'C2');
-  assert.deepEqual(await readEventNames(page, 'receive'), ['坦克收到「桥已修好」。']);
-  await page.click('#btnPalette');
-  await page.click('.filter[data-category="2"]');
-  const tile = '.blocklyFlyout .toy_go_east > .blocklyPath';
-  const from = await rect(page, tile);
-  const hat = await rect(page, root('tank') + ' > .blocklyPath');
-  await page.mouse.move(from.left + 22, from.top + 12);
-  await page.mouse.down();
-  await page.mouse.move(hat.left + 22, hat.bottom + 8, { steps: 18 });
-  await page.mouse.up();
-  const amount = root('tank') + ' .toy_go_east > .blocklyNumberField';
-  await page.waitForSelector(amount);
-  await page.click(amount);
-  const input = '.blocklyHtmlInput';
-  await page.waitForSelector(input, { visible: true });
-  await page.waitForFunction(() => document.activeElement.matches('.blocklyHtmlInput'));
-  await page.$eval(input, (node) => node.select());
-  await page.keyboard.press('Digit5');
-  await page.keyboard.press('Enter');
-  await page.waitForFunction((selector) => document.querySelector(selector)?.textContent === '5', {}, amount);
+  assert.match(await summary(page), /先给第一个出发的角色/);
+  const foot = await rect(page, '.lane-labels [data-actor=foot]');
+  const tank = await rect(page, '.lane-labels [data-actor=tank]');
+  const canvas = await rect(page, '.editor-canvas');
+  await page.click('.filter[data-category="1"]');
+  await dragBlock(page, await rect(page, '.blocklyFlyout .toy_start > .blocklyPath'), foot.left + 24, canvas.top + 52);
+  await dragBlock(page, await rect(page, '.blocklyFlyout .toy_receive_first-radio > .blocklyPath'), tank.left + 24, canvas.top + 52);
+  const waitForOwner = (type, owner) => page.waitForFunction(({ type, owner }) => {
+    const items = JSON.parse(localStorage.getItem('toy-brigade-u1-03-v1')).drafts['first-radio']?.blocks?.blocks ?? [];
+    return items.some((block) => block.type === type && block.data === owner);
+  }, {}, { type, owner });
+  await waitForOwner('toy_start', 'foot');
+  await waitForOwner('toy_receive_first-radio', 'tank');
+  const startShape = workspaceRoots + '.toy_start > .blocklyPath';
+  await dragBlock(page, await rect(page, startShape), tank.left + 24, canvas.top + 169);
+  await waitForOwner('toy_start', 'tank');
+  await page.setViewport({ width: 1024, height: 768 });
+  await page.keyboard.down('Meta');
+  await page.keyboard.press('KeyZ');
+  await page.keyboard.up('Meta');
+  await waitForOwner('toy_start', 'foot');
+  await page.keyboard.down('Meta');
+  await page.keyboard.down('Shift');
+  await page.keyboard.press('KeyZ');
+  await page.keyboard.up('Shift');
+  await page.keyboard.up('Meta');
+  await waitForOwner('toy_start', 'tank');
+  await page.reload();
+  await page.waitForSelector(startShape);
+  assert.ok((await rect(page, startShape)).left >= (await rect(page, '.lane-labels [data-actor=tank]')).left - 4);
+  const resizedFoot = await rect(page, '.lane-labels [data-actor=foot]');
+  const resizedCanvas = await rect(page, '.editor-canvas');
+  await page.click('.filter[data-category="1"]');
+  await dragBlock(page, await rect(page, '.blocklyFlyout .toy_start > .blocklyPath'), resizedFoot.left + 24, resizedCanvas.top + 83);
+  await waitForOwner('toy_start', 'foot');
+  const savedRoots = () => page.evaluate(() =>
+    JSON.parse(localStorage.getItem('toy-brigade-u1-03-v1')).drafts['first-radio'].blocks?.blocks ?? []);
+  const beforeReset = await savedRoots();
+  const startAnchors = (blocks) => blocks.filter(({ type }) => type === 'toy_start')
+    .map(({ id, data, y }) => ({ id, data, y }));
+  const starts = startAnchors(beforeReset);
+  assert.equal(starts.length, 2);
+  assert.equal(beforeReset.length, 3);
+  await resetProgram(page, 'cancel');
+  assert.deepEqual(await savedRoots(), beforeReset);
+  await resetProgram(page);
+  await page.waitForFunction((selector) => document.querySelectorAll(selector).length === 2, {}, workspaceRoots);
+  assert.deepEqual(startAnchors(await savedRoots()), starts);
+  await page.reload();
+  await page.waitForSelector('#codePage:not([hidden]) #ws .blocklySvg');
+  assert.equal((await page.$$(workspaceRoots + '.toy_start')).length, 2);
+  assert.deepEqual(startAnchors(await savedRoots()), starts);
+
+  await page.evaluate(() => {
+    const key = 'toy-brigade-u1-03-v1';
+    const saved = JSON.parse(localStorage.getItem(key));
+    saved.drafts['first-radio'].blocks.blocks = [{
+      type: 'toy_receive_first-radio', id: 'receive-only', data: 'tank', x: 250, y: 65,
+    }];
+    localStorage.setItem(key, JSON.stringify(saved));
+  });
+  await page.reload();
+  await page.waitForSelector('#ws [data-id="receive-only"]');
+  await resetProgram(page);
+  assert.equal((await page.$$(workspaceRoots)).length, 0);
+  console.log('PASS 取消重置保留草稿；确认后保留两角色各自的开始及纵向位置，刷新后仍保留，原本没有开始时清空');
+
+  await page.evaluate(() => {
+    const key = 'toy-brigade-u1-03-v1';
+    const saved = JSON.parse(localStorage.getItem(key));
+    saved.drafts['first-radio'] = { blocks: { languageVersion: 0, blocks: [{
+      type: 'toy_start', id: 'disabled-start', data: 'foot', x: 8, y: 40, disabledReasons: ['MANUALLY_DISABLED'],
+      next: { block: { type: 'toy_build' } },
+    }] } };
+    localStorage.setItem(key, JSON.stringify(saved));
+  });
+  await page.reload();
+  await page.waitForSelector('#ws [data-id="disabled-start"]');
+  await resetProgram(page);
+  assert.deepEqual((await savedRoots()).map(({ id, next, disabledReasons }) => [id, next, disabledReasons]),
+    [['disabled-start', undefined, ['MANUALLY_DISABLED']]]);
+  await stepToEnd(page, 'failed');
+  assert.match(await summary(page), /开始.*已停用.*启用/);
+
+  await loadSavedFixture(page, 'first-radio');
   await stepToEnd(page, 'passed');
   assert.equal(await actor(page, 'tank'), 'C7');
+  assert.equal(await actor(page, 'foot'), 'C8');
+  assert.deepEqual(await readEventNames(page, 'send'), ['士兵广播「桥已修好」。']);
+  assert.deepEqual(await readEventNames(page, 'receive'), ['坦克收到「桥已修好」。']);
+  assert.doesNotMatch((await trace(page)).join('\n'), /向下|炮弹/);
   assert.ok(await hasFlag(page));
   assert.equal(await page.$eval('.next-mission', (node) => node.getAttribute('href')), '#wrong-radio');
+
+  const amount = root('tank') + ' .toy_go_east > .blocklyNumberField';
+  await page.click(amount);
+  await page.waitForFunction(() => document.activeElement.matches('.blocklyHtmlInput'));
+  await page.$eval('.blocklyHtmlInput', (node) => node.select());
+  await page.keyboard.press('Digit3');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction((selector) => document.querySelector(selector)?.textContent === '3', {}, amount);
+  await stepToEnd(page, 'passed');
+  assert.equal(await actor(page, 'tank'), 'C5');
 
   await page.click('.next-mission');
   await page.waitForSelector('#taskPage:not([hidden]) #startCode[href="#wrong-radio/code"]');
   await page.click('#startCode');
+  await page.waitForSelector('#codePage:not([hidden]) #ws .blocklySvg');
+  await loadSavedFixture(page, 'wrong-radio', false);
   await page.waitForSelector(root('foot-start') + ' .toy_broadcast_wrong-radio');
   await stepToEnd(page, 'failed');
   assert.equal(await actor(page, 'tank'), 'C2');
@@ -509,7 +774,7 @@ async function verifyTutorials(page) {
   await chooseMessage(page, broadcast + ' .blocklyDropdownRect', '桥已修好');
   await stepToEnd(page, 'passed');
   assert.deepEqual((await readEventNames(page, 'send')).slice(0, 1), ['士兵广播「桥已修好」。']);
-  await page.click('#btnClear');
+  await loadSavedFixture(page, 'wrong-radio', false);
   await page.waitForFunction((selector) => document.querySelector(selector)?.textContent.includes('准备出发'), {}, broadcast);
   await chooseMessage(page, root('tank') + ' > .blocklyEditableField .blocklyDropdownRect', '准备出发');
   await stepToEnd(page, 'passed');
@@ -518,7 +783,7 @@ async function verifyTutorials(page) {
   await openMission(page, 'two-receivers', '一条消息，两路出发');
   await stepToEnd(page, 'failed');
   assert.deepEqual(await readEventNames(page, 'receive'), []);
-  await page.click('#btnReference');
+  await loadSavedFixture(page, 'two-receivers');
   await page.waitForSelector(root('foot-start') + ' .toy_broadcast_two-receivers');
   await stepToEnd(page, 'passed');
   assert.equal(await actor(page, 'tank2'), 'C3');
@@ -538,7 +803,7 @@ async function verifyTutorials(page) {
 
 async function verifyNewMissions(page) {
   await openMission(page, 'two-routes', '双路开道');
-  await page.click('#btnReference');
+  await loadSavedFixture(page, 'two-routes');
   await page.waitForSelector(root('south') + ' .toy_go_east');
   await stepToEnd(page, 'passed');
   assert.equal(await actor(page, 'tank2'), 'C6');
@@ -547,7 +812,7 @@ async function verifyNewMissions(page) {
   ]);
 
   await openMission(page, 'stair-hill', '丘陵会合');
-  await page.click('#btnReference');
+  await loadSavedFixture(page, 'stair-hill');
   await page.waitForSelector(root('tank') + ' .toy_repeat');
   for (const scenario of ['A', 'B']) {
     if (scenario === 'B') await page.click('[data-scenario="B"]');
@@ -559,7 +824,7 @@ async function verifyNewMissions(page) {
   assert.equal(await page.$eval('.next-mission', (node) => node.getAttribute('href')), '#summit');
 
   await openMission(page, 'summit', '山顶夺旗');
-  await page.click('#btnReference');
+  await loadSavedFixture(page, 'summit');
   await page.waitForSelector(root('dispatch-south') + ' .toy_missile_summit');
   for (const [scenario, order, last] of [
     ['A', ['北坦克广播「北路畅通」。', '南坦克广播「南路畅通」。'], '南路畅通'],
@@ -575,9 +840,14 @@ async function verifyNewMissions(page) {
     assert.ok(await hasFlag(page));
   }
   const expected = await trace(page);
+  assert.equal(await page.$eval('.board-marker.flag img', (node) => getComputedStyle(node).opacity), '0.48');
   await page.click('#btnRun');
   await page.waitForSelector('#runStatus[data-state="passed"]', { timeout: 30000 });
   assert.deepEqual(await trace(page), expected);
+  const rewardImages = await page.$$eval('#totalStars .reward-star img, #levelStars .reward-star img, .res-stars .reward-star img',
+    (images) => images.map((image) => image.src));
+  assert.equal(rewardImages.length, 7);
+  assert.equal(new Set(rewardImages).size, 1);
   assert.equal(await page.$eval('.next-mission', (node) => node.getAttribute('href')), '#map');
   assert.equal(await page.$eval('#totalCount', (node) => node.textContent), '13');
   await page.reload();
@@ -621,7 +891,8 @@ async function verifySummitLayout(page) {
       assert.ok(stage.left > workspace.right && stage.right < width && stage.bottom < height);
       assert.ok(run.right < workspace.right && run.bottom < height);
       assert.equal(await page.$$eval('.lane-labels > div', (nodes) => nodes.length), 4);
-      const laneWidth = (lanes.right - lanes.left - 14) / 4;
+      const scrollbarWidth = await page.$eval('.lane-labels', (node) => Number.parseFloat(getComputedStyle(node).paddingRight));
+      const laneWidth = (lanes.right - lanes.left - scrollbarWidth) / 4;
       for (const [index, lane] of ids.entries()) {
         const left = lanes.left + index * laneWidth;
         for (const id of lane) {
@@ -645,10 +916,12 @@ async function main() {
     const network = [];
     page.on('pageerror', (error) => errors.push(error.message));
     page.on('request', (request) => { if (/^https?:/.test(request.url())) network.push(request.url()); });
-    page.on('dialog', (dialog) => dialog.accept());
     await page.setViewport({ width: 1024, height: 768 });
     await page.goto(candidate);
     await page.waitForSelector('.course-grid');
+    await verifyTaskPages(page);
+    await page.goto(candidate + '#map');
+    await page.waitForSelector('#mapPage:not([hidden])');
     await verifyHarbor(page);
     await verifyHill(page);
     await verifyTutorials(page);

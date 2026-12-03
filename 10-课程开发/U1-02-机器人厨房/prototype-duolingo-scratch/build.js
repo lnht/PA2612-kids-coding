@@ -8,6 +8,8 @@ const ROOT = __dirname;
 const DIST = path.join(ROOT, 'dist');
 const MEDIA_SRC = path.join(ROOT, 'node_modules/blockly/media');
 const MEDIA_BASE = 'data:text/plain,blockly-media/';
+const MODULE_STYLES = path.join(ROOT, '../../program-modules/appearance.css');
+const DIALOG_STYLES = path.join(ROOT, 'src/platform/dialog.css');
 
 async function bundle(debug, entryPoint) {
   const r = await esbuild.build({
@@ -69,7 +71,10 @@ const PATCH = `
 
 async function buildHtml({ debug = false, entryPoint = path.join(ROOT, 'src/app.js') } = {}) {
   const art = fs.readFileSync(path.join(ROOT, 'src/assets/robot-chef.webp')).toString('base64');
+  const moduleStyles = fs.readFileSync(MODULE_STYLES, 'utf8');
   const tpl = fs.readFileSync(path.join(ROOT, 'src/template.html'), 'utf8')
+    .replace('<!--PROGRAM_MODULE_STYLE-->', () => '<style>' + moduleStyles + '</style>')
+    .replace('<!--LESSON_DIALOG_STYLE-->', () => '<style>' + fs.readFileSync(DIALOG_STYLES, 'utf8') + '</style>')
     .replace('<!--DISH_ART-->', 'data:image/webp;base64,' + art);
   const media = mediaMap();
   // Blockly references icons both in injected CSS and in SVG elements.

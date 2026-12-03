@@ -1,4 +1,6 @@
-import { actorType, cellAt, colOf, directions, rowOf } from './world.js';
+import { actorType, cellAt, colOf, directions, rowOf, teamHeadings } from './world.js';
+
+const pieceImage = ({ src, facing }) => '<img src="' + src + '" data-art-facing="' + facing + '" alt="">';
 
 const cellStyle = (cell) => {
   const row = rowOf(cell) + 1;
@@ -22,13 +24,15 @@ export function mountStage(container, board, roles, art) {
   frame.className = 'board-frame';
   frame.style.setProperty('--columns', board.columns);
   frame.style.setProperty('--rows', board.rows);
-  if (art.river) frame.style.setProperty('--river-tile', 'url("' + art.river + '")');
+  for (const [key, source] of Object.entries(art.paint)) {
+    container.style.setProperty('--stage-' + key, 'url("' + source + '")');
+  }
   const tiles = Array.from({ length: board.rows * board.columns }, (_, index) => {
     const col = index % board.columns;
     const row = Math.floor(index / board.columns);
     const cell = cellAt(row, col);
-    const sand = cell === board.flag || cell === board.build || (row + col * 2) % 7 === 2;
-    const terrain = col === board.river ? 'river' : board.hills?.includes(cell) ? 'hill' : sand ? 'sand' : (row + col) % 2 ? 'grass alt' : 'grass';
+    const terrain = col === board.river ? 'river' : board.hills?.includes(cell) ? 'hill' :
+      (row + col) % 2 ? 'gravel alt' : 'gravel';
     return '<div class="bridge-cell ' + terrain + '" data-cell="' + cell + '"></div>';
   });
   const marks = [
@@ -44,8 +48,8 @@ export function mountStage(container, board, roles, art) {
     Array.from({ length: board.rows }, (_, i) => '<span>' + cellAt(i, 0)[0] + '</span>').join('') +
     '</div><div class="bridge-board" role="img">' + tiles.join('') + marks.join('') +
     '<div class="enemy-layer"></div>' +
-    roles.map((id) => '<div class="board-unit bridge-actor" data-actor="' + id + '" aria-hidden="true"><img src="' +
-      art[actorType(board, id)] + '" alt=""><span class="heading"></span><span class="actor-mark"></span></div>').join('') + '</div>';
+    roles.map((id) => '<div class="board-unit bridge-actor" data-actor="' + id + '" aria-hidden="true">' +
+      pieceImage(art.teams.green[actorType(board, id)]) + '<span class="heading"></span><span class="actor-mark"></span></div>').join('') + '</div>';
   const status = document.createElement('div');
   status.className = 'board-status';
   container.replaceChildren(frame, status);
@@ -81,8 +85,10 @@ export function mountStage(container, board, roles, art) {
           (hidden ? '<strong>?</strong>' : '<span>空地</span>') + '</div>';
       }
       const { left, top } = point(cell);
-      return '<div class="opponent board-unit"' + data + ' data-heading="west" style="left:' + left + ';top:' +
-        top + '"><img src="' + art[enemy] + '" alt=""></div>';
+      // Existing maps use “plane” for the red helicopter.
+      const piece = art.teams.red[enemy === 'plane' ? 'helicopter' : enemy];
+      return '<div class="opponent board-unit"' + data + ' data-heading="' + teamHeadings.red + '" style="left:' + left +
+        ';top:' + top + '">' + pieceImage(piece) + '</div>';
     }).join('');
     const positions = roles.map((id) => {
       const { cell, heading } = world.actors[id];
@@ -121,6 +127,7 @@ export function mountStage(container, board, roles, art) {
     if (reduced.matches) return;
     const pellet = document.createElement('span');
     pellet.className = kind === 'missile' ? 'toy-shell toy-missile' : 'toy-shell';
+    pellet.style.setProperty('--shot-angle', Math.atan2(rowOf(to) - rowOf(from), colOf(to) - colOf(from)) + 'rad');
     pellet.setAttribute('aria-hidden', 'true');
     field.append(pellet);
     shellTrail = pellet;

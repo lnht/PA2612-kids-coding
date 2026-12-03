@@ -1,30 +1,28 @@
-import startIcon from './assets/block-icons/start.webp';
-import oilIcon from './assets/block-icons/oil.webp';
-import eggIcon from './assets/block-icons/egg.webp';
-import stirIcon from './assets/block-icons/stir.webp';
-import plateIcon from './assets/block-icons/plate.webp';
-import tomatoIcon from './assets/block-icons/tomato.webp';
-import tomatoStirIcon from './assets/block-icons/tomato-stir.webp';
-import backIcon from './assets/block-icons/back.webp';
-import mixIcon from './assets/block-icons/mix.webp';
-import serveIcon from './assets/block-icons/serve.webp';
-import goldenIcon from './assets/block-icons/golden.webp';
-import softIcon from './assets/block-icons/soft.webp';
-import repeatIcon from './assets/block-icons/repeat.webp';
-import burntIcon from './assets/block-icons/burnt.webp';
+import { startIcon, repeatIcon, choiceIcon as order } from '../../../program-modules/common-icons.js';
+import oilIcon from '../../../program-modules/assets/kitchen/oil.webp';
+import eggIcon from '../../../program-modules/assets/kitchen/egg.webp';
+import stirIcon from '../../../program-modules/assets/kitchen/stir.webp';
+import plateIcon from '../../../program-modules/assets/kitchen/plate.webp';
+import tomatoIcon from '../../../program-modules/assets/kitchen/tomato.webp';
+import tomatoStirIcon from '../../../program-modules/assets/kitchen/tomato-stir.webp';
+import backIcon from '../../../program-modules/assets/kitchen/back.webp';
+import mixIcon from '../../../program-modules/assets/kitchen/mix.webp';
+import serveIcon from '../../../program-modules/assets/kitchen/serve.webp';
+import goldenIcon from '../../../program-modules/assets/kitchen/golden.webp';
+import softIcon from '../../../program-modules/assets/kitchen/soft.webp';
+import burntIcon from '../../../program-modules/assets/kitchen/burnt.webp';
 
 
-import bread from './assets/block-icons/bread.webp';
-import patty from './assets/block-icons/patty.webp';
-import lettuce from './assets/block-icons/lettuce.webp';
-import cheese from './assets/block-icons/cheese.webp';
-import burger from './assets/block-icons/burger.webp';
-import rice from './assets/block-icons/rice.webp';
-import pork from './assets/block-icons/pork.webp';
-import board from './assets/block-icons/board.webp';
-import sweet from './assets/block-icons/sweet.webp';
-import salt from './assets/block-icons/salt.webp';
-import order from './assets/block-icons/order.webp';
+import bread from '../../../program-modules/assets/kitchen/bread.webp';
+import patty from '../../../program-modules/assets/kitchen/patty.webp';
+import lettuce from '../../../program-modules/assets/kitchen/lettuce.webp';
+import cheese from '../../../program-modules/assets/kitchen/cheese.webp';
+import burger from '../../../program-modules/assets/kitchen/burger.webp';
+import rice from '../../../program-modules/assets/kitchen/rice.webp';
+import pork from '../../../program-modules/assets/kitchen/pork.webp';
+import board from '../../../program-modules/assets/kitchen/board.webp';
+import sweet from '../../../program-modules/assets/kitchen/sweet.webp';
+import salt from '../../../program-modules/assets/kitchen/salt.webp';
 
 export const kitchenArt = {
   bread, patty, lettuce, cheese, burger, rice, pork, board, sweet, salt, order,

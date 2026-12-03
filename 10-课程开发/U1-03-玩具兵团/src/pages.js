@@ -1,12 +1,80 @@
 import { icon, renderLessonMap } from '../../U1-02-机器人厨房/prototype-duolingo-scratch/src/platform/lesson-shell.js';
 
-const teaching = (level) => level.teaching.map(([title, description], index) =>
-  '<article class="concept-card"><h3>' + title + '</h3><p>' + description +
-  '</p><figure class="concept-figure"><div class="concept-preview" data-teaching="' + index +
-  '" aria-hidden="true" inert></div></figure></article>'
-).join('');
+const preview = (attributes) => '<div class="concept-preview" ' + attributes + ' aria-hidden="true" inert></div>';
+const section = (title, body) => '<section class="task-section"><h3>' + title + '</h3>' + body + '</section>';
+const lines = (items) => items.map((item) => '<p>' + item + '</p>').join('');
+
+function examples(level, { nameOf, artOf }) {
+  if (level.exampleActors) {
+    return '<div class="task-signal-pair">' + level.exampleActors.map((actor, index) =>
+      '<div class="task-signal-card"><div class="task-signal-role"><img src="' + artOf(actor) + '" alt=""><span>' +
+      nameOf(actor) + '</span></div>' + preview('data-teaching="0" data-example="' + index + '"') + '</div>'
+    ).join(icon('arrow')) + '</div>';
+  }
+  return '<div class="task-program-examples">' + level.teaching.map(([title], index) =>
+    '<figure><figcaption>' + title + '</figcaption>' + preview('data-teaching="' + index + '"') + '</figure>'
+  ).join('') + '</div>';
+}
+
+function rulesFor(level) {
+  if (level.taskRules) return level.taskRules;
+  const rules = ['可以经过友军所在的格子，停下的格子要空着。'];
+  if (level.board.build) rules.push('士兵到架桥区才能架桥。坦克从桥上过河。');
+  if (level.board.hides) rules.push('坦克靠近问号格以后，才能判断里面有什么。');
+  if (level.board.ridges) rules.push('丘脊会挡住炮弹。');
+  if (level.board.ammo) rules.push('导弹可以命中任一已经认出的敌人。本关只有一枚。');
+  return rules;
+}
+
+function ideaFlow(title, question, yes, no) {
+  return '<figure class="task-flow"><figcaption>' + title + '</figcaption>' +
+    '<p class="task-flow-question">' + question + '</p>' +
+    '<div class="task-flow-paths"><div><strong>是 <span aria-hidden="true">↓</span></strong>' + yes + '</div>' +
+    '<div><strong>否 <span aria-hidden="true">↓</span></strong>' + no + '</div></div></figure>';
+}
+
+function taskSections(level, visuals) {
+  const concepts = level.teaching.map(([, description]) => description);
+  const questions = level.questions ?? ['哪一个角色先行动？', '它做完哪一步，队友才可以出发？'];
+  const hasOtherwise = level.blocks.includes('if_else');
+  const condition = hasOtherwise || level.blocks.includes('if')
+    ? ideaFlow('条件怎么走', '条件成立吗？', '执行条件成立时的动作', hasOtherwise ? '有「否则」就执行，没有就跳过' : '跳过条件里的动作')
+    : '';
+  const loop = level.blocks.includes('repeat')
+    ? ideaFlow('循环怎么走', '还有次数没做完吗？', '做一轮动作，再回去检查次数', '继续做循环后面的事')
+    : '';
+  const reference = '<details class="task-section task-reference"><summary>参考做法</summary>' +
+    '<ol>' + level.hints.map((hint) => '<li>' + hint + '</li>').join('') + '</ol>' + loop + condition + '</details>';
+  return section(level.exampleActors ? '认识广播' : '这关的新本领', lines(concepts)) +
+    section('用哪些程序模块', examples(level, visuals)) +
+    '<div class="task-reading-pair">' + section('棋盘约定', lines(rulesFor(level))) + section('先想一想', lines(questions)) +
+    '</div>' + reference;
+}
 
 export const codeLink = (level) => '#' + level.id + '/code';
+
+export function renderPickerLevels({ levels, current, stars }, renderStar) {
+  const sections = [['教学', 'teaching'], ['正式', 'mission'], ['挑战', 'challenge']];
+  const card = (level) => {
+    const selected = level === current;
+    const earned = stars(level.id);
+    const remaining = level.stars - earned;
+    const filled = earned ? '<span class="course-stars earned">' + renderStar().repeat(earned) + '</span>' : '';
+    const empty = remaining ? '<span class="course-stars">' + renderStar().repeat(remaining) + '</span>' : '';
+    return '<button type="button" class="picker-level" data-level="' + level.id + '"' +
+      (selected ? ' aria-current="true"' : '') + '><span class="picker-level-order">第 ' + level.chapterIndex + ' 关</span>' +
+      '<strong class="picker-level-name">' + level.title + '</strong><span class="picker-stars" role="img" aria-label="已得 ' +
+      earned + ' 颗星，共 ' + level.stars + ' 颗">' + filled + empty + '</span></button>';
+  };
+  return '<div class="picker-levels">' + sections.map(([name, tone]) => {
+      const items = levels.filter((item) => item.chapter === name);
+      return '<section class="picker-chapter" data-chapter="' + tone + '"' + (items.length ? '' : ' data-empty') +
+        ' aria-labelledby="picker-' + tone + '">' +
+        '<h3 id="picker-' + tone + '">' + name + '关</h3>' +
+        (items.length ? '<div class="picker-level-grid">' + items.map(card).join('') + '</div>' :
+          '<p class="picker-unavailable">暂未开放</p>') + '</section>';
+    }).join('') + '</div>';
+}
 
 export function renderCourseMap(container, options) {
   renderLessonMap(container, options);
@@ -30,25 +98,15 @@ export function renderCourseMap(container, options) {
   grid.remove();
 }
 
-export function renderTask(container, level) {
-  container.innerHTML = '<aside class="task-brief"><h1 id="taskTitle" tabindex="-1">' + level.title +
-    '</h1><p>' + level.story + '<br>' + level.goal + '</p><div class="task-board" id="taskStage"></div></aside>' +
-    '<section class="task-design" aria-labelledby="designTitle"><h2 id="designTitle">这关怎么合作</h2><div class="teach-grid">' + teaching(level) +
-    '</div><div class="design-footer"><details class="reference"><summary>看参考做法</summary><ol>' +
-    level.hints.map((hint) => '<li>' + hint + '</li>').join('') + '</ol></details>' +
-    '<a class="button primary" id="startCode" href="' + codeLink(level) + '">去编程 ' + icon('arrow') + '</a></div>' +
-    '<details class="reference"><summary>查看棋盘规则</summary><p>用「向上」「向下」「向左」「向右」选方向并填格数。坦克移动后朝着刚才走的方向。可以经过友军格，落点必须空着。</p>' +
-    '<p>炮弹只打坦克正前方相邻一格的敌方坦克。红队玩具全部清除后，士兵到达旗台并夺旗。</p>' +
-    (level.board.hides ? '<p>坦克靠近后才可用条件查看问号格。</p>' : '') +
-    (level.board.ridges ? '<p>丘脊会挡住炮弹。</p>' : '') +
-    (level.board.ammo ? '<p>导弹可以命中棋盘上任一已识别的敌人。本关只有一枚。</p>' : '') +
-    '</details></section>';
+export function renderTask(container, level, visuals) {
+  container.innerHTML = '<aside class="task-brief" aria-labelledby="taskTitle"><p class="task-panel-title">本关任务</p>' +
+    '<h1 id="taskTitle" tabindex="-1">' + level.title + '</h1><p class="task-story">' + level.story + '</p>' +
+    '<p class="task-goal">' + level.goal + '</p>' +
+    '<div class="task-board" id="taskStage"></div></aside>' +
+    '<section class="task-design" aria-labelledby="designTitle"><h2 class="task-panel-title" id="designTitle">任务说明</h2>' +
+    '<div class="task-reading" role="region" aria-labelledby="designTitle" tabindex="0">' + taskSections(level, visuals) + '</div>' +
+    '<footer class="task-footer"><a class="button primary" id="startCode" href="' + codeLink(level) + '">去编程 ' + icon('arrow') + '</a></footer></section>';
 }
 
-export function fillHelp(container, level) {
-  container.innerHTML = '<h2 class="dlg-title" id="mission-help-title">' + level.title + '</h2>' +
-    '<p class="dlg-text">' + level.goal + '</p><div class="teach-grid">' + teaching(level) + '</div>' +
-    '<div class="mission-hints">' + level.hints.map((hint, i) =>
-      '<details><summary>提示 ' + (i + 1) + '</summary><p>' + hint + '</p></details>').join('') +
-    '</div><form method="dialog" class="dlg-actions"><button class="button primary">回到编程</button></form>';
-}
+export const renderHelp = (level, visuals) =>
+  '<p class="dlg-text">' + level.goal + '</p>' + taskSections(level, visuals);

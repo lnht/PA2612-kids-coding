@@ -4,6 +4,7 @@ export const directions = {
   west: { label: '左', arrow: '←', dr: 0, dc: -1 },
   east: { label: '右', arrow: '→', dr: 0, dc: 1 },
 };
+export const teamHeadings = { green: 'east', red: 'west' };
 const fail = (message) => ({ ok: false, message });
 const success = Object.freeze({ ok: true });
 
@@ -19,7 +20,7 @@ export const actorType = (board, id) => board.actorTypes?.[id] ?? id;
 export function createWorld(board, scenario) {
   return {
     board,
-    actors: Object.fromEntries(Object.entries(board.starts).map(([id, [cell, heading]]) => [id, { cell, heading }])),
+    actors: Object.fromEntries(Object.entries(board.starts).map(([id, [cell, heading = teamHeadings.green]]) => [id, { cell, heading }])),
     enemies: { ...scenario.enemies },
     revealed: new Set(),
     cleared: new Set(),

@@ -16,3 +16,15 @@ export function branch(withElse, condition, yes, no) {
 }
 
 export const repeat = (count, body) => ({ ...step('repeat', { N: count }), inputs: { DO: { block: body } } });
+
+const scoped = new Set(['toy_broadcast', 'toy_receive']);
+export const typeFor = (level, type) => scoped.has(type) || Object.hasOwn(level.targets ?? {}, type.slice(4))
+  ? type + '_' + level.id : type;
+
+export function scopedBlock(level, block) {
+  const copy = { ...block, type: typeFor(level, block.type) };
+  if (block.next) copy.next = { block: scopedBlock(level, block.next.block) };
+  if (block.inputs) copy.inputs = Object.fromEntries(Object.entries(block.inputs).map(([key, input]) =>
+    [key, { block: scopedBlock(level, input.block) }]));
+  return copy;
+}

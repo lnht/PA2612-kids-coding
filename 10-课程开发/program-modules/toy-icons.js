@@ -1,3 +1,8 @@
+export { default as bridgeIcon } from './assets/toy/bridge.webp';
+export { default as tankIcon } from './assets/toy/tank-v2.webp';
+export { default as launcherIcon } from './assets/toy/launcher.webp';
+export { default as flagIcon } from './assets/toy/red-flag.webp';
+
 const image = (drawing) => 'data:image/svg+xml;base64,' + btoa(
   '<svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg" fill="none" stroke-linecap="round" stroke-linejoin="round">' + drawing + '</svg>',
 );

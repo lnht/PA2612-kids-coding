@@ -2,6 +2,7 @@ import * as Blockly from 'blockly/core';
 import 'blockly/blocks';
 import * as ZhHans from 'blockly/msg/zh-hans';
 import { THEME } from './blocks.js';
+import { modal } from './lesson-shell.js';
 
 export const START_INSET = 24;
 
@@ -11,6 +12,38 @@ Object.assign(Blockly.Msg, {
   DELETE_ALL_BLOCKS: '删除所有 %1 个模块吗？', CLEAN_UP: '整理程序', WORKSPACE_LABEL_FLYOUT_WORKSPACE: '%1 模块',
   WORKSPACE_LABEL_1_STACK: '一组程序', WORKSPACE_LABEL_MANY_STACKS: '%1 组程序', WORKSPACE_LABEL_PLAIN: '程序编辑区',
 });
+
+const dialogOkay = '<button class="button primary" value="ok">确定</button>';
+const dialogCancel = '<button class="button" value="cancel" autofocus>取消</button>';
+
+function openEditorDialog(title, actions, onClose, defaultValue) {
+  let restoreFocus;
+  const card = modal({
+    title, actions, name: 'small editor-dialog',
+    beforeOpen(dialog) {
+      const focus = Blockly.getFocusManager();
+      if (!focus.ephemeralFocusTaken()) restoreFocus = focus.takeEphemeralFocus(dialog);
+      const input = dialog.querySelector('input');
+      if (input) {
+        input.value = defaultValue ?? '';
+        dialog.querySelector('[value="cancel"]').onclick = () => dialog.close('cancel');
+      }
+    },
+  });
+  card.addEventListener('close', () => {
+    restoreFocus?.();
+    onClose(card);
+  }, { once: true });
+}
+
+Blockly.dialog.setAlert((message, callback) => openEditorDialog(message, dialogOkay, () => callback?.()));
+Blockly.dialog.setConfirm((message, callback) => openEditorDialog(message,
+  dialogCancel + '<button class="button danger" value="ok">确定</button>',
+  (dialog) => callback(dialog.returnValue === 'ok')));
+Blockly.dialog.setPrompt((message, defaultValue, callback) => openEditorDialog(message,
+  '<input class="dlg-input" type="text" aria-label="输入内容" autofocus>' +
+    '<button class="button" value="cancel" type="button">取消</button>' + dialogOkay,
+  (dialog) => callback(dialog.returnValue === 'ok' ? dialog.querySelector('input').value : null), defaultValue));
 
 class FixedPalette extends Blockly.VerticalFlyout {
   constructor(options) {
@@ -44,7 +77,7 @@ class ProgramMetrics extends Blockly.MetricsManager {
   }
 }
 
-export function createProgramWorkspace(host, toolbox, scale, { minScale = 0.5 } = {}) {
+export function createProgramWorkspace(host, toolbox, scale, { minScale = 0.5, withGrid = true } = {}) {
   return Blockly.inject(host, {
     toolbox,
     theme: THEME,
@@ -55,7 +88,7 @@ export function createProgramWorkspace(host, toolbox, scale, { minScale = 0.5 } 
     plugins: { flyoutsVerticalToolbox: FixedPalette, metricsManager: ProgramMetrics },
     zoom: { controls: false, wheel: false, startScale: scale, maxScale: 1.4, minScale },
     move: { scrollbars: { horizontal: false, vertical: true }, drag: true, wheel: true },
-    grid: { spacing: 19, length: 2, colour: '#cbd9e4', snap: false },
+    grid: withGrid ? { spacing: 19, length: 2, colour: '#cbd9e4', snap: false } : undefined,
   });
 }
 
@@ -70,8 +103,8 @@ export function selectProgramCategory(workspace, filters, index) {
 }
 
 export function bindProgramFilters(filters, toolboxConfig, onSelect) {
-  filters.innerHTML = toolboxConfig.contents.map(({ name, colour }, index) => `
-    <button class="filter" type="button" data-category="${index}" aria-pressed="false" style="--category: ${colour}">${name}</button>`
+  filters.innerHTML = toolboxConfig.contents.map(({ name, colour, selectedInk = '#fff' }, index) => `
+    <button class="filter" type="button" data-category="${index}" aria-pressed="false" style="--category: ${colour}; --category-selected-ink: ${selectedInk}">${name}</button>`
   ).join('');
   filters.onclick = (event) => {
     const button = event.target.closest('[data-category]');
@@ -119,10 +152,10 @@ export function createProgramPreview(host, blocks) {
   return workspace;
 }
 
-export function sizeProgramPreview(host, workspace) {
+export function sizeProgramPreview(host, workspace, maxScale = 0.8) {
   if (!host.clientWidth) return;
   const bounds = workspace.getBlocksBoundingBox();
-  const scale = Math.min(0.8, (host.clientWidth - 12) / (bounds.right + 12));
+  const scale = Math.min(maxScale, (host.clientWidth - 12) / (bounds.right + 12));
   workspace.setScale(scale);
   host.style.height = Math.ceil(bounds.bottom * scale + 16) + 'px';
   Blockly.svgResize(workspace);

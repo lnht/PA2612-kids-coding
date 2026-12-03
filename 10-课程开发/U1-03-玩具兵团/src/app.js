@@ -1,26 +1,27 @@
 import * as Blockly from 'blockly/core';
-import { registerBlocks, buildToolbox } from '../../U1-02-机器人厨房/prototype-duolingo-scratch/src/platform/blocks.js';
+import { registerBlocks, buildToolbox, THEME } from '../../program-modules/blocks.js';
 import { createProgramWorkspace, bindProgramFilters, bindProgramDelete, selectProgramCategory, createProgramPreview, sizeProgramPreview } from '../../U1-02-机器人厨房/prototype-duolingo-scratch/src/platform/editor.js';
 import { blockKey, fingerprintOf } from '../../U1-02-机器人厨房/prototype-duolingo-scratch/src/platform/engine.js';
 import { createEventRunner } from '../../U1-02-机器人厨房/prototype-duolingo-scratch/src/platform/events.js';
-import { icon, openLessonPicker, renderLessonTopbar, updateLessonStars } from '../../U1-02-机器人厨房/prototype-duolingo-scratch/src/platform/lesson-shell.js';
-import { definitions, levels, messageName, roleNames, typeFor } from './level.js';
+import { icon, modal, openLessonPicker, renderLessonTopbar, updateLessonStars } from '../../U1-02-机器人厨房/prototype-duolingo-scratch/src/platform/lesson-shell.js';
+import { definitions, levels, messageName, roleNames } from './level.js';
+import { scopedBlock, typeFor } from './levels/scripts.js';
 import { actorType, applyAction, createWorld, directions, enemyNames, inspect, noteReport } from './world.js';
 import { judge } from './levels/judge.js';
-import { fillHelp, renderCourseMap, renderTask } from './pages.js';
-import footArt from './assets/foot.webp';
-import tankArt from './assets/tank-v2.webp';
-import planeArt from './assets/heli.webp';
-import launcherArt from './assets/launcher.webp';
-import flagArt from './assets/red-flag.webp';
-import riverArt from './assets/river-tile.webp';
+import { renderCourseMap, renderHelp, renderPickerLevels, renderTask } from './pages.js';
 import { mountStage } from './stage.js';
+import { stageArt as art, courseCrest, rewardStar } from './stage-art.js';
 import stylesheet from './bridge.css';
+import taskStyles from './task.css';
+import typeStyles from './typography.css';
+import pickerStyles from './picker.css';
 
 const $ = (selector) => document.querySelector(selector);
-const art = { foot: footArt, tank: tankArt, plane: planeArt, launcher: launcherArt, flag: flagArt, river: riverArt };
+const renderRewardStar = () => '<span class="reward-star" aria-hidden="true"><img src="' + rewardStar +
+  '" alt="">' + icon('star') + '</span>';
 const describe = registerBlocks(definitions);
-const compactEditor = matchMedia('(max-width: 1319px)');
+const scrollbarWidth = 19;
+Blockly.Scrollbar.scrollbarThickness = scrollbarWidth;
 const storageKey = 'toy-brigade-u1-03-v1';
 const progress = { drafts: {}, trials: {}, stars: {}, last: null };
 try { Object.assign(progress, JSON.parse(localStorage.getItem(storageKey)) ?? {}); } catch {}
@@ -31,20 +32,24 @@ const statuses = {
   idle: '等待试跑', running: '运行中', step: '单步试跑', paused: '已暂停', passed: '试跑通过', failed: '试跑未通过',
 };
 const layout = { width: 250, inset: 8, top: 12 };
+const typographyPilot = 'stair-hill';
+// Blockly's theme uses points for SVG text. Scale its 16 pt labels to 14 CSS px.
+const pilotBlockScale = 14 / (THEME.fontStyle.size * (96 / 72));
 const trace = [];
 const scriptTrails = [];
 const sent = new Set();
 const received = new Set();
 const previews = new Map();
-let route, level, scenario, stage, world, workspace, scripts, active, blamed, verdict, runSignature, timer;
+let route, level, scenario, stage, world, workspace, active, blamed, verdict, runSignature, timer, helpDialog;
 let category = 0;
 let paletteOpen = false;
 let status = 'idle';
 
 const sheet = document.createElement('style');
-sheet.textContent = stylesheet;
+sheet.textContent = [stylesheet, taskStyles, typeStyles, pickerStyles].join('\n');
 document.head.append(sheet);
 document.body.classList.add('bridge-sample');
+document.body.style.setProperty('--program-scrollbar-width', scrollbarWidth + 'px');
 document.title = '第 3 课 · 玩具兵团';
 $('#wsHint').hidden = true;
 $('.hint-toggle').hidden = true;
@@ -64,32 +69,37 @@ laneLabels.setAttribute('aria-label', '角色泳道');
 editorSubhead.append(moduleFilters, laneLabels);
 $('.editor-canvas').before(editorSubhead);
 $('#btnTaskHelp').insertAdjacentHTML('afterbegin', icon('book'));
-$('#btnTaskHelp').insertAdjacentHTML('afterend', '<button class="quiet" id="btnReference" type="button">参考程序</button>');
-const dialog = document.createElement('dialog');
-dialog.className = 'dialog mission-help';
-dialog.setAttribute('aria-labelledby', 'mission-help-title');
-document.body.append(dialog);
-
 const laneX = (index) => layout.inset + layout.width * index;
 const nameOf = (actor) => level.roleNames?.[actor] ?? roleNames[actor];
+const artOf = (actor) => art.teams.green[actorType(level.board, actor)].src;
+const taskVisuals = { nameOf, artOf };
 const namesForStage = () => Object.fromEntries(level.roles.map((actor) => [actor, nameOf(actor)]));
-const minEditorScale = () => level.roles.length === 4 ? 0.42 : 0.5;
+// A nested condition with two icons must still fit a four-role lane on narrow screens.
+const minEditorScale = () => level.roles.length === 4 ? 0.32 : 0.5;
+const actorAt = (x) => level.roles[Math.min(Math.max(Math.floor(x / layout.width), 0), level.roles.length - 1)];
+const isEventRoot = (block) => ['start', 'receive'].includes(describe(block.type)?.kind);
+function sizeExample(host, preview) {
+  const maxScale = level.id === typographyPilot ? pilotBlockScale : host.hasAttribute('data-example') ? 1.12 : 0.8;
+  sizeProgramPreview(host, preview, maxScale);
+}
+
+function programScripts() {
+  return workspace.getTopBlocks(false).filter(isEventRoot).map((root) => ({ root, actor: root.data }))
+    .sort((a, b) => level.roles.indexOf(a.actor) - level.roles.indexOf(b.actor));
+}
+
 function arrangeLanes() {
-  if (!scripts || workspace.isDragging()) return;
+  if (workspace.isDragging()) return;
   const topBlocks = workspace.getTopBlocks(false);
-  const anchors = new Set(scripts.map(({ root }) => root));
+  for (const block of topBlocks) {
+    if (!level.roles.includes(block.data)) block.data = actorAt(block.getRelativeToSurfaceXY().x);
+  }
   Blockly.Events.disable();
   try {
     level.roles.forEach((actor, lane) => {
-      const owned = scripts.filter((script) => script.actor === actor).map(({ root }) => root);
-      const loose = topBlocks.filter((block) => {
-        if (anchors.has(block)) return false;
-        const column = Math.floor(block.getRelativeToSurfaceXY().x / layout.width);
-        return Math.min(Math.max(column, 0), level.roles.length - 1) === lane;
-      });
       const topOf = (block) => block.getRelativeToSurfaceXY().y;
       let bottom = layout.top - 14;
-      for (const block of [...owned, ...loose].sort((a, b) => topOf(a) - topOf(b))) {
+      for (const block of topBlocks.filter((item) => item.data === actor).sort((a, b) => topOf(a) - topOf(b))) {
         const { x, y } = block.getRelativeToSurfaceXY();
         const top = Math.max(y, bottom + 14);
         if (x !== laneX(lane) || y !== top) block.moveBy(laneX(lane) - x, top - y);
@@ -107,9 +117,9 @@ function resizeEditor() {
   const canvas = $('.editor-canvas');
   Blockly.svgResize(workspace);
   const paletteWidth = paletteOpen ? workspace.getToolbox().getFlyout().getWidth() : 0;
-  const usableWidth = Math.max(1, canvas.clientWidth - paletteWidth - 14);
+  const usableWidth = Math.max(1, canvas.clientWidth - paletteWidth - scrollbarWidth);
   const nominalWidth = Math.max(level.roles.length === 3 ? 300 : 236, ...workspace.getTopBlocks(false).map((root) => root.getHeightWidth().width + layout.inset * 2));
-  const maxScale = matchMedia('(min-width: 1500px)').matches ? 0.94 : 0.69;
+  const maxScale = level.id === typographyPilot ? pilotBlockScale : matchMedia('(min-width: 1500px)').matches ? 0.94 : 0.69;
   const scale = Math.min(maxScale, Math.max(minEditorScale(), usableWidth / (level.roles.length * nominalWidth)));
   if (Math.abs(workspace.scale - scale) > 0.001) workspace.setScale(scale);
   layout.width = usableWidth / (level.roles.length * workspace.scale);
@@ -142,26 +152,22 @@ function setPalette(open) {
   resizeEditor();
 }
 
-function signature() {
-  return JSON.stringify(scripts.map(({ root }) => [
-    root.isEnabled(), blockKey(root, describe(root.type)), JSON.parse(fingerprintOf(workspace, describe, root)),
-  ]), (key, value) => key === 'id' ? undefined : value);
-}
-
-function scopedBlock(block) {
-  const copy = { ...block, type: typeFor(level, block.type) };
-  if (block.next) copy.next = { block: scopedBlock(block.next.block) };
-  if (block.inputs) copy.inputs = Object.fromEntries(Object.entries(block.inputs).map(([key, input]) =>
-    [key, { block: scopedBlock(input.block) }]));
-  return copy;
+function signature(scripts = programScripts(), includeActors = true) {
+  return JSON.stringify(scripts.map(({ root, actor }) => {
+    const parts = [root.isEnabled(), blockKey(root, describe(root.type)), JSON.parse(fingerprintOf(workspace, describe, root))];
+    return includeActors ? [actor, ...parts] : parts;
+  }), (key, value) => key === 'id' ? undefined : value);
 }
 
 function mountExamples(container) {
   for (const host of container.querySelectorAll('[data-teaching]')) {
-    const blocks = level.teaching[Number(host.dataset.teaching)][2];
-    const preview = createProgramPreview(host, blocks.map(scopedBlock));
+    if (previews.has(host)) continue;
+    const { teaching, example } = host.dataset;
+    const blocks = level.teaching[Number(teaching)][2];
+    const visible = example === undefined ? blocks : [blocks[Number(example)]];
+    const preview = createProgramPreview(host, visible.map((block) => scopedBlock(level, block)));
     previews.set(host, preview);
-    sizeProgramPreview(host, preview);
+    sizeExample(host, preview);
   }
 }
 
@@ -178,25 +184,24 @@ function knowsBlock(block) {
     Object.values(block.inputs ?? {}).every((input) => knowsBlock(input.block) && knowsBlock(input.shadow)));
 }
 
-function loadProgram(reference, draft) {
+function loadProgram(draft) {
   if (draft?.blocks?.blocks?.some((block) => !knowsBlock(block))) {
     throw new Error('Saved program uses retired blocks');
   }
   Blockly.Events.disable();
   try {
-    const source = draft ?? { blocks: { languageVersion: 0, blocks: level.scripts.map(({ id, actor, y, body }) => ({
-      ...scopedBlock(body(reference)), id: 'script-' + id, x: laneX(level.roles.indexOf(actor)), y,
-    })) } };
-    Blockly.serialization.workspaces.load(source, workspace);
-    scripts = level.scripts.map(({ id, actor }) => {
-      const root = workspace.getBlockById('script-' + id);
-      if (!root) throw new Error('Missing script ' + id);
-      root.setDeletable(false);
-      return { actor, root };
-    });
+    Blockly.serialization.workspaces.load(draft ?? {}, workspace);
+    const previous = new Map(level.scripts.map(({ id, actor }) => [id, actor]));
+    for (const block of workspace.getTopBlocks(false)) {
+      if (level.roles.includes(block.data)) continue;
+      const id = block.id.startsWith('script-') ? block.id.slice(7) : '';
+      block.data = previous.get(id) ?? level.legacyOwners?.[id] ?? actorAt(block.getRelativeToSurfaceXY().x);
+    }
     resizeEditor();
     workspace.scroll(0, 0, false);
     workspace.clearUndo();
+    const trial = progress.trials[level.id];
+    if (draft && trial?.signature === signature(programScripts(), false)) trial.signature = signature();
   } finally {
     Blockly.Events.enable();
   }
@@ -310,7 +315,7 @@ function render() {
   const playing = status === 'running';
   $('#ws').inert = playing;
   $('#btnRun').innerHTML = playing ? icon('pause') + ' 暂停' : icon('play') + (status === 'paused' ? ' 继续' : ' 运行全部');
-  for (const id of ['btnStep', 'btnClear', 'btnPalette', 'btnReference']) $('#' + id).disabled = playing;
+  for (const id of ['btnStep', 'btnClear', 'btnPalette']) $('#' + id).disabled = playing;
   const choices = $('#scenarioProgress');
   choices.hidden = level.scenarios.length === 1;
   if (!choices.hidden) {
@@ -324,7 +329,7 @@ function render() {
   }
   const panel = $('#resultBody');
   if (!trace.length && !verdict) {
-    const next = level.readyText ?? (level.scenarios.length > 1 ? '同一份程序要试过布置 A 和 B。' : '补齐广播，让两支接收程序接着跑。');
+    const next = programScripts().length ? level.readyText ?? '运行前先想一想，谁会先出发。' : '从「事件」拖一块「开始」或「当收到」，放到对应角色下面。';
     panel.innerHTML = '<div class="result-empty"><strong>等待试跑</strong><p>' + next +
       '可以先点「执行一步」。</p></div>';
     return;
@@ -332,7 +337,8 @@ function render() {
   const log = '<ol class="bridge-log" aria-label="运行记录">' + trace.map(({ kind, actor, text }) =>
     '<li data-event="' + kind + '" data-actor="' + actor + '">' + text + '</li>').join('') + '</ol>';
   const heading = verdict?.text ?? '运行记录';
-  const badge = verdict?.earned ? '<span class="res-stars">' + '★'.repeat(verdict.earned) + '</span>' : '';
+  const badge = verdict?.earned ? '<span class="res-stars" role="img" aria-label="本次获得 ' + verdict.earned +
+    ' 颗星">' + renderRewardStar().repeat(verdict.earned) + '</span>' : '';
   const locate = blamed ? '<button type="button" class="res-where" id="locateProblem">定位出错模块</button>' : '';
   const nextLevel = levels[level.index];
   const advance = verdict?.earned ? '<a class="next-mission" href="#' + (nextLevel?.id ?? 'map') + '">' +
@@ -369,12 +375,24 @@ function pause() {
 }
 
 function prepareRun() {
-  const current = signature();
+  const scripts = programScripts();
+  const starting = scripts.filter(({ root }) => describe(root.type).kind === 'start');
+  if (!starting.some(({ root }) => root.isEnabled())) {
+    resetRun();
+    verdict = { ok: false, text: starting.length
+      ? '画布上的「开始」已停用。启用一块「开始」再试。'
+      : '先给第一个出发的角色放一块「开始」。' };
+    status = 'failed';
+    render();
+    return false;
+  }
+  const current = signature(scripts);
   if (status === 'idle' || verdict || current !== runSignature) {
     resetRun();
     runner.load(workspace, scripts);
     runSignature = current;
   }
+  return true;
 }
 
 function finish() {
@@ -414,20 +432,20 @@ function openCode() {
   $('#codePage').style.setProperty('--lanes', level.roles.length);
   $('#codePage').dataset.lanes = String(level.roles.length);
   laneLabels.innerHTML = level.roles.map((id) => '<div data-actor="' + id + '"><img src="' +
-    art[actorType(level.board, id)] + '" alt=""><span>' + nameOf(id) + '</span></div>').join('');
+    artOf(id) + '" alt=""><span>' + nameOf(id) + '</span></div>').join('');
   $('.editor-canvas').querySelectorAll('.lane-divider').forEach((node) => node.remove());
   $('.editor-canvas').insertAdjacentHTML('beforeend', level.roles.slice(1).map(() => '<div class="lane-divider" aria-hidden="true"></div>').join(''));
-  fillHelp(dialog, level);
-
-  const toolbox = buildToolbox(level.blocks.map((name) => typeFor(level, 'toy_' + name)), describe);
+  const types = ['start', 'receive', ...level.blocks].map((name) => typeFor(level, 'toy_' + name));
+  const toolbox = buildToolbox(types, describe, { eventRoots: true });
   category = 0;
   stage = mountStage($('#stage'), level.board, level.roles, art);
-  workspace = createProgramWorkspace('ws', toolbox, 0.69, { minScale: minEditorScale() });
+  workspace = createProgramWorkspace('ws', toolbox, 0.69, { minScale: minEditorScale(), withGrid: false });
   bindProgramFilters(moduleFilters, toolbox, selectCategory);
+  moduleFilters.style.setProperty('--category-columns', Math.min(4, toolbox.contents.length));
   bindProgramDelete(workspace, $('#toast'));
-  setPalette(!compactEditor.matches);
+  setPalette(true);
   try {
-    loadProgram(false, progress.drafts[level.id]);
+    loadProgram(progress.drafts[level.id]);
   } catch {
     if (progress.drafts[level.id]) {
       progress.previousDrafts ??= {};
@@ -437,7 +455,7 @@ function openCode() {
       delete progress.trials[level.id];
       save();
     }
-    loadProgram(false);
+    loadProgram();
   }
   $('#scenarioProgress').innerHTML = level.scenarios.map(({ id }) =>
     '<button type="button" data-scenario="' + id + '" aria-pressed="false"></button>').join('');
@@ -448,6 +466,24 @@ function openCode() {
   setScenario(0);
   workspace.addChangeListener((event) => {
     if (!['create', 'delete', 'move', 'change', 'drag'].includes(event.type) || workspace.isDragging()) return;
+    if (event.type === 'move' && event.recordUndo && event.newCoordinate && event.reason?.includes('drag')) {
+      const block = workspace.getBlockById(event.blockId);
+      const newOwner = actorAt(event.newCoordinate.x);
+      if (block && !block.getParent() && block.data !== newOwner) {
+        const oldOwner = block.data;
+        block.data = newOwner;
+        if (level.roles.includes(oldOwner)) {
+          const editor = block.workspace;
+          const move = event.run.bind(event);
+          // Restore ownership by role ID, since undo coordinates may predate a resize.
+          event.run = (forward) => {
+            const moved = editor.getBlockById(event.blockId);
+            if (moved) moved.data = forward ? newOwner : oldOwner;
+            move(forward);
+          };
+        }
+      }
+    }
     resizeEditor();
     keepDraft();
     if (runSignature !== undefined && signature() !== runSignature) resetRun();
@@ -459,12 +495,15 @@ const stars = (id) => progress.stars[id] ?? 0;
 const totalStars = () => levels.reduce((sum, item) => sum + stars(item.id), 0);
 
 function useLessonTopbar() {
+  $('#topbar').classList.toggle('topbar-with-mission', Boolean(level));
   renderLessonTopbar($('#topbar'), {
-    title: '玩具兵团', level, count: levels.length, page: route.view,
+    title: '玩具兵团', brandIcon: courseCrest, renderStar: renderRewardStar, level, count: levels.length, page: route.view,
     mapHref: '#map', homeHref: null, earned: level ? stars(level.id) : 0, total: totalStars(),
     onPage: (view) => { location.hash = level.id + (view === 'code' ? '/code' : ''); },
     onPicker: () => openLessonPicker({
       levels, current: level, stars, mapHref: '#map', onSelect: (id) => { location.hash = id; },
+      dialogClass: 'grouped-picker', focusCurrent: true,
+      renderLevels: (options) => renderPickerLevels(options, renderRewardStar),
     }),
   });
 }
@@ -477,15 +516,17 @@ function showRoute() {
     keepDraft();
     stage.reset();
     workspace.dispose();
-    workspace = scripts = undefined;
+    workspace = undefined;
   } else if (workspace && status === 'running') {
     pause();
   }
-  if (dialog.open) dialog.close();
-  removeExamples(dialog);
+  for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
+  if (helpDialog) removeExamples(helpDialog);
   removeExamples($('#taskPage'));
   level = nextLevel;
   route = { view: !level ? 'map' : view === 'code' ? 'code' : 'task' };
+  document.body.classList.toggle('type-pilot', level?.id === typographyPilot);
+  document.body.classList.toggle('show-task', route.view === 'task');
   for (const page of ['map', 'task', 'code']) $('#' + page + 'Page').hidden = page !== route.view;
   useLessonTopbar();
   if (level) {
@@ -495,10 +536,11 @@ function showRoute() {
   if (route.view === 'map') renderCourseMap($('#mapPage'), {
     title: '玩具兵团', course: '第 3 课', prompt: '用广播告诉队友什么时候出发，用条件处理问号格。',
     levels, recent: levels.find(({ id }) => id === progress.last), stars,
-    image: (item) => item.roles.includes('launcher') ? launcherArt : item.board.build ? footArt : tankArt,
+    image: (item) => art.teams.green[item.roles.includes('launcher') ? 'launcher' : item.board.build ? 'foot' : 'tank'].src,
+    renderStar: renderRewardStar,
   });
   if (route.view === 'task') {
-    renderTask($('#taskPage'), level);
+    renderTask($('#taskPage'), level, taskVisuals);
     mountExamples($('#taskPage'));
     const preview = mountStage($('#taskStage'), level.board, level.roles, art);
     preview.render(createWorld(level.board, level.scenarios[0]), namesForStage());
@@ -506,7 +548,7 @@ function showRoute() {
     $('#taskPage').replaceChildren();
   }
   if (route.view === 'code') {
-    if (workspace) resizeEditor();
+    if (workspace) setPalette(true);
     else openCode();
   }
   const heading = { map: '#mapTitle', task: '#taskTitle', code: '#programTitle' }[route.view];
@@ -514,39 +556,72 @@ function showRoute() {
   window.scrollTo(0, 0);
 }
 
-function replaceProgram(reference) {
-  const message = reference ? '载入参考程序会替换这关当前的程序。继续吗？' : '把这关的程序恢复到练习起点吗？';
-  if (!confirm(message)) return;
-  loadProgram(reference);
+function resetProgram() {
+  const sectionsToRemove = workspace.getTopBlocks(false)
+    .map((root) => describe(root.type)?.kind === 'start' ? root.getNextBlock() : root)
+    .filter(Boolean);
+  if (!sectionsToRemove.length) {
+    applyProgramReset(sectionsToRemove);
+    return;
+  }
+  const currentWorkspace = workspace;
+  const dialog = modal({
+    title: '重置这关？',
+    body: '<p class="dlg-text">保留「开始」，清除其余程序模块，并重新试跑。</p>',
+    actions: '<button class="button" value="cancel" autofocus>再想想</button><button class="button danger" value="reset">重置</button>',
+    name: 'small reset-dialog',
+  });
+  dialog.addEventListener('close', () => {
+    if (dialog.returnValue === 'reset' && workspace === currentWorkspace && route.view === 'code') {
+      applyProgramReset(sectionsToRemove);
+    }
+  }, { once: true });
+}
+
+function applyProgramReset(sectionsToRemove) {
+  Blockly.Events.disable();
+  try {
+    for (const block of sectionsToRemove) block.dispose(false);
+  } finally {
+    Blockly.Events.enable();
+  }
+  workspace.clearUndo();
+  resizeEditor();
+  delete progress.trials[level.id];
   keepDraft();
   resetRun();
 }
 
 window.addEventListener('resize', () => {
   resizeEditor();
-  for (const [host, preview] of previews) sizeProgramPreview(host, preview);
+  for (const [host, preview] of previews) sizeExample(host, preview);
 });
 window.addEventListener('hashchange', showRoute);
-compactEditor.addEventListener('change', (event) => { if (workspace) setPalette(!event.matches); });
 $('#btnTaskHelp').onclick = () => {
   if (status === 'running') pause();
-  dialog.showModal();
-  if (!dialog.querySelector('.blocklySvg')) mountExamples(dialog);
+  const dialog = modal({
+    title: level.title,
+    body: renderHelp(level, taskVisuals),
+    actions: '<button class="button primary" autofocus>回到编程</button>',
+    name: 'mission-help',
+  });
+  helpDialog = dialog;
+  mountExamples(dialog);
+  dialog.addEventListener('close', () => {
+    removeExamples(dialog);
+    if (helpDialog === dialog) helpDialog = undefined;
+  }, { once: true });
 };
-dialog.addEventListener('close', () => {
-  if (!dialog.open) removeExamples(dialog);
-});
 $('#btnPalette').onclick = () => setPalette(!paletteOpen);
-$('#btnClear').onclick = () => replaceProgram(false);
-$('#btnReference').onclick = () => replaceProgram(true);
+$('#btnClear').onclick = resetProgram;
 $('#btnStep').onclick = () => {
-  prepareRun();
+  if (!prepareRun()) return;
   status = 'step';
   stepRun();
 };
 $('#btnRun').onclick = () => {
   if (status === 'running') return pause();
-  prepareRun();
+  if (!prepareRun()) return;
   status = 'running';
   runTick();
 };

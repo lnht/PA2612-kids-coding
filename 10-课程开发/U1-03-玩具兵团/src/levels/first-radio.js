@@ -6,7 +6,7 @@ const bridgeMission = {
   signals: ['bridge', 'ready', 'clear'],
   board: {
     rows: 4, columns: 8, river: 3, build: 'C3', bridgeCell: 'C4', flag: 'D8',
-    starts: { foot: ['C1', 'east'], tank: ['C2', 'east'] },
+    starts: { foot: ['C1'], tank: ['C2'] },
   },
   scenarios: [{ id: 'A', enemies: { C8: 'tank' } }],
   blocks: ['go_east', 'go_south', 'build', 'broadcast', 'shell', 'flag'],
@@ -15,26 +15,36 @@ const bridgeMission = {
 const soldier = (id, body) => ({ id, actor: 'foot', y: id === 'foot-start' ? 20 : 280, body });
 const build = (...end) => chain(start(), go('east', 2), step('build'), go('east', 2), ...end);
 const takeFlag = soldier('foot-flag', () => chain(receive('clear'), go('south', 1), go('east', 3), step('flag')));
-const tank = (full) => ({ id: 'tank', actor: 'tank', y: 70, body: (ref) =>
-  chain(receive('bridge'), (full || ref) && go('east', 5), step('shell'), broadcast('clear')) });
+const wrongRadioTank = { id: 'tank', actor: 'tank', y: 70, body: () =>
+  chain(receive('bridge'), go('east', 5), step('shell'), broadcast('clear')) };
 
 export const firstRadio = {
   ...bridgeMission,
   id: 'first-radio',
   title: '桥修好再出发',
-  story: '河对岸有一辆红队坦克。绿队坦克留在原地，等士兵架好桥后发来消息。',
-  goal: '在坦克「当收到」下面补上移动，再单步看它怎样收到消息、过桥和清除守卫。最后看士兵夺旗。',
+  story: '一条河挡住了士兵和坦克去旗台的路。',
+  goal: '士兵架桥并发一次「桥已修好」。坦克收到后过桥，士兵向右到 C8 夺旗。',
+  taskRules: ['士兵到架桥区才能架桥。', '坦克从桥上过河。'],
+  questions: ['哪一个角色发消息？', '坦克什么时候开始移动？'],
+  exampleActors: ['foot', 'tank'],
+  radioCrossing: { actor: 'tank', message: 'bridge' },
+  legacyOwners: { 'foot-flag': 'foot' },
+  board: { ...bridgeMission.board, flag: 'C8' },
+  scenarios: [{ id: 'A', enemies: {} }],
+  blocks: ['go_east', 'build', 'broadcast', 'flag'],
   readyText: '找一找哪一段会先跑，在哪一格发出「桥已修好」。',
   teaching: [
-    ['广播发出去，「当收到」才开始', '士兵发「桥已修好」，坦克找同名的接收模块。接收模块下面的动作按积木顺序执行。',
-      [broadcast('bridge'), chain(receive('bridge'), go('east', 5))]],
+    ['认识广播', '广播和「当收到」里的消息名要一样。', [broadcast('bridge'), receive('bridge')]],
   ],
   hints: [
-    '单步看士兵架桥。坦克收到消息前还在 C2。',
-    '坦克要在 C7 停下，下一格 C8 才是红队。数数 C2 到 C7 有几格。',
-    '将「向右 5 格」插在坦克「当收到 桥已修好」与「发射炮弹」之间。',
+    '先在棋盘上找出架桥区。数一数，士兵要走几格才能开始架桥？',
+    '桥架好后，士兵发出消息。坦克要等同一条消息，再找一个对岸的空格停下。',
+    '找出士兵到旗台的路线。单步试跑时，看看广播发出前坦克是否一直在等。',
   ],
-  scripts: [soldier('foot-start', () => build(broadcast('bridge'))), takeFlag, tank(false)],
+  scripts: [
+    soldier('foot-start', () => chain(start(), go('east', 2), step('build'), broadcast('bridge'), go('east', 5), step('flag'))),
+    { id: 'tank', actor: 'tank', y: 70, body: () => chain(receive('bridge'), go('east', 5)) },
+  ],
 };
 
 export const wrongRadio = {
@@ -42,16 +52,17 @@ export const wrongRadio = {
   id: 'wrong-radio',
   title: '坦克怎么没动',
   story: '坦克还是停在桥这边。桥已经修好，士兵的电台却发了另一条消息。',
-  goal: '先试跑，找出发送和接收哪里对不上。改一条消息让它们对上，再让绿队夺旗。',
-  readyText: '先看运行记录里的广播，再和坦克接收的消息对照。',
+  goal: '找出示例中的消息错误，再搭一份消息相符的程序，让绿队夺旗。',
+  questions: ['示例里的两个消息名一样吗？', '你准备改发送端还是接收端？'],
+  readyText: '先对照任务说明里的两块消息模块，再搭士兵和坦克的程序。',
   teaching: [
     ['先找消息名', '广播的名称和「当收到」里的名称要一样。看看运行记录中实际发出了哪条。',
       [broadcast('ready'), receive('bridge')]],
   ],
   hints: [
-    '桥有了，坦克也有程序。先从士兵最后一块积木找起。',
-    '运行记录中只有「准备出发」，坦克在等「桥已修好」。',
-    '打开士兵广播的下拉框，把「准备出发」改为「桥已修好」，再试跑。',
+    '读出示例里士兵发送和坦克等待的消息名，找出不同的地方。',
+    '在自己的程序里，先约定双方用哪条消息。坦克过桥后要到哪一格，才能清除守卫？',
+    '试跑时，看看坦克是否收到第一条消息。守卫离场后，士兵怎样知道可以去夺旗？',
   ],
-  scripts: [soldier('foot-start', (ref) => build(broadcast(ref ? 'bridge' : 'ready'))), takeFlag, tank(true)],
+  scripts: [soldier('foot-start', (ref) => build(broadcast(ref ? 'bridge' : 'ready'))), takeFlag, wrongRadioTank],
 };

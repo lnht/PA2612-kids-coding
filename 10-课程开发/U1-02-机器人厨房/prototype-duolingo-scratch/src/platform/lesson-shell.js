@@ -21,13 +21,17 @@ export function updateLessonStars(earned, available, total) {
 
 export function renderLessonTopbar(container, {
   title, mapHref = '#', homeHref = 'index.html', level, count, page, earned, total, onPage, onPicker,
+  brandIcon, renderStar = () => icon('star'),
 }) {
   const wordmark = level ? title : homeHref ? '← 课程主页' : title;
   const wordmarkHref = level ? mapHref : homeHref ?? mapHref;
   const position = level && (level.positionLabel ?? `第 ${level.index}/${count} 关`);
+  const brand = brandIcon
+    ? `<span class="wordmark course-brand"><img src="${brandIcon}" alt=""><span>${title}</span></span>`
+    : `<a class="wordmark" href="${wordmarkHref}" aria-label="${level || !homeHref ? '回到' + title + '关卡地图' : '返回课程主页'}">${wordmark}</a>`;
   container.innerHTML = `
     <div class="topbar-start">
-      <a class="wordmark" href="${wordmarkHref}" aria-label="${level || !homeHref ? '回到' + title + '关卡地图' : '返回课程主页'}">${wordmark}</a>
+      ${brand}
       ${level ? `<button type="button" class="quiet level-button" id="crumbBtn" aria-haspopup="dialog"
         aria-label="选关，${position}">
         <span>${position}</span>${icon('chevron')}
@@ -35,10 +39,10 @@ export function renderLessonTopbar(container, {
     </div>
     ${level ? `<nav class="lesson-nav" aria-label="关卡页面">${[['task', '任务'], ['code', '编程']].map(([id, label]) => `
       <button type="button" data-page="${id}" ${id === page ? 'aria-current="page"' : ''}>${label}${
-        id === 'code' ? `<span class="level-stars" id="levelStars" role="img">${icon('star').repeat(level.stars)}</span>` : ''
+        id === 'code' ? `<span class="level-stars" id="levelStars" role="img">${renderStar().repeat(level.stars)}</span>` : ''
       }</button>`).join('')}</nav>` : '<span></span>'}
     <div class="topbar-end">
-      <span class="total-stars" id="totalStars" role="img" title="累计获得的星星">${icon('star')}<span id="totalCount"></span></span>
+      <span class="total-stars" id="totalStars" role="img" title="累计获得的星星">${renderStar()}<span id="totalCount"></span></span>
       <button type="button" class="quiet learner-button" id="whoBtn" aria-haspopup="dialog" aria-label="家长菜单，${learner}">
         ${learner}${icon('chevron')}
       </button>
@@ -54,7 +58,7 @@ export function renderLessonTopbar(container, {
   };
 }
 
-export function renderLessonMap(container, { title, course, prompt, levels, recent, stars, image }) {
+export function renderLessonMap(container, { title, course, prompt, levels, recent, stars, image, renderStar = () => icon('star') }) {
   const done = levels.filter((level) => stars(level.id)).length;
   container.innerHTML = `<div class="map-intro">
     <div><p class="map-course">${course}</p><h1 id="mapTitle" tabindex="-1">${title}</h1><p>${prompt}</p></div>
@@ -66,11 +70,11 @@ export function renderLessonMap(container, { title, course, prompt, levels, rece
     return `<a class="course-card" href="#${level.id}"><span class="course-number">第 ${level.index} 关</span>
       <img src="${image(level)}" alt="" class="course-art">
       <strong>${level.title}</strong>
-      <span class="course-stars${earned ? ' earned' : ''}" aria-label="已获得 ${earned} 颗星，可获得 ${level.stars} 颗星">${icon('star').repeat(level.stars)}</span></a>`;
+      <span class="course-stars${earned ? ' earned' : ''}" aria-label="已获得 ${earned} 颗星，可获得 ${level.stars} 颗星">${renderStar().repeat(level.stars)}</span></a>`;
   }).join('')}</div>`;
 }
 
-export function openLessonPicker({ levels, current, stars, mapHref = '#', onSelect }) {
+function flatPickerLevels({ levels, current, stars }) {
   const items = levels.map((level) => {
     const selected = level === current;
     const earned = stars(level.id);
@@ -78,10 +82,20 @@ export function openLessonPicker({ levels, current, stars, mapHref = '#', onSele
       ${selected ? 'aria-current="true"' : ''}><strong>${level.positionLabel ?? level.index}</strong>
       <span class="lv-name">${level.title} · ${(earned ? '★' : '☆').repeat(level.stars)}</span></button>`;
   }).join('');
-  const dialog = modal(`<h2 class="dlg-title" id="dialogTitle">选一关</h2>
-      <div class="lv-grid">${items}</div>
-      <form method="dialog" class="dlg-actions"><a href="${mapHref}" class="button">关卡地图</a>
-        <button class="button" autofocus>返回本关</button></form>`);
+  return '<div class="lv-grid">' + items + '</div>';
+}
+
+export function openLessonPicker({
+  levels, current, stars, mapHref = '#', onSelect, renderLevels = flatPickerLevels, dialogClass = '', focusCurrent = false,
+}) {
+  const dialog = modal({
+    title: '选一关',
+    body: renderLevels({ levels, current, stars }),
+    actions: `<a href="${mapHref}" class="button">关卡地图</a>
+      <button class="button primary"${focusCurrent ? '' : ' autofocus'}>返回本关</button>`,
+    name: dialogClass,
+  });
+  if (focusCurrent) dialog.querySelector('[data-level][aria-current="true"]')?.focus();
   dialog.onclick = (event) => {
     const choice = event.target.closest('[data-level]');
     if (choice) {
@@ -93,24 +107,35 @@ export function openLessonPicker({ levels, current, stars, mapHref = '#', onSele
   };
 }
 
-export function modal(html, name = '') {
+let dialogSequence = 0;
+
+export function modal({ title, body = '', actions = '', name = '', beforeOpen }) {
   const card = document.createElement('dialog');
-  card.className = `dialog ${name}`;
-  card.setAttribute('aria-labelledby', 'dialogTitle');
-  card.innerHTML = html;
+  const titleId = 'lesson-dialog-title-' + ++dialogSequence;
+  card.className = name ? 'dialog ' + name : 'dialog';
+  card.setAttribute('aria-labelledby', titleId);
+  card.innerHTML = `<header class="dlg-header">
+    <h2 class="dlg-title" id="${titleId}"></h2>
+    <button type="button" class="dlg-close" aria-label="关闭弹窗">×</button>
+  </header>
+  <div class="dlg-content">${body}</div>
+  <form method="dialog" class="dlg-actions">${actions}</form>`;
+  card.querySelector('.dlg-title').textContent = title;
+  card.querySelector('.dlg-close').onclick = () => card.close();
   document.body.append(card);
   card.addEventListener('close', () => card.remove(), { once: true });
+  beforeOpen?.(card);
   card.showModal();
   return card;
 }
 
 export function openParentMenu() {
-  modal(`<h2 class="dlg-title" id="dialogTitle">家长 · ${learner}</h2>
-    <form method="dialog">
-      <div class="learner-options">
-        <button type="button" class="quiet" disabled>学习记录（未开放）</button>
-        <button type="button" class="quiet" disabled>设置（未开放）</button>
-      </div>
-      <div class="dlg-actions"><button class="button" autofocus>关闭</button></div>
-    </form>`);
+  modal({
+    title: '家长 · ' + learner,
+    body: `<div class="learner-options">
+      <button type="button" class="quiet" disabled>学习记录（未开放）</button>
+      <button type="button" class="quiet" disabled>设置（未开放）</button>
+    </div>`,
+    actions: '<button class="button primary" autofocus>关闭</button>',
+  });
 }

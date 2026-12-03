@@ -532,12 +532,13 @@ async function doRun() {
 function promptOrder(resume) {
   const request = runner.state.waiting;
   const level = LEVEL;
-  const dialog = modal(`<h2 class="dlg-title" id="dialogTitle">${request.question}</h2>
-    <p class="dlg-text">机器人会走符合这一单口味的那条路。</p>
-    <form method="dialog" class="dlg-actions">
-      <button class="quiet" value="cancel">取消本次</button>
-      ${request.options.map(({ value, label }) => `<button class="button primary" value="${value}">${label}</button>`).join('')}
-    </form>`, 'small order-dialog');
+  const dialog = modal({
+    title: request.question,
+    body: '<p class="dlg-text">机器人会走符合这一单口味的那条路。</p>',
+    actions: `<button class="button" value="cancel" autofocus>取消本次</button>
+      ${request.options.map(({ value, label }) => `<button class="button primary" value="${value}">${label}</button>`).join('')}`,
+    name: 'small order-dialog',
+  });
   S.orderDialog = dialog;
   dialog.addEventListener('close', () => {
     if (S.orderDialog !== dialog || LEVEL !== level || runner.state.waiting !== request) return;
@@ -564,15 +565,16 @@ function showWin(verdict, firstWin) {
   }
   const level = LEVEL;
   const next = levels[level.index];
-  const dialog = modal(`<h2 class="dlg-title" id="dialogTitle">过关啦！</h2>
-    <div class="win-stars" aria-hidden="true">${icon('star').repeat(S.starsCurrent)}</div>
-    <p class="win-gain">${firstWin ? '获得' : '本关已获'} ${S.starsCurrent} 颗星</p>
-    ${verdict.dishName ? '<p class="dish-name"></p>' : ''}
-    <p class="dlg-text">${verdict.text}</p>
-    <form method="dialog" class="dlg-actions">
-      <button class="button" value="continue">继续本关</button>
-      <button class="button primary" value="next" autofocus>${next ? '下一关' : '返回地图'}</button>
-    </form>`, 'win-dialog');
+  const dialog = modal({
+    title: '过关啦！',
+    body: `<div class="win-stars" aria-hidden="true">${icon('star').repeat(S.starsCurrent)}</div>
+      <p class="win-gain">${firstWin ? '获得' : '本关已获'} ${S.starsCurrent} 颗星</p>
+      ${verdict.dishName ? '<p class="dish-name"></p>' : ''}
+      <p class="dlg-text">${verdict.text}</p>`,
+    actions: `<button class="button" value="continue">继续本关</button>
+      <button class="button primary" value="next" autofocus>${next ? '下一关' : '返回地图'}</button>`,
+    name: 'win-dialog',
+  });
   if (verdict.dishName) dialog.querySelector('.dish-name').textContent = verdict.dishName;
   dialog.addEventListener('close', () => {
     if (LEVEL === level && dialog.returnValue === 'next') location.hash = next?.id ?? '';
@@ -580,9 +582,11 @@ function showWin(verdict, firstWin) {
 }
 
 function doClear() {
-  const dialog = modal(`<h2 class="dlg-title" id="dialogTitle">清空你的程序？</h2>
-    <form method="dialog" class="dlg-actions"><button class="button" value="cancel" autofocus>再想想</button>
-    <button class="button danger" value="clear">清空</button></form>`, 'small');
+  const dialog = modal({
+    title: '清空你的程序？',
+    actions: '<button class="button" value="cancel" autofocus>再想想</button><button class="button danger" value="clear">清空</button>',
+    name: 'small',
+  });
   dialog.addEventListener('close', () => {
     if (dialog.returnValue !== 'clear') return;
     const start = workspace.getTopBlocks(false).find((block) => block.type === 'kc_start');
@@ -617,15 +621,17 @@ function openLevelMap() {
 }
 
 function openTaskHelp() {
-  modal(`<h2 class="dlg-title" id="dialogTitle">任务说明</h2>
-    <section class="task-help">
+  modal({
+    title: '任务说明',
+    body: `<section class="task-help">
       <h3>${LEVEL.title}</h3>
       <p class="dlg-text">${LEVEL.brief.require}<br>${LEVEL.brief.goal}</p>
       <details class="reference"><summary>提示做法</summary>
         <ol>${LEVEL.design.reference.map((line) => `<li>${line}</li>`).join('')}</ol>
       </details>
-    </section>
-    <form method="dialog" class="dlg-actions"><button class="button primary" autofocus>继续编程</button></form>`);
+    </section>`,
+    actions: '<button class="button primary" autofocus>继续编程</button>',
+  });
 }
 
 function toggleWsHint() {
