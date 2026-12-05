@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="version" content="V0.3.0">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<script>
+if (location.protocol === "https:" || location.protocol === "http:") {
+  var manifest = document.createElement("link");
+  manifest.rel = "manifest";
+  manifest.href = "manifest.json";
+  document.head.appendChild(manifest);
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="apple-touch-icon" href="favicon.svg">
+<meta name="theme-color" content="#eef4fa">
+<title>少儿编程平台</title>
+<!--
+  ============================================================
+  总入口页（唯一要记的网址）
+  ============================================================
+
+  【怎么加一个新游戏】只在下面 GAMES 表里加一行，别的地方都不用动：
+
+    { file:"pool.html", name:"小球过河", by:"第 6 课", icon:"pool",
+      starKey:"pool-stars-v1", total:8,
+      tip:"用「重复」让小球走 8 格" },
+
+    · file   线上文件名（英文小写，别用中文，URL 里中文会变成一长串 %E4%B8%89）
+    · name   卡片上显示的名字
+    · by     哪一课上用（显示在小字里，孩子看不懂，爸爸看得懂）
+    · icon   ICONS 表里的名字
+    · starKey 必须和那个游戏里 STAR_KEY 完全一致，否则进度条永远是 0
+    · total  该课程的总星数
+    · tip    一句话说明玩法
+
+  加完还要做两件事：
+    1. 把游戏 HTML 连同 favicon.svg / manifest.json 放进同目录
+    2. 跑 republish.sh 重新发布（同一个网址，不会变）
+  ============================================================
+-->
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  background:linear-gradient(170deg,#f4f8fd 0%,#eef4fa 45%,#fdf6ee 100%);
+  color:#26323f;user-select:none;-webkit-user-select:none;
+  display:flex;flex-direction:column;padding:max(16px,env(safe-area-inset-top)) 18px max(16px,env(safe-area-inset-bottom));
+}
+.top{flex:0 0 auto;text-align:center;padding:4px 0 2px}
+.top h1{margin:0;font-size:clamp(19px,3.2vw,26px);font-weight:800;letter-spacing:.04em;color:#3b2f26}
+.top p{margin:6px 0 0;font-size:13px;color:#8b8177;font-weight:600}
+
+/* 卡片区：2 个游戏时居中大卡，多了自动变网格 */
+.list{
+  flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  display:grid;gap:clamp(12px,2vw,20px);padding:14px 0;margin:0 auto;width:100%;
+  grid-template-columns:repeat(auto-fit,minmax(230px,1fr));
+  align-content:center;justify-content:center;
+}
+/* 卡片最多两列、居中，避免大屏上被拉得过宽 */
+@media (min-aspect-ratio:1/1) and (min-width:1000px){
+  .list{max-width:1180px}
+}
+
+.game{
+  position:relative;width:100%;min-width:0;min-height:clamp(150px,34vh,268px);
+  border:none;border-radius:24px;padding:16px 14px;cursor:pointer;overflow:hidden;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;
+  font-family:inherit;transition:transform .14s ease;
+  background:linear-gradient(160deg,#f3f6fa 0%,#e8eef6 100%);
+  box-shadow:0 6px 20px rgba(59,47,38,.09);
+}
+.game:active{transform:scale(.975)}
+.game:focus-visible{outline:3px solid #2f80ed;outline-offset:3px}
+.game[data-theme="blue"]{background:linear-gradient(160deg,#eaf3ff 0%,#d9e8ff 100%)}
+.game[data-theme="warm"]{background:linear-gradient(160deg,#fff3e6 0%,#ffe4cc 100%)}
+.game[data-theme="green"]{background:linear-gradient(160deg,#ecf9ef 0%,#d6f0de 100%)}
+.game[data-theme="purple"]{background:linear-gradient(160deg,#f4edfc 0%,#e6dbf7 100%)}
+
+.game .art{width:clamp(64px,12vh,104px);height:clamp(64px,12vh,104px);flex:0 0 auto}
+.game .art svg{width:100%;height:100%;display:block}
+
+.game .name{font-size:clamp(16px,2.4vw,21px);font-weight:800;letter-spacing:.03em;color:#2b3a4a}
+.game .tip{font-size:11.5px;font-weight:600;color:#7d8894;line-height:1.45;text-align:center;
+  max-width:15em;margin-top:-3px}
+
+.game .prog{
+  position:absolute;right:11px;bottom:10px;display:flex;align-items:center;gap:4px;
+  font-size:11.5px;font-weight:800;color:#9a8e82;background:rgba(255,255,255,.72);
+  padding:3px 8px;border-radius:20px;
+}
+.game .prog .star{width:11px;height:11px;display:block;color:#ffc61a}
+.game .prog .star svg{width:100%;height:100%;display:block}
+.game .prog .done{color:#2e9e5b}
+
+.game .lv{
+  position:absolute;left:11px;top:10px;font-size:10.5px;font-weight:800;color:#98a2ad;
+  background:rgba(255,255,255,.7);padding:3px 8px;border-radius:20px;
+}
+
+.foot{flex:0 0 auto;text-align:center;font-size:11px;color:#a99f95;line-height:1.65;padding-top:4px}
+.foot b{color:#8b8177}
+
+/* 竖屏 / 窄屏：卡片压扁一点，保证 3–4 个也能一屏看见 */
+@media (max-aspect-ratio:1/1),(max-width:760px){
+  body{padding:max(12px,env(safe-area-inset-top)) 13px max(12px,env(safe-area-inset-bottom))}
+  .top h1{font-size:19px}
+  .top p{font-size:12px;margin-top:4px}
+  .list{grid-template-columns:1fr;gap:11px;padding:8px 0;align-content:start;max-width:none}
+  .game{min-height:0;padding:12px 14px 12px 12px;border-radius:20px;
+    display:grid;grid-template-columns:58px 1fr;grid-template-rows:auto auto;
+    column-gap:12px;row-gap:2px;align-items:center;justify-items:start;text-align:left}
+  .game .art{grid-column:1;grid-row:1;width:52px;height:52px}
+  .game .name{grid-column:2;grid-row:1;font-size:17px}
+  .game .tip{grid-column:2;grid-row:2;font-size:11px;text-align:left;max-width:none;margin:0}
+  .game .lv{left:auto;right:62px;top:9px}
+  .foot{font-size:10.5px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <h1>少儿编程平台</h1>
+  <p>点一个，开始</p>
+</div>
+
+<div class="list" id="list"></div>
+
+<div class="foot" id="foot">少儿编程平台 · V0.3.0</div>
+
+<script>
+"use strict";
+
+/* ============================================================
+   ①  游戏清单：以后加游戏只改这里
+   ============================================================ */
+var GAMES = [
+  { file:"U1-1.html", name:"指挥小车", by:"第 1 课", icon:"car",  theme:"blue",
+    starKey:"car-stars-v1", total:20, tip:"用箭头和数字，把车开到星星那儿" },
+  { file:"U1-2.html", name:"机器人厨房", by:"第 2 课", icon:"pot", theme:"warm",
+    starKey:"robot-kitchen.u1-02.v2", total:48, levelStars:[1,1,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3],
+    tip:"18 关，从机器人厨房到世界美食大赛" },
+  { file:"U1-3.html", name:"玩具兵团", by:"第 3 课", icon:"flag", theme:"green",
+    starKey:"toy-brigade-u1-03-v1", total:22, starAwards:{"first-radio":1,"wrong-radio":1,"two-receivers":1,"two-routes":2,"two-orders":2,"hill":2,"stair-hill":2,"ridge-pass":2,"switched-targets":3,"summit":3,"final-flag":3},
+    tip:"11 关，用广播指挥玩具兵团" }
+];
+
+/* ============================================================
+   ②  图标（纯 SVG，不用 emoji，苹果安卓显示一致）
+   ============================================================ */
+var ICONS = {
+  pot:
+    '<svg viewBox="0 0 100 100" fill="none">'+
+      '<path d="M18 40h64" stroke="#8a5a33" stroke-width="3" stroke-linecap="round" opacity=".35"/>'+
+      '<path d="M22 20c0-6 8-6 8 0s-8 6-8 0M40 14c0-7 9-7 9 0s-9 7-9 0M59 20c0-6 8-6 8 0s-8 6-8 0"'+
+        ' stroke="#e0a86a" stroke-width="3.5" stroke-linecap="round"/>'+
+      '<rect x="14" y="45" width="72" height="10" rx="5" fill="#8a5a33"/>'+
+      '<rect x="88" y="46" width="10" height="7" rx="3.5" fill="#8a5a33"/>'+
+      '<rect x="2" y="46" width="10" height="7" rx="3.5" fill="#8a5a33"/>'+
+      '<path d="M20 55h60c0 22-13 32-30 32S20 77 20 55z" fill="#a86f42"/>'+
+      '<path d="M26 60h48c-1 13-9 20-24 20s-23-7-24-20z" fill="#c98b55"/>'+
+      '<circle cx="42" cy="70" r="5" fill="#f2c14e"/>'+
+      '<circle cx="58" cy="68" r="5" fill="#f2c14e"/>'+
+      '<circle cx="50" cy="78" r="4.5" fill="#6fbf4a"/>'+
+    '</svg>',
+  car:
+    '<svg viewBox="0 0 100 100" fill="none">'+
+      '<g stroke="#b9d3f2" stroke-width="1.6" opacity=".85">'+
+        '<path d="M8 74h84M8 60h84M8 88h84"/><path d="M24 46v50M40 46v50M56 46v50M72 46v50"/>'+
+      '</g>'+
+      '<rect x="26" y="26" width="48" height="34" rx="11" fill="#2f80ed"/>'+
+      '<rect x="34" y="33" width="32" height="16" rx="6" fill="#cfe4ff"/>'+
+      '<rect x="22" y="30" width="6" height="12" rx="3" fill="#1b4f8f"/>'+
+      '<rect x="72" y="30" width="6" height="12" rx="3" fill="#1b4f8f"/>'+
+      '<rect x="22" y="44" width="6" height="12" rx="3" fill="#1b4f8f"/>'+
+      '<rect x="72" y="44" width="6" height="12" rx="3" fill="#1b4f8f"/>'+
+      '<path d="M50 8v13" stroke="#2f80ed" stroke-width="4.5" stroke-linecap="round"/>'+
+      '<path d="m43 16 7 8 7-8" stroke="#2f80ed" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>'+
+    '</svg>',
+  sandwich:
+    '<svg viewBox="0 0 100 100" fill="none">'+
+      '<path d="M10 82h80" stroke="#e6cbb0" stroke-width="4" stroke-linecap="round"/>'+
+      '<path d="M20 68h60c3 0 5-2 5-5v-2H15v2c0 3 2 5 5 5z" fill="#e8ae63"/>'+
+      '<path d="M15 61h70v-5c0-2-2-4-4-4H19c-2 0-4 2-4 4v5z" fill="#dd5f57"/>'+
+      '<path d="M76 57c4 0 7 2 7 5s-3 4-7 3z" fill="#dd5f57"/>'+
+      '<path d="M18 52h64c3 0 5-3 5-6 0-9-9-15-22-15H35c-13 0-22 6-22 15 0 3 2 6 5 6z" fill="#f2c684"/>'+
+      '<path d="M24 43c4-6 12-9 26-9s22 3 26 9" stroke="#fbe0b8" stroke-width="3.5" stroke-linecap="round"/>'+
+      '<circle cx="42" cy="40" r="1.9" fill="#fdf0d8"/><circle cx="54" cy="37" r="1.9" fill="#fdf0d8"/>'+
+      '<circle cx="63" cy="42" r="1.9" fill="#fdf0d8"/>'+
+    '</svg>',
+  /* 给以后的新游戏预留的通用图标：拼图 / 星星 / 小旗 */
+  puzzle:
+    '<svg viewBox="0 0 100 100" fill="none">'+
+      '<rect x="18" y="18" width="64" height="64" rx="12" fill="#9b7fe0"/>'+
+      '<circle cx="50" cy="18" r="9" fill="#9b7fe0"/><circle cx="82" cy="50" r="9" fill="#cfc0f5"/>'+
+      '<rect x="34" y="34" width="32" height="32" rx="7" fill="#efe7fd"/>'+
+    '</svg>',
+  star:
+    '<svg viewBox="0 0 100 100" fill="none">'+
+      '<path d="m50 12 11 24 26 3-19 18 5 26-23-13-23 13 5-26-19-18 26-3z" fill="#ffc61a"/>'+
+      '<path d="m50 26 6 13 14 2-10 10 3 14-13-7-13 7 3-14-10-10 14-2z" fill="#fff2b8"/>'+
+    '</svg>',
+  flag:
+    '<svg viewBox="0 0 100 100" fill="none">'+
+      '<path d="M28 88V14" stroke="#2e9e5b" stroke-width="6" stroke-linecap="round"/>'+
+      '<path d="M31 18h45l-11 15 11 15H31z" fill="#43c07a"/>'+
+    '</svg>'
+};
+
+/* ============================================================
+   ③  读进度：游戏存的是「已通关索引数组」，如 [0,1,3]
+   ============================================================ */
+function readStars(key, total, levelStars, starAwards){
+  try{
+    var raw = localStorage.getItem(key);
+    if(!raw) return 0;
+    var arr = JSON.parse(raw);
+    if(!arr) return 0;
+    if(starAwards){
+      return Object.entries(starAwards).reduce(function(sum, entry){
+        var earned = arr.stars && arr.stars[entry[0]];
+        return sum + (earned === entry[1] ? earned : 0);
+      }, 0);
+    }
+    if(levelStars){
+      return levelStars.reduce(function(sum, maximum, i){
+        var id = "l" + String(i + 1).padStart(2, "0");
+        var level = arr.levels && arr.levels[id];
+        return sum + (level && level.stars === maximum ? maximum : 0);
+      }, 0);
+    }
+    if(Object.prototype.toString.call(arr) === "[object Array]"){
+      var seen = {}, n = 0;
+      for(var i = 0; i < arr.length; i++){
+        var k = String(arr[i]);
+        if(!seen[k]){ seen[k] = 1; n++; }
+      }
+      return Math.min(n, total);
+    }
+    /* 兼容「对象形式」的存档，以后有游戏这么存也不会显示 0 */
+    var m = 0;
+    for(var kk in arr){ if(arr[kk]) m++; }
+    return Math.min(m, total);
+  }catch(e){ return 0; }
+}
+
+/* ============================================================
+   ④  画卡片
+   ============================================================ */
+var STAR_SVG = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="m12 2 2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.3 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z"/></svg>';
+
+function build(){
+  var list = document.getElementById("list");
+  var frag = document.createDocumentFragment();
+
+  GAMES.forEach(function(g){
+    var btn = document.createElement("button");
+    btn.className = "game";
+    btn.setAttribute("data-href", g.file);
+    if(g.theme) btn.setAttribute("data-theme", g.theme);
+
+    var got = readStars(g.starKey, g.total, g.levelStars, g.starAwards);
+
+    btn.innerHTML =
+      '<span class="lv">' + (g.by || "") + '</span>' +
+      '<div class="art">' + (ICONS[g.icon] || ICONS.star) + '</div>' +
+      '<div class="name">' + g.name + '</div>' +
+      (g.tip ? '<div class="tip">' + g.tip + '</div>' : '') +
+      '<div class="prog">' +
+        '<span class="star">' + STAR_SVG + '</span>' +
+        '<span class="' + (got >= g.total ? "done" : "") + '">' + got + '/' + g.total + '</span>' +
+      '</div>';
+
+    frag.appendChild(btn);
+  });
+
+  list.appendChild(frag);
+
+  /* 只有一张卡时不要拉成一整行 */
+  if(GAMES.length === 1){
+    list.style.gridTemplateColumns = "minmax(0,420px)";
+    list.style.justifyContent = "center";
+  }
+}
+
+/* ============================================================
+   ⑤  跳转：必须保留 ?sharecode=...
+   线上站点要求每个子页面都带它，丢了就 403。
+   本地 file:// 打开时文件名是中文的，需要映射。
+   ============================================================ */
+var LV = (location.search.match(/[?&]lv=(\d+)/) || [])[1];
+var IS_LOCAL = location.protocol === "file:";
+
+/* 本地文件名映射。
+   文件名固定为 U1-1.html / U1-2.html / U1-3.html（不带版本号），本地和线上同名，**不需要映射**。
+   版本号只写在文件内部和 README-教学平台 里，文件名永远稳定，家长的 index 链接永远有效。
+   中文名那套已经废了，留着这张表只会挖坑。以后新增游戏一律用英文小写文件名。 */
+var LOCAL_NAME = {};
+
+function go(file, extra){
+  var sc = (location.search.match(/[?&]sharecode=[^&]+/) || [""])[0].replace(/^[?&]/, "");
+  var parts = [];
+  if(sc) parts.push(sc);
+  if(extra) parts.push(extra);
+  location.href = file + (parts.length ? "?" + parts.join("&") : "");
+}
+
+function open(file){
+  /* ?lv=N 只对小车（U1-1）有意义，其它游戏忽略即可 */
+  var extra = (LV && file.indexOf("U1-1") === 0) ? "lv=" + LV : "";
+  if(IS_LOCAL){
+    var f = LOCAL_NAME[file] || file;
+    location.href = f + (extra ? "?" + extra : "");
+    return;
+  }
+  go(file, extra);
+}
+
+document.addEventListener("click", function(e){
+  var el = e.target.closest ? e.target.closest(".game") : null;
+  if(!el) return;
+  open(el.getAttribute("data-href"));
+});
+
+build();
+</script>
+</body>
+</html>

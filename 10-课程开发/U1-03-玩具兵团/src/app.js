@@ -23,6 +23,7 @@ import pickerStyles from './picker.css';
 import campaignStyles from './campaign.css';
 
 const $ = (selector) => document.querySelector(selector);
+const platformHome = $('#platformHome');
 const renderRewardStar = () => '<span class="reward-star" aria-hidden="true"><img src="' + rewardStar +
   '" alt="">' + icon('star') + '</span>';
 const describe = registerBlocks(definitions);
@@ -72,6 +73,7 @@ const sheet = document.createElement('style');
 sheet.textContent = [stylesheet, taskStyles, typeStyles, pickerStyles, campaignStyles].join('\n');
 document.head.append(sheet);
 document.body.classList.add('bridge-sample');
+document.body.classList.toggle('platform-release', Boolean(platformHome));
 document.body.style.setProperty('--program-scrollbar-width', scrollbarWidth + 'px');
 document.title = '第 3 课 · 玩具兵团';
 $('.stage-col').setAttribute('aria-label', '棋盘与运行结果');
@@ -654,6 +656,11 @@ function useLessonTopbar() {
     compactLevel.setAttribute('aria-hidden', 'true');
     compactLevel.textContent = level.chapter === '训练' ? '训练 ' + level.chapterIndex : '第 ' + level.chapterIndex + ' 关';
     $('#crumbBtn .icon').before(compactLevel);
+  } else if (platformHome) {
+    const home = platformHome.content.firstElementChild.cloneNode(true);
+    const sharecode = new URLSearchParams(location.search).get('sharecode');
+    if (sharecode) home.setAttribute('href', 'index.html?' + new URLSearchParams({ sharecode }));
+    $('.topbar-start').append(home);
   } else {
     $('.topbar-start').insertAdjacentHTML('beforeend', '<span class="campaign-top-title" aria-hidden="true">关卡地图</span>');
   }
