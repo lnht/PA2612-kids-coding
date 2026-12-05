@@ -1,6 +1,6 @@
 import * as Blockly from 'blockly/core';
 import {
-  registerBlocks, buildToolbox, THEME, createProgramWorkspace, createResponsiveCategories,
+  registerBlocks, buildToolbox, THEME, createProgramWorkspace, applyGreenCourseTheme, createGreenEditor,
   bindProgramDelete, openCourseStorage, createProgramPreview, sizeProgramPreview, blockKey,
   fingerprintOf, createEventRunner, icon, modal, openLessonPicker,
   openLessonWin, renderLessonTopbar, updateLessonStars,
@@ -67,30 +67,17 @@ let awaitingFinish = false;
 let paletteOpen = false;
 let status = 'idle';
 
+applyGreenCourseTheme();
 const sheet = document.createElement('style');
 sheet.textContent = [stylesheet, taskStyles, typeStyles, pickerStyles, campaignStyles].join('\n');
 document.head.append(sheet);
-document.body.classList.add('bridge-sample', 'lesson-compact-editor');
+document.body.classList.add('bridge-sample');
 document.body.style.setProperty('--program-scrollbar-width', scrollbarWidth + 'px');
 document.title = '第 3 课 · 玩具兵团';
-$('#wsHint').hidden = true;
-$('.hint-toggle').hidden = true;
-$('#scenarioProgress').remove();
 $('.stage-col').setAttribute('aria-label', '棋盘与运行结果');
 $('#btnClear').textContent = '重置';
-const paletteButton = $('#btnPalette');
-const paletteHead = $('.palette-head');
-const paletteTitle = Object.assign(document.createElement('div'), { className: 'palette-title' });
-paletteHead.prepend(paletteTitle);
-paletteTitle.append(paletteHead.querySelector('h2'), paletteButton);
-const categories = createResponsiveCategories(paletteHead.querySelector('.filters'));
-paletteButton.setAttribute('aria-controls', categories.element.id);
-const editorSubhead = Object.assign(document.createElement('div'), { className: 'editor-subhead' });
-const laneLabels = Object.assign(document.createElement('div'), { className: 'lane-labels' });
-laneLabels.setAttribute('aria-label', '角色泳道');
-editorSubhead.append(categories.element, laneLabels);
-$('.editor-canvas').before(editorSubhead);
-$('#btnTaskHelp').insertAdjacentHTML('afterbegin', icon('book'));
+const greenEditor = createGreenEditor();
+const { button: paletteButton, categories, laneLabels } = greenEditor;
 const laneX = (index) => layout.inset + layout.width * index;
 const nameOf = (actor) => level.roleNames?.[actor] ?? roleNames[actor];
 const artOf = (actor) => art.teams.green[actorType(level.board, actor)].src;
@@ -169,8 +156,7 @@ function resizeEditor() {
   const scale = rootsWidth ? Math.min(preferred, Math.max(1, laneRoom - 4) / rootsWidth) : preferred;
   if (Math.abs(workspace.scale - scale) > 0.001) workspace.setScale(scale);
   layout.width = usableWidth / (level.roles.length * workspace.scale);
-  editorSubhead.style.setProperty('--lane-left', paletteOpen ? paletteWidth + 'px' : 'var(--palette-rail)');
-  if (paletteOpen) categories.resize();
+  greenEditor.alignPalette(paletteOpen, paletteWidth);
   canvas.querySelectorAll('.lane-divider').forEach((divider, index) => {
     divider.style.setProperty('--lane-boundary', paletteWidth + (index + 1) * usableWidth / level.roles.length + 'px');
   });
@@ -180,17 +166,7 @@ function resizeEditor() {
 
 function setPalette(open) {
   paletteOpen = open;
-  $('#codePage').classList.toggle('palette-visible', open);
-  $('.code-main').classList.toggle('palette-closed', !open);
-  const label = open ? '收起模块' : '展开模块';
-  paletteButton.setAttribute('aria-label', label);
-  paletteButton.setAttribute('aria-expanded', String(open));
-  paletteButton.title = label;
-  paletteButton.innerHTML = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-    '<rect x="2.5" y="4" width="19" height="16" rx="3"/><path d="M9 4v16 M' +
-    (open ? '16.5 9l-3 3 3 3' : '13.5 9l3 3-3 3') + '"/></svg>';
-  if (open) categories.select();
-  else workspace.getToolbox().clearSelection();
+  greenEditor.setPalette(workspace, open);
   resizeEditor();
 }
 
@@ -584,7 +560,7 @@ function stepRun() {
 }
 
 function openCode() {
-  $('#kitchenTitle').textContent = level.title;
+  $('#stageTitle').textContent = level.title;
   $('#codePage').style.setProperty('--lanes', level.roles.length);
   $('#codePage').dataset.lanes = String(level.roles.length);
   laneLabels.innerHTML = level.roles.map((id) => '<div data-actor="' + id + '"><img src="' +

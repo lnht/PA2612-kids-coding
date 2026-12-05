@@ -409,7 +409,7 @@ async function openMission(page, id, title) {
   assert.equal(await page.$eval('#taskTitle', (node) => node.textContent), title);
   await page.click('#startCode');
   await page.waitForSelector('#codePage:not([hidden]) #ws .blocklySvg');
-  assert.equal(await page.$eval('#kitchenTitle', (node) => node.textContent), title);
+  assert.equal(await page.$eval('#stageTitle', (node) => node.textContent), title);
 }
 
 async function readEventNames(page, kind) {

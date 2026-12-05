@@ -39,11 +39,24 @@ async function run() {
     page.on('request', request => { if (/^https?:/.test(request.url())) failures.push(request.url()); });
     await page.setViewport({ width: 1024, height: 768 });
     await page.goto(url);
+    await page.waitForSelector('.green-route');
+    assert.deepEqual(await page.$eval('#topbar', header => [
+      getComputedStyle(header).backgroundColor, header.getBoundingClientRect().height,
+    ]), ['rgb(76, 131, 49)', 60]);
+    assert.equal(await page.$('#dishArt'), null);
     await page.click('.course-card[href="#next-door"]');
     await page.waitForSelector('#taskPage:not([hidden]) #startCode');
+    assert.ok(await page.$('#taskStage .parcel-route'));
+    await page.waitForSelector('#sampleModules .blocklySvg');
+    assert.equal(await page.$eval('.task-reference', details => details.open), false);
 
     await page.click('#startCode');
     await page.waitForSelector(start);
+    assert.deepEqual(await page.evaluate(() => {
+      const box = selector => document.querySelector(selector).getBoundingClientRect();
+      return [box('.editor-head').height + box('.editor-subhead').height,
+        box('.stage-col').left >= box('.code-main').right, box('#btnRun').height];
+    }), [100, true, 53]);
     for (const type of ['parcel_pick', 'parcel_move', 'parcel_deliver']) await addAction(page, type);
     await page.click('#btnClear');
     await page.waitForSelector('.dialog[open] [value="cancel"]');
@@ -79,6 +92,13 @@ async function run() {
     await page.click('.win-dialog [value="next"]');
     await page.waitForSelector('#mapPage:not([hidden])');
     assert.equal(await page.$$('#mapPage .course-stars.earned').then(nodes => nodes.length), 2);
+    await page.goto(url + '#far-desk/code');
+    for (const width of [390, 320]) {
+      await page.setViewport({ width, height: 844 });
+      await page.waitForSelector('#codePage:not([hidden]) #ws .blocklySvg');
+      assert.ok(await page.$$eval('#crumbBtn, #whoBtn, .lesson-nav button, #btnRun', nodes =>
+        nodes.every(node => { const box = node.getBoundingClientRect(); return box.left >= 0 && box.right <= innerWidth; })));
+    }
     assert.deepEqual(failures, []);
     console.log('PASS 两关离线地图、真实拖拽、单步与连跑、过关与刷新恢复，零网络请求');
   } finally { await browser.close(); }

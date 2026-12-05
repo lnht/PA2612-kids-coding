@@ -1,11 +1,12 @@
 import * as Blockly from 'blockly/core';
 import { registerBlocks, buildToolbox } from '../../program-modules/blocks.js';
-import { createProgramWorkspace, bindProgramFilters, selectProgramCategory } from './editor.js';
+import { createProgramWorkspace, createProgramPreview, sizeProgramPreview } from './editor.js';
 import { createRunner, topBlockOf } from './engine.js';
-import { icon, modal, openLessonPicker, openLessonWin, renderLessonMap, renderLessonTopbar, updateLessonStars } from './lesson-shell.js';
+import { icon, modal, openLessonPicker, openLessonWin, renderLessonTopbar, updateLessonStars } from './lesson-shell.js';
 import { openCourseStorage } from './storage.js';
+import { applyGreenCourseTheme, createGreenEditor, renderGreenRouteMap, renderGreenTask } from './green-course.js';
 
-export function mountSingleRoleCourse({ id, title, mapIcon, definitions, levels, world, storageKey = id + '.v1' }) {
+export function mountSingleRoleCourse({ id, title, mapIcon, role = { label: '机器人', icon: mapIcon }, definitions, levels, world, storageKey = id + '.v1' }) {
   const $ = (selector) => document.querySelector(selector);
   const entries = levels.map((level, index) => ({ ...level, index: index + 1 }));
   const types = new Set(definitions.map(({ type }) => type));
@@ -29,12 +30,40 @@ export function mountSingleRoleCourse({ id, title, mapIcon, definitions, levels,
   const save = () => storage.write(saved);
   const stars = (id) => saved.stars[id] ?? 0;
   const total = () => entries.reduce((sum, entry) => sum + stars(entry.id), 0);
-  let level, workspace, runner, scene, timer;
+  let level, workspace, runner, scene, timer, modulePreview;
   let running = false;
-  const filters = $('.filters');
+  applyGreenCourseTheme();
+  document.body.classList.add('green-single-course');
+  document.body.style.setProperty('--program-scrollbar-width', '19px');
+  const editor = createGreenEditor();
+  const roleLabel = document.createElement('div');
+  const roleArt = document.createElement('img');
+  const roleName = document.createElement('span');
+  roleArt.src = role.icon;
+  roleArt.alt = '';
+  roleName.textContent = role.label;
+  roleLabel.append(roleArt, roleName);
+  editor.laneLabels.append(roleLabel);
+  const codePage = $('#codePage');
+  codePage.dataset.lanes = '1';
+  codePage.style.setProperty('--lanes', '1');
+  $('#btnClear').textContent = '重置';
+  let paletteOpen = true;
+
+  function resizeEditor() {
+    if (!workspace || codePage.hidden) return;
+    Blockly.svgResize(workspace);
+    const width = paletteOpen ? workspace.getToolbox().getFlyout().getWidth() ||
+      parseFloat(getComputedStyle($('.editor-canvas')).getPropertyValue('--palette')) : 0;
+    editor.alignPalette(paletteOpen, width);
+  }
+
+  function setPalette(open) {
+    paletteOpen = open;
+    editor.setPalette(workspace, open);
+    resizeEditor();
+  }
   const result = $('#resultBody');
-  $('#wsHint').hidden = true;
-  $('.hint-toggle').hidden = true;
 
   function go(entry, view) {
     location.hash = entry ? entry.id + (view === 'code' ? '/code' : '') : 'map';
@@ -74,7 +103,7 @@ export function mountSingleRoleCourse({ id, title, mapIcon, definitions, levels,
     scene = world.create(level);
     world.render($('#stage'), scene, level);
     status('idle', '等待试跑');
-    result.textContent = '把动作模块接到「开始」下面，再试跑。';
+    result.innerHTML = '<div class="result-empty"><strong>等待试跑</strong><p>把动作模块接到「开始」下面，再试跑。</p></div>';
   }
 
   function runStep(continuous) {
@@ -127,6 +156,8 @@ export function mountSingleRoleCourse({ id, title, mapIcon, definitions, levels,
 
   function route() {
     stop();
+    modulePreview?.dispose();
+    modulePreview = undefined;
     if (workspace) {
       persist();
       workspace.dispose();
@@ -136,35 +167,45 @@ export function mountSingleRoleCourse({ id, title, mapIcon, definitions, levels,
     const [routeId, requested] = location.hash.slice(1).split('/');
     level = entries.find(({ id }) => id === routeId);
     const page = !level ? 'map' : requested === 'code' ? 'code' : 'task';
+    document.body.classList.toggle('show-task', page === 'task');
+    $('#topbar').classList.toggle('topbar-with-mission', Boolean(level));
     for (const pane of ['map', 'task', 'code']) $('#' + pane + 'Page').hidden = pane !== page;
     renderLessonTopbar($('#topbar'), { title, mapHref: '#map', homeHref: null, level, count: entries.length, page,
       earned: level ? stars(level.id) : 0, total: total(), onPage: view => go(level, view),
       onPicker: () => openLessonPicker({ levels: entries, current: level, stars, mapHref: '#map',
         onSelect: id => go(entries.find(entry => entry.id === id), 'task') }),
     });
+    if (level) {
+      const compact = document.createElement('span');
+      compact.className = 'compact-level';
+      compact.setAttribute('aria-hidden', 'true');
+      compact.textContent = level.index + '/' + entries.length;
+      $('#crumbBtn').append(compact);
+    }
     if (page === 'map') {
-      renderLessonMap($('#mapPage'), { title, course: '编程练习', prompt: '选择一个任务开始。',
-        levels: entries, recent: entries.find(entry => entry.id === saved.last), stars, image: () => mapIcon });
+      renderGreenRouteMap($('#mapPage'), { title, levels: entries, stars, image: mapIcon });
     } else {
       saved.last = level.id;
       save();
       if (page === 'task') {
-        $('#taskPage').innerHTML = '<div class="task-brief"><h1 id="taskTitle"></h1><p></p></div>' +
-          '<div class="task-design"><h2>任务说明</h2><details class="reference"><summary>提示</summary><p></p></details>' +
-          '<div class="design-footer"><a class="button primary" id="startCode">去编程</a></div></div>';
-        $('#taskTitle').textContent = level.title;
-        $('.task-brief p').textContent = level.goal;
-        $('.reference p').textContent = level.hint;
-        $('#startCode').href = '#' + level.id + '/code';
+        renderGreenTask($('#taskPage'), {
+          title: level.title, story: level.story, goal: level.goal, codeHref: '#' + level.id + '/code',
+          sections: '<section class="task-section"><h3>本关用到的程序模块</h3><div class="concept-preview" id="sampleModules"></div></section>' +
+            '<details class="task-section task-reference"><summary>参考做法</summary><p data-hint></p></details>',
+        });
+        const host = $('#sampleModules');
+        modulePreview = createProgramPreview(host, level.blocks.map(type => ({ type })));
+        sizeProgramPreview(host, modulePreview, 0.68);
+        $('[data-hint]').textContent = level.hint;
+        world.render($('#taskStage'), world.create(level), level);
       } else {
-        $('#kitchenTitle').textContent = level.title;
+        $('#stageTitle').textContent = level.title;
         const toolbox = buildToolbox(level.blocks, describe);
+        codePage.classList.add('palette-visible');
         $('.code-main').classList.remove('palette-closed');
-        $('#btnPalette').setAttribute('aria-expanded', 'true');
-        $('#btnPalette').textContent = '收起模块';
-        workspace = createProgramWorkspace('ws', toolbox, 0.8);
-        bindProgramFilters(filters, toolbox, index => selectProgramCategory(workspace, filters, index));
-        selectProgramCategory(workspace, filters, 0);
+        workspace = createProgramWorkspace('ws', toolbox, 0.8, { withGrid: false });
+        editor.categories.mount(workspace, toolbox);
+        setPalette(true);
         if (saved.drafts[level.id]) {
           try { Blockly.serialization.workspaces.load(saved.drafts[level.id], workspace); }
           catch { workspace.clear(); }
@@ -208,18 +249,12 @@ export function mountSingleRoleCourse({ id, title, mapIcon, definitions, levels,
       actions: '<button class="button primary" autofocus>回到编程</button>' });
     dialog.querySelector('.dlg-text').textContent = level.goal + ' ' + level.hint;
   };
-  $('#btnPalette').onclick = () => {
-    const toolbox = workspace.getToolbox();
-    const open = $('#btnPalette').getAttribute('aria-expanded') === 'true';
-    if (open) toolbox.clearSelection();
-    else selectProgramCategory(workspace, filters, Number(filters.querySelector('[aria-pressed="true"]')?.dataset.category ?? 0));
-    $('.code-main').classList.toggle('palette-closed', open);
-    $('#btnPalette').setAttribute('aria-expanded', String(!open));
-    $('#btnPalette').textContent = open ? '展开模块' : '收起模块';
-    Blockly.svgResize(workspace);
-  };
+  editor.button.onclick = () => setPalette(!paletteOpen);
   window.addEventListener('hashchange', route);
-  window.addEventListener('resize', () => { if (workspace) Blockly.svgResize(workspace); });
+  window.addEventListener('resize', () => {
+    resizeEditor();
+    if (modulePreview) sizeProgramPreview($('#sampleModules'), modulePreview, 0.68);
+  });
   window.addEventListener('pagehide', () => { if (workspace) persist(); });
   route();
 }

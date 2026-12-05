@@ -1,5 +1,5 @@
 import {
-  icon,
+  icon, renderGreenTask,
 } from '../../lesson-kit/index.js';
 import { renderRadioPractice } from './radio-practice.js';
 import courseMap from './assets/course-map.webp';
@@ -117,15 +117,11 @@ export function renderCourseMap(container, { levels, stars, recent }) {
 }
 
 export function renderTask(container, level, visuals) {
-  container.innerHTML = '<aside class="task-brief" aria-labelledby="taskTitle"><p class="task-panel-title">本关任务</p>' +
-    '<h1 id="taskTitle" tabindex="-1">' + level.title + '</h1><p class="task-story">' + level.story + '</p>' +
-    '<p class="task-goal">' + level.goal + '</p>' +
-    '<p class="task-campaign-details">' + (level.opposition ? '<span>阻击部队 · ' + level.opposition + '</span>' : '') +
-    '<span>过关授衔 · ' + level.rank + '</span></p>' +
-    '<div class="task-board" id="taskStage"></div></aside>' +
-    '<section class="task-design" aria-labelledby="designTitle"><h2 class="task-panel-title" id="designTitle">任务说明</h2>' +
-    '<div class="task-reading" role="region" aria-labelledby="designTitle" tabindex="0">' + taskSections(level, visuals) + '</div>' +
-    '<footer class="task-footer"><a class="button primary" id="startCode" href="' + codeLink(level) + '">去编程 ' + icon('arrow') + '</a></footer></section>';
+  const details = '<p class="task-campaign-details">' +
+    (level.opposition ? '<span>阻击部队 · ' + level.opposition + '</span>' : '') +
+    '<span>过关授衔 · ' + level.rank + '</span></p>';
+  renderGreenTask(container, { title: level.title, story: level.story, goal: level.goal,
+    details, sections: taskSections(level, visuals), codeHref: codeLink(level) });
 }
 
 export const renderHelp = (level, visuals) =>

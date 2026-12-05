@@ -8,3 +8,4 @@ export { openCourseStorage } from './src/storage.js';
 export { programControls } from './src/presets.js';
 export { createResponsiveCategories } from './src/categories.js';
 export { mountSingleRoleCourse } from './src/single-role.js';
+export { applyGreenCourseTheme, createGreenEditor, renderGreenTask } from './src/green-course.js';

@@ -1,30 +1,3 @@
-.bridge-sample .task-page {
-  --task-space: clamp(10px, 1.12vw, 17px);
-  width: min(1740px, 100%); padding: clamp(13px, 1.76vw, 27px) clamp(12px, 1.05vw, 16px) 25px;
-  grid-template-columns: minmax(0, 34.4%) minmax(0, 1fr); gap: clamp(10px, .85vw, 13px); align-items: stretch;
-}
-.bridge-sample .task-page :is(.task-brief, .task-design) {
-  min-width: 0; min-height: 0; border: 1px solid var(--panel-line); border-radius: clamp(17px, 1.7vw, 26px);
-  box-shadow: 0 2px 0 #e7d6bc90, 0 3px 7px #5d391b14; background: var(--brand-surface);
-}
-.bridge-sample .task-brief { display: flex; flex-direction: column; gap: clamp(13px, 1.6vw, 25px); padding: clamp(15px, 1.8vw, 28px); }
-.bridge-sample .task-brief .task-panel-title,
-.bridge-sample .task-design .task-panel-title {
-  display: flex; align-items: center; gap: .37em; margin: 0; color: var(--title-ink);
-}
-.bridge-sample .task-panel-title::before,
-.bridge-sample .task-section > h3::before {
-  content: ''; display: inline-block; flex: none; width: clamp(4px, .56vw, 9px); height: 1.05em;
-  background: #dca34f; border-radius: 7px;
-}
-.bridge-sample .task-brief h1 {
-  margin: clamp(2px, .62vw, 10px) 0 0; color: var(--title-ink);
-  text-wrap: balance;
-}
-.bridge-sample .task-brief :is(.task-story, .task-goal) {
-  margin: 0; color: #4d3526;
-}
-.bridge-sample .task-brief .task-goal { margin-top: -.55em; }
 .bridge-sample .task-board { margin: 4px 0 0; }
 .bridge-sample .task-board .board-frame {
   grid-template: minmax(20px, auto) auto / clamp(16px, 1.7vw, 26px) minmax(0, 1fr);
@@ -32,26 +5,6 @@
 }
 .bridge-sample .task-board .bridge-board { margin-top: 4px; }
 .bridge-sample .task-board :is(.board-status, .heading) { display: none; }
-.bridge-sample .task-design { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
-.bridge-sample .task-design .task-panel-title { flex: none; padding: clamp(13px, 1.35vw, 21px) clamp(16px, 1.9vw, 29px) clamp(12px, 1.45vw, 22px); }
-.bridge-sample .task-reading {
-  min-height: 0; flex: 1 1 auto; overflow-y: auto; overscroll-behavior-y: contain; scrollbar-gutter: stable;
-  scrollbar-width: thin; scrollbar-color: #d4c9b7 #fbf7ee; padding: 2px var(--task-space) var(--task-space);
-  display: grid; grid-auto-rows: max-content; align-content: start; gap: clamp(11px, 1.34vw, 20px);
-}
-.bridge-sample .task-reading:focus-visible { outline: 2px solid var(--green); outline-offset: -3px; }
-.bridge-sample .task-section {
-  min-width: 0; padding: clamp(9px, 1.05vw, 16px) clamp(12px, 1.5vw, 23px);
-  border: 1px solid var(--panel-line); border-radius: clamp(13px, 1.5vw, 23px);
-  background: #fcf8f0; box-shadow: 0 1px 0 #e6d7bdba; color: #433d36;
-  font-size: clamp(15px, 1.57vw, 24px); font-weight: 640; line-height: 1.46;
-}
-.bridge-sample .task-section > h3 {
-  display: flex; align-items: center; gap: .34em; margin: 0 0 .27em;
-  color: var(--title-ink); font-weight: 900; font-size: clamp(18px, 2.04vw, 31px); line-height: 1.24;
-}
-.bridge-sample .task-section p { margin: 0; }
-.bridge-sample .task-section p + p { margin-top: .16em; }
 .bridge-sample .radio-practice { font: var(--type-body); }
 .bridge-sample .radio-practice > h3 { font: var(--type-section); }
 .radio-practice-roles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-block: 10px; }
@@ -132,31 +85,9 @@
 }
 .bridge-sample .task-flow-paths > div { padding: .2em .35em; }
 .bridge-sample .task-flow-paths strong { display: block; margin-bottom: .12em; color: var(--title-ink); }
-.bridge-sample .task-footer {
-  flex: none; display: flex; justify-content: flex-end; padding: clamp(9px, 1vw, 15px) clamp(13px, 1.45vw, 22px) clamp(12px, 1.4vw, 21px);
-  background: #faf5eb; border-top: 1px solid #f0e7d9;
-}
-.bridge-sample .task-footer #startCode {
-  min-height: 48px; min-width: 136px; justify-content: center;
-  border-radius: clamp(14px, 1.9vw, 29px); background: var(--leaf-face); border-color: var(--green-edge);
-  box-shadow: inset 0 1px #b0c58cbd, 0 4px 0 var(--green-edge), 0 6px 6px #26371826;
-}
-.bridge-sample .task-footer #startCode:hover { background: #41742d; }
-.bridge-sample .task-footer #startCode .icon { width: 1em; height: 1em; }
 .mission-help .dlg-text { margin-bottom: 10px; }
 .mission-help .task-section, .mission-help .task-reading-pair { margin: 0 0 10px; }
 .mission-help .task-reading-pair .task-section { margin: 0; }
-@media (min-width: 600px) {
-  body.bridge-sample.show-task { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
-  .bridge-sample.show-task > .topbar { flex: none; }
-  .bridge-sample.show-task > main { flex: 1 1 auto; min-height: 0; }
-  .bridge-sample .task-page { height: 100%; grid-template-rows: minmax(0, 1fr); }
-  .bridge-sample .task-brief { overflow-y: auto; }
-}
-@media (max-width: 599px) {
-  .bridge-sample .task-page { grid-template-columns: minmax(0, 1fr); }
-  .bridge-sample .task-reading { overflow: visible; }
-}
 @media (max-width: 730px) {
   .bridge-sample :is(.task-reading-pair, .task-program-examples, .task-signal-pair) { grid-template-columns: minmax(0, 1fr); }
   .bridge-sample .task-signal-pair > .icon { justify-self: center; transform: rotate(90deg); }

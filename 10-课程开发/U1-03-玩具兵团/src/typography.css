@@ -1,31 +1,4 @@
-.bridge-sample {
-  --type-family: system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
-  --type-page: 700 1.75rem/2.25rem var(--type-family);
-  --type-heading: 700 1.375rem/1.75rem var(--type-family);
-  --type-section: 700 1.125rem/1.5rem var(--type-family);
-  --type-body: 400 1rem/1.625rem var(--type-family);
-  --type-control: 600 1rem/1.375rem var(--type-family);
-  --type-secondary: 600 .875rem/1.25rem var(--type-family);
-  --type-caption: 600 .75rem/1.125rem var(--type-family);
-}
-
-.bridge-sample :is(.editor-head h2, .stage-card > .kitchen-title, .result-title) {
-  font: var(--type-section);
-}
-.bridge-sample :is(.task-brief .task-story, #resultBody) {
-  font: var(--type-body);
-}
-.bridge-sample #resultBody :is(.res-head, .result-empty strong) {
-  font: var(--type-control);
-}
-
 /* Shared typography for all task pages. */
-.bridge-sample .task-page .task-brief h1 {
-  font: var(--type-page);
-}
-.bridge-sample .task-page .task-panel-title {
-  font: var(--type-heading);
-}
 .bridge-sample .task-page .task-section > h3,
 .bridge-sample.type-pilot .mission-help .task-section > h3 {
   font: var(--type-section);
@@ -62,5 +35,5 @@
 }
 
 .bridge-sample.type-pilot .code-page { --palette-base: 214px; --palette-open-width: 257px; --lane-minimum: 166px; }
-.bridge-sample.type-pilot :is(.stage-card > .kitchen-title, .result-header) { min-height: 52px; }
+.bridge-sample.type-pilot :is(.stage-card > .stage-title, .result-header) { min-height: 52px; }
 .bridge-sample.type-pilot #resultBody .res-where { font: var(--type-secondary); }

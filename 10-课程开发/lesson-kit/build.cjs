@@ -83,9 +83,12 @@ const escapeHtml = (value) => String(value).replace(/[&<>"']/g, char =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 
 async function buildHtml({ entryPoint, debug = false, title, stageLabel = '舞台与运行结果',
-  styles = {}, extraMarkup = '', favicon = true } = {}) {
+  styles = {}, extraMarkup = '', favicon = true, theme = 'legacy' } = {}) {
   if (!entryPoint || !title) throw new Error('构建需要 entryPoint 和 title');
+  if (!['legacy', 'green'].includes(theme)) throw new Error('未知的课程页面框架：' + theme);
+  const shell = theme === 'green' ? 'green-shell.html' : 'shell.html';
   const slots = {
+    GREEN_BASE_STYLE: theme === 'green' ? '<style>' + fs.readFileSync(path.join(ROOT, 'src/green-base.css'), 'utf8') + '</style>' : '',
     TITLE: escapeHtml(title),
     STAGE_LABEL: escapeHtml(stageLabel),
     FAVICON: favicon ? '<link rel="icon" href="data:,">' : '',
@@ -95,7 +98,7 @@ async function buildHtml({ entryPoint, debug = false, title, stageLabel = '舞�
     PROGRAM_MODULE_STYLE: '<style>' + fs.readFileSync(MODULE_STYLES, 'utf8') + '</style>',
     LESSON_DIALOG_STYLE: '<style>' + fs.readFileSync(DIALOG_STYLES, 'utf8') + '</style>',
   };
-  const tpl = fs.readFileSync(path.join(ROOT, 'src/shell.html'), 'utf8')
+  const tpl = fs.readFileSync(path.join(ROOT, 'src', shell), 'utf8')
     .replace(/<!--([A-Z_]+)-->/g, (token, key) => slots[key] ?? styles[key] ?? token)
     .replace(/<!--COURSE_STYLE_[A-Z_]+-->/g, '');
   const media = mediaMap();
@@ -108,4 +111,8 @@ async function buildHtml({ entryPoint, debug = false, title, stageLabel = '舞�
   return tpl.replace('<!--BUNDLE-->', () => inject);
 }
 
-module.exports = { buildHtml };
+function buildGreenLessonHtml(options) {
+  return buildHtml({ ...options, theme: 'green' });
+}
+
+module.exports = { buildHtml, buildGreenLessonHtml };

@@ -34,10 +34,10 @@
 }
 .lesson-compact-editor .palette-head { display: grid; }
 .lesson-compact-editor .program-head { align-items: center; row-gap: 3px; }
-.lesson-compact-editor :is(.palette-title h2, .program-head h2, .kitchen-title, .result-title) {
+.lesson-compact-editor :is(.palette-title h2, .program-head h2, .stage-title, .result-title) {
   color: var(--title-ink, var(--ink)); display: flex; align-items: center; gap: 7px;
 }
-.lesson-compact-editor :is(.program-head h2, .kitchen-title, .result-title)::before,
+.lesson-compact-editor :is(.program-head h2, .stage-title, .result-title)::before,
 .lesson-compact-editor.type-pilot .palette-title h2::before {
   content: ''; inline-size: clamp(3px, .38vw, 6px); block-size: 1em; flex: none;
   border-radius: 5px; background: #cb964b;

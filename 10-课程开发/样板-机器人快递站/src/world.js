@@ -20,17 +20,28 @@ export const world = {
   judge: (state, level) => state.delivered === level.boxes
     ? { ok: true, message: '包裹已送到。' }
     : { ok: false, message: '签收台还没收到包裹。' },
-  render(host, state, level) {
+  render(host, state, level, art) {
     host.replaceChildren();
     const route = document.createElement('ol');
     route.className = 'parcel-route';
+    route.style.setProperty('--stops', level.destination + 1);
+    route.setAttribute('aria-label', '送件线路');
     for (let position = 0; position <= level.destination; position++) {
       const cell = document.createElement('li');
-      cell.textContent = position === 0 ? '取件台' : position === level.destination ? '签收台' : '第 ' + position + ' 格';
+      const label = document.createElement('span');
+      label.textContent = position === 0 ? '取件台' : position === level.destination ? '签收台' : '第 ' + position + ' 格';
+      const picture = document.createElement('img');
+      picture.alt = '';
       if (position === state.position) {
         cell.setAttribute('aria-current', 'step');
-        cell.textContent += state.carrying ? ' · 机器人带着包裹' : ' · 机器人';
+        picture.src = art.robot;
+        picture.alt = state.carrying ? '带着包裹的机器人' : '机器人';
+      } else if ((position === 0 && state.waiting) || (position === level.destination && state.delivered)) {
+        picture.src = art.parcel;
+        picture.alt = '包裹';
       }
+      if (picture.hasAttribute('src')) cell.append(picture);
+      cell.append(label);
       route.append(cell);
     }
     host.append(route);

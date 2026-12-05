@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><!--TITLE--></title><!--FAVICON-->
+<!--GREEN_BASE_STYLE-->
+<!--DESIGN_TOKENS-->
+<!--PROGRAM_MODULE_STYLE-->
+<!--LESSON_DIALOG_STYLE-->
+<!--COMPACT_EDITOR_STYLE-->
+</head>
+<body>
+<header class="topbar" id="topbar"></header>
+<main>
+  <section class="lesson-page map-page" id="mapPage" aria-labelledby="mapTitle" hidden></section>
+  <section class="lesson-page task-page" id="taskPage" aria-labelledby="taskTitle" hidden></section>
+  <section class="code-page" id="codePage" aria-label="编程" hidden>
+    <section class="code-main" aria-labelledby="programTitle">
+      <div class="editor-head">
+        <div class="palette-head">
+          <h2>程序模块</h2>
+          <div class="filters" aria-label="程序模块分类" role="group"></div>
+        </div>
+        <div class="program-head">
+          <h2 id="programTitle" tabindex="-1">我的程序</h2>
+          <div class="program-actions">
+            <button class="quiet" id="btnPalette" type="button">收起模块</button>
+            <button class="quiet" id="btnTaskHelp" type="button">任务说明</button>
+          </div>
+        </div>
+      </div>
+      <div class="editor-canvas"><div id="ws"></div></div>
+      <div class="runbar">
+        <div class="run-status" id="runStatus" data-state="idle" role="status">
+          <span class="status-dot" aria-hidden="true"></span><span id="ptrLabel">等待试跑</span>
+        </div>
+        <div class="run-actions">
+          <button id="btnClear" class="quiet" type="button">重置</button>
+          <button id="btnStep" class="button" type="button">执行一步</button>
+          <button id="btnRun" class="button primary" type="button">运行全部</button>
+        </div>
+      </div>
+    </section>
+    <aside class="stage-col" aria-label="<!--STAGE_LABEL-->">
+      <section class="stage-card" aria-labelledby="stageTitle">
+        <h2 class="stage-title" id="stageTitle"><!--TITLE--></h2>
+        <div class="stage" id="stage"></div>
+      </section>
+      <section class="result-panel" aria-labelledby="resultTitle">
+        <header class="result-header"><h2 class="result-title" id="resultTitle">运行结果</h2></header>
+        <div id="resultBody" role="status" aria-live="polite"></div>
+      </section>
+    </aside>
+  </section>
+</main>
+<div id="toast" role="status"></div>
+<!--COURSE_MARKUP-->
+<!--BUNDLE-->
+</body>
+</html>
