@@ -1,0 +1,22 @@
+.stage-figures { display: flex; align-items: end; justify-content: center; gap: 3px; }
+.robot svg { display: block; width: 99px; height: auto; }
+.robot .arm-right { transform-origin: 75px 87px; }
+.robot.stir .arm-right, .robot.plate .arm-right { animation: stir .23s ease-in-out; }
+.robot.shock { animation: shake .2s ease-in-out; }
+@keyframes stir { 50% { transform: rotate(-30deg); } }
+@keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+.pan-wrap { position: relative; width: 122px; margin: 0 12px 8px 0; }
+.pan { position: relative; height: 69px; border: 4px solid #37374b; border-radius: 50%; background: #53546b; box-shadow: inset 0 -4px #38394e, 0 4px #ad95d0; }
+.pan::after { content: ""; position: absolute; top: 24px; right: -18px; width: 18px; height: 8px; border-radius: 5px; background: #37374b; }
+.pan-inner { position: absolute; inset: 6px 8px; }
+.food { position: absolute; z-index: 1; display: block; }
+.food.egg { width: 62%; height: 60%; left: 10%; top: 13%; border-radius: 54% 46% 48% 52%; background: #ffe6ad; border: 3px solid #ffd176; }
+.pan.v-golden .food.egg, .pan.v-mixed .food.egg { background: #ffd249; border-color: #f4a620; }
+.pan.v-burnt .food.egg { background: #88573f; border-color: #503240; }
+.food.tomato { width: 55%; height: 58%; right: 14%; bottom: 12%; border-radius: 45% 55% 57% 43%; border: 3px solid #d63e39; background: #ff7664; box-shadow: inset 0 0 0 4px #ffac82; }
+.pan.v-soft .food.tomato { height: 40%; width: 64%; background: #ed4e3a; box-shadow: inset 0 2px #ff9675; }
+.oil { position: absolute; inset: 17% 27%; border-radius: 50%; background: #b9a45a; }
+.side-plate { position: absolute; right: -6px; top: -17px; z-index: 2; width: 40px; height: 25px; border-radius: 50%; border: 3px solid #9d80cb; background: white; }
+.side-plate::after { content: ""; position: absolute; inset: 4px 6px; border-radius: 50%; background: #ffcd49; }
+.served-dish { display: block; width: min(100%, 380px); height: auto; border-radius: 9px; aspect-ratio: 3/2; object-fit: cover; }
+.food-status { min-height: 22px; font-size: 13px; font-weight: 750; text-align: center; color: #382c50; }

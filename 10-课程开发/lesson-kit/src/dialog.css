@@ -1,0 +1,69 @@
+.dialog {
+  --dlg-width: 510px;
+  --dlg-accent: var(--brand-primary, #4c8331);
+  --dlg-ink: #422c1e;
+  --dlg-edge: #c79d70;
+  --dlg-button-edge: #e2ceb0;
+  --dlg-button-face: linear-gradient(#fffefa, #faf1e1);
+  width: min(var(--dlg-width), calc(100% - 24px));
+  max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px);
+  margin: auto; padding: 0; overflow: hidden;
+  border: 2px solid var(--dlg-edge); border-radius: 24px;
+  color: var(--dlg-ink); background: #fdf9f1;
+  box-shadow: 0 5px 0 #70512f42, 0 20px 65px #261a1954;
+}
+.dialog[open] { display: flex; flex-direction: column; }
+.dialog::backdrop { background: #29343e73; }
+.dialog.small { --dlg-width: 440px; }
+.dialog.grouped-picker { --dlg-width: 840px; }
+.dialog.mission-help { --dlg-width: 720px; }
+
+.dialog .dlg-header { flex: none; position: relative; }
+.dialog .dlg-title {
+  display: flex; align-items: center; justify-content: center; gap: clamp(8px, 1.7vw, 18px);
+  margin: 0; padding: 23px 60px 19px; text-align: center;
+  color: var(--dlg-ink); font-size: 26px; font-weight: 850; line-height: 1.25; overflow-wrap: anywhere;
+}
+.dialog .dlg-title::before,
+.dialog .dlg-title::after {
+  content: ''; flex: 0 1 64px; height: 2px; border-radius: 2px; background: #ceb28c;
+}
+.dialog .dlg-close {
+  position: absolute; top: 13px; right: 15px; width: 44px; height: 44px; padding: 0;
+  border: 1px solid #d6ba93; border-radius: 50%; color: var(--dlg-ink);
+  background: var(--dlg-button-face); font-size: 24px; line-height: 1;
+}
+.dialog .dlg-close:hover { background: #f5eadd; }
+.dialog .dlg-content {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  padding: 0 20px 4px; scrollbar-width: thin; scrollbar-color: #b8a68e transparent;
+}
+.dialog .dlg-text { color: #5b4a3c; font-size: 16px; line-height: 1.6; }
+.dialog .dlg-actions {
+  flex: none; display: flex; justify-content: var(--dlg-action-align, flex-end); flex-wrap: wrap; gap: 8px 10px;
+  margin: 0; padding: 15px 20px 18px;
+}
+.dialog :is(.dlg-content, .dlg-actions):empty { display: none; }
+.dialog .dlg-input {
+  flex: 0 0 100%; min-width: 0; min-height: 44px; padding: 8px 12px;
+  border: 1px solid var(--dlg-button-edge); border-radius: 12px; background: #fffefa;
+  color: var(--dlg-ink); font: inherit;
+}
+.dialog .dlg-actions .button {
+  min-width: 100px; min-height: 44px; padding: 6px 15px;
+  border: 1px solid var(--dlg-button-edge); border-radius: 12px; color: var(--dlg-ink);
+  background: var(--dlg-button-face); box-shadow: 0 3px #ebdabe;
+}
+.dialog .dlg-actions .button.primary {
+  color: white; border-color: #365e24; background: var(--dlg-accent); box-shadow: 0 3px #365e24;
+}
+.dialog .dlg-actions .button.danger {
+  color: white; border-color: #792929; background: #a33535; box-shadow: 0 3px #792929;
+}
+.dialog .dlg-actions .button:hover { filter: brightness(.97); }
+.dialog .dlg-actions .button:active { transform: translateY(1px); }
+
+@media (max-width: 540px) {
+  .dialog .dlg-title { font-size: 22px; }
+  .dialog .dlg-content, .dialog .dlg-actions { padding-inline: 12px; }
+}

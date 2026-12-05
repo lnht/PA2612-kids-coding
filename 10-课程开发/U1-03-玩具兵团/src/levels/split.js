@@ -1,40 +1,38 @@
-import { broadcast, chain, go, receive, start, step } from './scripts.js';
+import { broadcast, chain, go, receive, result, start, step, target } from './scripts.js';
 
-const roles = ['foot', 'tank', 'tank2'];
-const roleNames = { tank: '北坦克', tank2: '南坦克' };
-const actorTypes = { tank2: 'tank' };
-const splitExample = ['一条广播，两个接收程序', '北坦克和南坦克都选「分头出发」。两个接收脚本都启动，各做自己的任务。',
-  [broadcast('depart'), chain(receive('depart'), go('east', 3)), chain(receive('depart'), go('east', 2))]];
-
-export const twoReceivers = {
+export const radarRelay = {
   id: 'two-receivers',
-  starterActor: 'foot',
-  title: '一条消息，两路出发',
-  roles, roleNames, stars: 1,
-  signals: ['depart', 'clear'],
-  requiredSignals: ['depart'],
-  destinations: { tank2: 'C3' },
-  story: '北坦克清除旗台守卫，南坦克到 C3 接应。士兵用电台一次通知两辆坦克。',
-  goal: '编写一条「分头出发」广播，让南坦克到 C3、北坦克清除守卫、士兵夺旗。把一个接收脚本上下拖动，再试一次。',
-  questions: ['一条广播可以叫醒几个角色？', '把南坦克的程序往下拖，它还能收到吗？'],
-  readyText: '试着预测哪两个角色会收到同一条消息。',
-  teaching: [splitExample],
-  hints: [
-    '先说清楚士兵要发哪条消息，以及谁会听到它。',
-    '两辆坦克收的是同一条消息。沿棋盘分别指一指，北坦克要去哪，南坦克要去哪？',
-    '第一次试跑后，拖住南坦克的「当收到」，把整段上下移动，再核对两条接收记录。',
-  ],
+  starterActor: 'launcher',
+  title: '雷达接力',
+  roles: ['foot', 'tank', 'launcher'],
+  stars: 1,
+  signals: ['engage', 'support', 'clear'],
+  legacyOwners: { 'foot-start': 'foot', launcher: 'launcher' },
+  surroundExample: true,
   board: {
-    rows: 4, columns: 8, flag: 'D8', actorTypes,
-    starts: { foot: ['D1'], tank: ['A1'], tank2: ['C1'] },
+    rows: 4, columns: 8, flag: 'D8', hides: ['B6'], hills: ['C6'], ammo: 1,
+    starts: { foot: ['D1'], tank: ['B1'], launcher: ['A1'] },
   },
-  scenarios: [{ id: 'A', enemies: { A5: 'tank' } }],
-  blocks: ['go_east', 'broadcast', 'shell', 'flag'],
+  scenarios: [{ id: 'A', enemies: { B6: 'tank', B8: 'tank' } }, { id: 'B', enemies: { B6: 'plane', B8: 'tank' } }],
+  blocks: ['shell', 'missile', 'flag', 'broadcast', 'radar', 'radar_result', 'if_else'],
+  story: '前方有一张编号为 1 的问号卡，后面还有一辆看得见的红方坦克。侦察机会飞过问号格并回传结果。',
+  goal: '清除所有红方棋子，最后由士兵夺旗。可以让导弹车先侦察和打击，再通知坦克，最后由坦克通知士兵。',
+  questions: ['如果问号卡翻出飞机，导弹要留给谁？', '导弹命中后该叫谁？谁来通知士兵？'],
+  teaching: [
+    ['先呼叫雷达，再查看', '积木里的「?-1」对应舞台上的 1 号问号卡。先探测，再看它是哪种棋子。', [target('radar', 'B6'), result('B6', 'tank')]],
+    ['一枚导弹，两个目标', '导弹车命中一个目标后通知坦克。坦克走到另一个目标旁边，再选方向发射炮弹。', [target('missile', 'B6'), target('shell', 'east')]],
+  ],
+  hints: [
+    '先呼叫雷达探明「?-1」。把导弹留给坦克打不到的目标；同一个坐标也能命中探明后的坦克。',
+    '导弹命中后广播「坦克出发」。坦克沿本行走到剩下的目标旁边。',
+    '坦克打击成功后广播「可以夺旗」，士兵收到再出发。',
+  ],
   scripts: [
-    { id: 'foot-start', actor: 'foot', y: 20, body: (ref) => chain(start(), ref && broadcast('depart')) },
-    { id: 'foot-flag', actor: 'foot', y: 142, body: () => chain(receive('clear'), go('east', 7), step('flag')) },
-    { id: 'north', actor: 'tank', y: 56, body: () => chain(receive('depart'), go('east', 3), step('shell'), broadcast('clear')) },
-    { id: 'south', actor: 'tank2', y: 155, body: () => chain(receive('depart'), go('east', 2)) },
+    { id: 'launcher-start', actor: 'launcher', y: 20, body: () =>
+      chain(start(), target('radar', 'B6'), target('missile', 'B6'), broadcast('engage')) },
+    { id: 'foot-flag', actor: 'foot', y: 260, body: () => chain(receive('clear'), go('east', 7), step('flag')) },
+    { id: 'tank', actor: 'tank', y: 54, body: () =>
+      chain(receive('engage'), go('east', 6), target('shell', 'east'), broadcast('clear')) },
   ],
 };
 
@@ -42,36 +40,31 @@ export const twoRoutes = {
   id: 'two-routes',
   starterActor: 'foot',
   title: '双路开道',
-  roles, roleNames, stars: 2,
+  roles: ['foot', 'tank', 'tank2'],
+  roleNames: { tank: '坦克1', tank2: '坦克2' },
+  stars: 2,
   signals: ['depart', 'northReady', 'clear'],
-  requiredSignals: ['depart', 'northReady', 'clear'],
-  story: '两辆红队坦克分别守在北路和南路。北坦克清除守卫后，还要让南坦克知道北路已经打通。',
-  goal: '给两辆坦克编排路线。南坦克先去 C3 等待，收到「北路畅通」后清除南路守卫，再通知士兵夺旗。',
-  questions: ['南坦克第一次收到消息要停在哪里？', '哪个消息能让它继续？'],
-  readyText: '先画出两辆坦克的停靠格，再决定在哪里发信。',
-  teaching: [
-    ['先分路，再接力', '两辆坦克先收到「分头出发」。南坦克先到 C3；等「北路畅通」再开启自己的第二段程序。',
-      [receive('depart'), chain(receive('northReady'), go('east', 3))]],
-  ],
-  hints: [
-    '先找出挡住北坦克的土堆，再在棋盘上找一条绕开的路线。',
-    '南坦克先去 C3 等待。什么时候才可以从 C3 继续出发？',
-    '试跑时看看哪条路先畅通。谁能确认两条路都已经打通，再通知士兵？',
-  ],
   board: {
-    rows: 4, columns: 8, flag: 'D8', actorTypes, hills: ['B4', 'B5'],
-    checkpoints: { northReady: { owner: 'tank', cell: 'A7', waiting: { actor: 'tank2', cell: 'C3' } } },
+    rows: 4, columns: 8, flag: 'D8', hills: ['B4', 'B5'], actorTypes: { tank2: 'tank' },
     starts: { foot: ['D1'], tank: ['B2'], tank2: ['B3'] },
   },
-  scenarios: [{ id: 'A', enemies: { A7: 'tank', C7: 'tank' } }],
-  blocks: ['go_north', 'go_south', 'go_east', 'shell', 'broadcast', 'flag'],
+  scenarios: [{ id: 'A', enemies: { A6: 'tank', C6: 'foot' } }],
+  blocks: ['shell', 'broadcast', 'flag'],
+  story: '中间两座山丘挡住直路。坦克1负责北路，坦克2负责南路。两路守卫都离场后，士兵才能夺旗。',
+  goal: '让士兵叫坦克1出发，再由坦克1通知坦克2。两辆坦克各处理本路线的守卫，最后通知士兵。',
+  questions: ['坦克1和坦克2分别要去哪个方向？', '哪一次打击成功后才能发「北路畅通」？'],
+  teaching: [['把任务交给队友', '每辆坦克打击成功后，广播消息交给下一位角色。', [target('shell', 'east'), broadcast('northReady')]]],
+  hints: [
+    '找两座山丘的上方和下方，分别为两辆坦克选一条路。',
+    '炮弹的方向以模块选项为准。先到守卫旁边，再选择方向。',
+    '用运行记录确认两辆坦克先后完成，最后轮到士兵。',
+  ],
   scripts: [
     { id: 'foot-start', actor: 'foot', y: 20, body: () => chain(start(), broadcast('depart')) },
     { id: 'foot-flag', actor: 'foot', y: 143, body: () => chain(receive('clear'), go('east', 7), step('flag')) },
-    { id: 'north', actor: 'tank', y: 62, body: (ref) => chain(receive('depart'), ref && go('north', 1),
-      ref && go('east', 4), step('shell'), ref && broadcast('northReady')) },
-    { id: 'south-wait', actor: 'tank2', y: 30, body: (ref) => chain(receive('depart'), ref && go('south', 1)) },
-    { id: 'south', actor: 'tank2', y: 175, body: (ref) => chain(receive('northReady'), ref && go('east', 3),
-      step('shell'), ref && broadcast('clear')) },
+    { id: 'north', actor: 'tank', y: 62, body: () =>
+      chain(receive('depart'), go('north', 1), go('east', 3), target('shell', 'east'), broadcast('northReady')) },
+    { id: 'south', actor: 'tank2', y: 100, body: () =>
+      chain(receive('northReady'), go('south', 1), go('east', 2), target('shell', 'east'), broadcast('clear')) },
   ],
 };

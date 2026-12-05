@@ -1,31 +1,47 @@
 import { startIcon, repeatIcon, choiceIcon } from '../../program-modules/common-icons.js';
 import { broadcastIcon, receiveIcon, directionIcons, bridgeIcon, tankIcon, launcherIcon, flagIcon,
-  enemyIcon, lastReportIcon } from '../../program-modules/toy-icons.js';
-import { directions } from './world.js';
-import { harbor } from './levels/harbor.js';
+  soldierIcon, radarIcon, lastReportIcon } from '../../program-modules/toy-icons.js';
+import { cellAt, directions, questionNumber } from './world.js';
 import { hill } from './levels/hill.js';
-import { firstRadio, wrongRadio } from './levels/first-radio.js';
-import { twoReceivers, twoRoutes } from './levels/split.js';
+import { firstRadio, parallelRadio } from './levels/first-radio.js';
+import { radarRelay, twoRoutes } from './levels/split.js';
 import { stairHill } from './levels/stair-hill.js';
 import { summit } from './levels/summit.js';
+import { twoOrders, ridgePass, switchedTargets, finalFlag } from './levels/extensions.js';
 import { typeFor } from './levels/scripts.js';
+import { campaign } from './campaign.js';
 
 const messages = {
   bridge: ['桥已修好', 'bridge'],
   clear: ['可以夺旗', 'clear'],
-  support: ['C8 需要导弹', 'support'],
-  ready: ['准备出发', 'ready'],
+  support: ['请求支援', 'support'],
+  engage: ['坦克出发', 'engage'],
   depart: ['分头出发', 'depart'],
   northReady: ['北路畅通', 'northReady'],
   southReady: ['南路畅通', 'southReady'],
+  northGo: ['北路出发', 'northGo'],
+  southGo: ['南路出发', 'southGo'],
+  advance: ['前进一段', 'advance'],
+  atPosition: ['已到位', 'atPosition'],
+  northTank: ['坦克去北路', 'northTank'],
+  southTank: ['坦克去南路', 'southTank'],
+  supportNorth: ['支援北路', 'supportNorth'],
+  supportSouth: ['支援南路', 'supportSouth'],
+  supportMystery1: ['支援 ?-1', 'supportMystery1'],
+  supportMystery2: ['支援 ?-2', 'supportMystery2'],
+  southClear: ['南路目标已清除', 'southClear'],
 };
 
-const targets = (...cells) => cells.map((cell) => [cell, cell]);
+const options = (count, label) => Array.from({ length: count }, (_, index) => {
+  const value = label(index);
+  return [value, value];
+});
 const action = (name, text, icon, key) => ({ type: 'toy_' + name, text, icon, key, kind: 'action', cat: 'act' });
+const hitDirections = ['east', 'north', 'south', 'west'].map((key) => ['向' + directions[key].label, key]);
 
 function definitionsFor(level) {
   const signals = level.signals.map((key) => messages[key]);
-  const choices = (name, fallback) => targets(...(level.targets?.[name] ?? fallback));
+  const questions = (level.board.hides ?? []).map((cell) => ['?-' + questionNumber(level.board, cell), cell]);
   return [
     { type: 'toy_start', text: '开始', icon: startIcon, kind: 'start', cat: 'start' },
     ...Object.entries(directions).map(([heading, { label }]) => ({
@@ -33,30 +49,39 @@ function definitionsFor(level) {
       amount: { value: 1, min: 1, max: 7, unit: '格' },
     })),
     action('build', '架桥', bridgeIcon, 'build'),
-    action('shell', '发射炮弹', tankIcon, 'shell'),
-    { ...action('missile', '发射导弹', launcherIcon, 'missile'), targets: choices('missile', ['C4', 'C8']) },
+    { ...action('shell', '发射炮弹', tankIcon, 'shell'), targets: hitDirections },
+    { ...action('strike', '士兵打击', soldierIcon, 'strike'), targets: hitDirections },
+    { ...action('missile', '发射导弹', launcherIcon, 'missile'), coordinates: {
+      rows: options(level.board.rows, (index) => cellAt(index, 0)[0]),
+      columns: options(level.board.columns, (index) => String(index + 1)),
+    } },
+    ...(questions.length ? [
+      { ...action('radar', '呼叫雷达探测', radarIcon, 'radar'), cat: 'start', targets: questions, alwaysChooseTarget: true },
+      { type: 'toy_radar_result', text: '雷达探测结果', icon: radarIcon, kind: 'condition', cat: 'cond', key: 'radarResult',
+        targets: questions, values: [['敌坦', 'tank'], ['敌机', 'plane']], alwaysChooseTarget: true },
+    ] : []),
     action('flag', '夺旗', flagIcon, 'flag'),
     { type: 'toy_broadcast', text: '广播', icon: broadcastIcon, kind: 'broadcast', cat: 'start', messages: signals },
     { type: 'toy_receive', text: '当收到', icon: receiveIcon, kind: 'receive', cat: 'start', messages: signals },
     { type: 'toy_if', text: '如果', icon: choiceIcon, compact: true, kind: 'if', cat: 'ctrl', singleBranch: true },
-    { type: 'toy_if_else', text: '如果', icon: choiceIcon, compact: true, kind: 'if', cat: 'ctrl' },
+    { type: 'toy_if_else', text: '如果', icon: choiceIcon, compact: true, kind: 'if', cat: 'ctrl', conditionOnNextLine: true },
     { type: 'toy_repeat', text: '重复', icon: repeatIcon, kind: 'repeat', cat: 'ctrl' },
-    { type: 'toy_is_tank', text: '有敌坦', icon: tankIcon, kind: 'condition', cat: 'cond', key: 'isTank', targets: choices('is_tank', ['C4']) },
-    { type: 'toy_has_enemy', text: '有敌人', icon: enemyIcon, kind: 'condition', cat: 'cond', key: 'hasEnemy', targets: choices('has_enemy', ['C8']) },
     { type: 'toy_last_report', text: '最后报到', icon: lastReportIcon, kind: 'condition', cat: 'cond', key: 'lastReport',
-      targets: [['北路', 'northReady'], ['南路', 'southReady']] },
+      targets: [['坦克1', 'northReady'], ['坦克2', 'southReady']] },
+    { type: 'toy_tank_at_exit', text: '坦克已到出口', icon: tankIcon, kind: 'condition', cat: 'cond', key: 'tankAtExit' },
   ];
 }
 
-const tutorials = [firstRadio, wrongRadio, twoReceivers];
-const missions = [harbor, twoRoutes, hill, stairHill, summit];
+const tutorials = [firstRadio, parallelRadio, radarRelay];
+const missions = [twoRoutes, twoOrders, hill, stairHill, ridgePass, switchedTargets, summit, finalFlag];
+const movementBlocks = Object.keys(directions).map((direction) => 'go_' + direction);
 const chapter = (name, items) => items.map((level, index) => ({
-  ...level, chapter: name, chapterIndex: index + 1,
-  positionLabel: '第 ' + (index + 1) + '/' + items.length + (name === '正式' ? ' 关' : ' ' + name + '关'),
+  ...level, ...campaign[level.id], blocks: [...movementBlocks, ...level.blocks], chapter: name, chapterIndex: index + 1,
+  positionLabel: '第 ' + (index + 1) + '/' + items.length + (name === '正式' ? ' 关' : ' 训练关'),
 }));
-export const levels = [...chapter('教学', tutorials), ...chapter('正式', missions)].map((level, index) => ({ ...level, index: index + 1 }));
+export const levels = [...chapter('训练', tutorials), ...chapter('正式', missions)].map((level, index) => ({ ...level, index: index + 1 }));
 export const messageName = Object.fromEntries(Object.values(messages).map(([name, key]) => [key, name]));
-export const roleNames = { foot: '士兵', tank: '坦克', tank2: '南坦克', launcher: '导弹车' };
+export const roleNames = { foot: '士兵', tank: '坦克', tank2: '坦克2', launcher: '导弹车' };
 
 export const definitions = Array.from(new Map(levels.flatMap((level) => definitionsFor(level).map((item) => {
   const type = typeFor(level, item.type);

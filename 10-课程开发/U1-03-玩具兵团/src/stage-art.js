@@ -16,7 +16,7 @@ import gravelAlt from './assets/stage/gravel-alt.webp';
 import sand from './assets/stage/sand.webp';
 import river from './assets/stage/river.webp';
 import mound from './assets/stage/mound.webp';
-import ridge from './assets/stage/ridge.webp';
+import { radarIcon } from '../../program-modules/toy-icons.js';
 import unknown from './assets/stage/mystery-card.webp';
 import heading from './assets/stage/heading.webp';
 import greenTeam from './assets/stage/green-team.webp';
@@ -35,7 +35,7 @@ export const stageArt = {
   },
   flag,
   paint: {
-    bridge, 'build-pad': buildPad, gravel, 'gravel-alt': gravelAlt, sand, river, mound, ridge,
+    bridge, 'build-pad': buildPad, gravel, 'gravel-alt': gravelAlt, sand, river, mound, radar: radarIcon,
     unknown, heading, 'green-team': greenTeam, 'red-team': redTeam, shell, missile,
   },
 };

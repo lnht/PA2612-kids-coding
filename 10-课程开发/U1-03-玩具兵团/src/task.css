@@ -11,7 +11,6 @@
 .bridge-sample .task-brief .task-panel-title,
 .bridge-sample .task-design .task-panel-title {
   display: flex; align-items: center; gap: .37em; margin: 0; color: var(--title-ink);
-  font-weight: 900; font-size: clamp(22px, 2.48vw, 38px); line-height: 1.2; letter-spacing: normal;
 }
 .bridge-sample .task-panel-title::before,
 .bridge-sample .task-section > h3::before {
@@ -20,22 +19,19 @@
 }
 .bridge-sample .task-brief h1 {
   margin: clamp(2px, .62vw, 10px) 0 0; color: var(--title-ink);
-  font-size: clamp(27px, 3.6vw, 55px); font-weight: 900; line-height: 1.16; letter-spacing: -.035em; text-wrap: balance;
+  text-wrap: balance;
 }
 .bridge-sample .task-brief :is(.task-story, .task-goal) {
   margin: 0; color: #4d3526;
 }
-.bridge-sample .task-brief .task-goal {
-  margin-top: -.55em; font-size: clamp(16px, 1.64vw, 25px); font-weight: 700; line-height: 1.58;
-}
+.bridge-sample .task-brief .task-goal { margin-top: -.55em; }
 .bridge-sample .task-board { margin: 4px 0 0; }
 .bridge-sample .task-board .board-frame {
   grid-template: minmax(20px, auto) auto / clamp(16px, 1.7vw, 26px) minmax(0, 1fr);
-  color: var(--title-ink); font-size: clamp(13px, 1.65vw, 25px); font-weight: 820;
+  color: var(--title-ink);
 }
 .bridge-sample .task-board .bridge-board { margin-top: 4px; }
 .bridge-sample .task-board :is(.board-status, .heading) { display: none; }
-.bridge-sample .task-board .board-marker.build { font-size: clamp(9px, 1.1vw, 16px); }
 .bridge-sample .task-design { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
 .bridge-sample .task-design .task-panel-title { flex: none; padding: clamp(13px, 1.35vw, 21px) clamp(16px, 1.9vw, 29px) clamp(12px, 1.45vw, 22px); }
 .bridge-sample .task-reading {
@@ -56,6 +52,40 @@
 }
 .bridge-sample .task-section p { margin: 0; }
 .bridge-sample .task-section p + p { margin-top: .16em; }
+.bridge-sample .radio-practice { font: var(--type-body); }
+.bridge-sample .radio-practice > h3 { font: var(--type-section); }
+.radio-practice-roles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-block: 10px; }
+.radio-practice-role {
+  display: grid; justify-items: center; align-content: start; gap: 4px; padding: 8px 5px;
+  border: 1px solid var(--panel-line); border-radius: 12px; background: #fffdf8; text-align: center;
+  color: var(--title-ink); font: var(--type-secondary);
+}
+.radio-practice-role img { width: 46px; height: 38px; object-fit: contain; }
+.radio-practice-role[data-state="sent"] { background: var(--cream-face); }
+.radio-practice-role:is([data-state="received"], [data-state="acted"]) {
+  background: #edf5e6; border-color: var(--green); color: #284d20;
+}
+.radio-practice fieldset { display: flex; flex-wrap: wrap; gap: 4px 8px; border: 0; padding: 0; margin: 0 0 8px; }
+.radio-practice legend { font: var(--type-control); }
+.radio-practice fieldset label {
+  display: inline-flex; align-items: center; gap: 5px; min-height: 44px; padding-inline: 7px;
+  border: 1px solid var(--panel-line); border-radius: 8px; background: #fffdf8;
+}
+.radio-practice input { accent-color: var(--green); margin: 0; }
+.radio-practice-controls { display: flex; flex-wrap: wrap; gap: 8px; }
+.radio-practice-controls .button { min-height: 44px; font: var(--type-control); }
+.bridge-sample .radio-practice [data-radio-feedback] { margin-top: 10px; }
+.radio-practice [data-radio-log] { margin: 4px 0 0; padding-inline-start: 1.5em; font: var(--type-secondary); }
+.bridge-sample .surround-example {
+  display: flex; gap: 8px; align-items: center; margin: .65em 0 0; font-size: 14px;
+}
+.bridge-sample .surround-example > div {
+  flex: 0 0 60px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px;
+}
+.bridge-sample .surround-example > div span {
+  aspect-ratio: 1; display: grid; place-items: center; border-radius: 3px; background: #dddbd4;
+}
+.bridge-sample .surround-example img { width: 100%; height: 100%; object-fit: contain; }
 .bridge-sample .task-reading-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(10px, 1.25vw, 19px); }
 .bridge-sample :is(.task-program-examples, .task-signal-pair) { display: grid; gap: clamp(8px, .83vw, 13px); margin-top: .52em; align-items: start; }
 .bridge-sample .task-program-examples { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -107,10 +137,9 @@
   background: #faf5eb; border-top: 1px solid #f0e7d9;
 }
 .bridge-sample .task-footer #startCode {
-  min-height: clamp(48px, 4.8vw, 74px); min-width: clamp(132px, 16.3vw, 250px); justify-content: center;
+  min-height: 48px; min-width: 136px; justify-content: center;
   border-radius: clamp(14px, 1.9vw, 29px); background: var(--leaf-face); border-color: var(--green-edge);
   box-shadow: inset 0 1px #b0c58cbd, 0 4px 0 var(--green-edge), 0 6px 6px #26371826;
-  font-size: clamp(18px, 2.26vw, 34px); font-weight: 900;
 }
 .bridge-sample .task-footer #startCode:hover { background: #41742d; }
 .bridge-sample .task-footer #startCode .icon { width: 1em; height: 1em; }

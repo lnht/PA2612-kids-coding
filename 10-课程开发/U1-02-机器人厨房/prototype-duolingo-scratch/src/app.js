@@ -1,13 +1,15 @@
 import * as Blockly from 'blockly/core';
-import { registerBlocks, buildToolbox } from './platform/blocks.js';
-import { START_INSET, createProgramWorkspace, selectProgramCategory, bindProgramFilters, bindProgramDelete, createProgramPreview, sizeProgramPreview } from './platform/editor.js';
-import { createRunner, fingerprintOf, topBlockOf } from './platform/engine.js';
+import {
+  registerBlocks, buildToolbox, START_INSET, createProgramWorkspace, selectProgramCategory,
+  bindProgramFilters, bindProgramDelete, createProgramPreview, sizeProgramPreview, createRunner,
+  fingerprintOf, topBlockOf, icon, modal, openLessonPicker,
+  openLessonWin, renderLessonMap, renderLessonTopbar, updateLessonStars,
+} from '../../../lesson-kit/index.js';
 import { createWorld, applyAction, applyInput, checkCondition, getView, kitchenFacts, cookingStateKey } from './world/kitchen.js';
 import { kitchenArt, kitchenBlocks } from './kitchen-blocks.js';
 import { burgerStack, renderWorld } from './kitchen-view.js';
 import { actionId } from './levels/evidence.js';
 import { levels } from './levels/index.js';
-import { icon, modal, openLessonPicker, renderLessonMap, renderLessonTopbar, updateLessonStars } from './platform/lesson-shell.js';
 import { createProgress } from './progress.js';
 
 const describeBlock = registerBlocks(kitchenBlocks);
@@ -556,29 +558,13 @@ function promptOrder(resume) {
 }
 
 function showWin(verdict, firstWin) {
-  const openDialog = $('dialog[open]');
-  if (openDialog) {
-    openDialog.addEventListener('close', () => {
-      if (S.verdict === verdict) showWin(verdict, firstWin);
-    }, { once: true });
-    return;
-  }
   const level = LEVEL;
   const next = levels[level.index];
-  const dialog = modal({
-    title: '过关啦！',
-    body: `<div class="win-stars" aria-hidden="true">${icon('star').repeat(S.starsCurrent)}</div>
-      <p class="win-gain">${firstWin ? '获得' : '本关已获'} ${S.starsCurrent} 颗星</p>
-      ${verdict.dishName ? '<p class="dish-name"></p>' : ''}
-      <p class="dlg-text">${verdict.text}</p>`,
-    actions: `<button class="button" value="continue">继续本关</button>
-      <button class="button primary" value="next" autofocus>${next ? '下一关' : '返回地图'}</button>`,
-    name: 'win-dialog',
+  openLessonWin({
+    stars: S.starsCurrent, firstWin, text: verdict.text, dishName: verdict.dishName, hasNext: Boolean(next),
+    isCurrent: () => LEVEL === level && S.verdict === verdict,
+    onNext: () => { location.hash = next?.id ?? ''; },
   });
-  if (verdict.dishName) dialog.querySelector('.dish-name').textContent = verdict.dishName;
-  dialog.addEventListener('close', () => {
-    if (LEVEL === level && dialog.returnValue === 'next') location.hash = next?.id ?? '';
-  }, { once: true });
 }
 
 function doClear() {

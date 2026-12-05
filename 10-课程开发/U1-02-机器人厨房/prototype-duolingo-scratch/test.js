@@ -5,10 +5,9 @@ const http = require('node:http');
 const { pathToFileURL } = require('node:url');
 const { buildHtml } = require('./build.js');
 const { verifyCourse } = require('./test-course.js');
-const puppeteer = require('puppeteer-core');
 
 const shots = process.env.QA_SHOTS;
-const chrome = process.env.CHROME_BIN || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const { puppeteer, chrome } = require('../../lesson-kit/test-browser.cjs');
 
 const eggLoop = { type: 'kc_repeat_until', condition: 'kc_egg_golden', action: 'kc_stir_egg' };
 const tomatoLoop = { type: 'kc_repeat_until', condition: 'kc_tomato_soft', action: 'kc_stir_tomato' };

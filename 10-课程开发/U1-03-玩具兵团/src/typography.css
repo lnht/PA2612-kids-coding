@@ -19,56 +19,48 @@
   font: var(--type-control);
 }
 
-/* Task-page type scale preview. */
-:is(.bridge-sample.type-pilot, .bridge-sample .task-type-preview) .task-brief h1 {
-  font: var(--type-page); letter-spacing: normal;
+/* Shared typography for all task pages. */
+.bridge-sample .task-page .task-brief h1 {
+  font: var(--type-page);
 }
-:is(.bridge-sample.type-pilot, .bridge-sample .task-type-preview) .task-panel-title {
+.bridge-sample .task-page .task-panel-title {
   font: var(--type-heading);
 }
-:is(.bridge-sample.type-pilot, .bridge-sample .task-type-preview) .task-section > h3 {
+.bridge-sample .task-page .task-section > h3,
+.bridge-sample.type-pilot .mission-help .task-section > h3 {
   font: var(--type-section);
 }
-:is(.bridge-sample.type-pilot, .bridge-sample .task-type-preview) :is(.task-brief .task-goal, .task-section, .mission-help .dlg-text) {
+.bridge-sample .task-page :is(.task-goal, .task-section),
+.bridge-sample.type-pilot .mission-help :is(.dlg-text, .task-section) {
   font: var(--type-body);
 }
-:is(.bridge-sample.type-pilot, .bridge-sample .task-type-preview) :is(.task-reference summary, .task-flow figcaption, .task-flow-question) {
+.bridge-sample .task-page :is(.task-reference summary, .task-flow figcaption, .task-flow-question, #startCode),
+.bridge-sample.type-pilot .mission-help :is(.task-reference summary, .task-flow figcaption, .task-flow-question) {
   font: var(--type-control);
 }
-.bridge-sample .task-type-preview .task-brief .task-goal { font-weight: 600; }
-.bridge-sample .task-type-preview :is(.task-signal-role span, .task-program-examples figcaption) {
+.bridge-sample .task-page .task-goal { font-weight: 600; }
+.bridge-sample .task-page :is(.task-signal-role span, .task-program-examples figcaption),
+.bridge-sample.type-pilot .mission-help .task-program-examples figcaption {
   font: var(--type-secondary);
 }
-.bridge-sample .task-type-preview .task-board { container-type: inline-size; }
-.bridge-sample .task-type-preview .task-board :is(.board-frame, .board-marker.build) {
+.bridge-sample .task-board { container-type: inline-size; }
+.bridge-sample .task-board :is(.board-frame, .board-marker.build) {
   font: var(--type-caption); font-variant-numeric: tabular-nums;
 }
-.bridge-sample .task-type-preview .task-board .board-marker.build { font-size: clamp(9px, 3.8cqi, .75rem); }
-.bridge-sample .task-type-preview #startCode {
-  min-width: 136px; min-height: 48px; font: var(--type-control);
+.bridge-sample .task-board .board-marker.build { font-size: clamp(9px, 3.8cqi, .75rem); }
+.bridge-sample .task-board .board-contact[data-contact="unknown"] strong,
+.bridge-sample.type-pilot .stage-card .board-contact[data-contact="unknown"] strong {
+  font: var(--type-section);
 }
 
 /* Additional typography and layout still piloted on formal level 4. */
-.bridge-sample.type-pilot :is(.lane-labels > div, #startCode) {
-  font: var(--type-control);
-}
-.bridge-sample.type-pilot :is(.program-head .quiet, .filter, .board-status, #scenarioProgress button, .run-status, .task-program-examples figcaption) {
+.bridge-sample.type-pilot :is(.board-status, .run-status) {
   font: var(--type-secondary);
 }
-.bridge-sample.type-pilot :is(.task-board .board-frame, .stage-card .board-frame, .board-contact[data-contact="empty"]) {
+.bridge-sample.type-pilot :is(.stage-card .board-frame, .board-contact[data-contact="empty"]) {
   font: var(--type-caption); font-variant-numeric: tabular-nums;
 }
-.bridge-sample.type-pilot .board-contact[data-contact="unknown"] strong {
-  font: var(--type-section);
-}
 
-.bridge-sample.type-pilot .code-page { --palette-open-width: 214px; --lane-minimum: 166px; }
+.bridge-sample.type-pilot .code-page { --palette-base: 214px; --palette-open-width: 257px; --lane-minimum: 166px; }
 .bridge-sample.type-pilot :is(.stage-card > .kitchen-title, .result-header) { min-height: 52px; }
-.bridge-sample.type-pilot :is(#btnStep, #startCode) {
-  min-height: 44px; font: var(--type-control);
-}
-.bridge-sample.type-pilot #btnClear { min-height: 44px; font: var(--type-secondary); }
-.bridge-sample.type-pilot #btnRun { min-width: 124px; font: var(--type-control); }
-.bridge-sample.type-pilot #btnRun .icon { width: 1em; height: 1em; }
-.bridge-sample.type-pilot #startCode { min-width: 136px; min-height: 48px; padding-inline: 19px; }
 .bridge-sample.type-pilot #resultBody .res-where { font: var(--type-secondary); }

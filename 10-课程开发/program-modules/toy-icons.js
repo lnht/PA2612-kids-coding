@@ -4,16 +4,22 @@ export { default as bridgeIcon } from './assets/toy/bridge.webp';
 export { default as tankIcon } from './assets/toy/tank-v2.webp';
 export { default as launcherIcon } from './assets/toy/launcher.webp';
 export { default as flagIcon } from './assets/toy/red-flag.webp';
+export const soldierIcon = moduleIcon(
+  '<defs><linearGradient id="helmet" x2="0" y2="1"><stop stop-color="#c5d677"/><stop offset="1" stop-color="#598338"/></linearGradient></defs>' +
+  '<path d="M7 27q0-6 9-7 9 1 9 7v3H7z" fill="#618843" stroke="#304121" stroke-width="2"/>' +
+  '<rect x="9" y="11" width="14" height="13" rx="6" fill="#edbc76" stroke="#725038" stroke-width="1.5"/>' +
+  '<path d="M5 14v-2a11 11 0 0 1 22 0v2z" fill="url(#helmet)" stroke="#364f29" stroke-width="2"/>' +
+  '<path d="M9 9q2-4 7-4" stroke="#f0e9ae" stroke-width="2"/>',
+);
 
-const radio = '<defs><linearGradient id="radio" x2="0" y2="1"><stop stop-color="#82b1c9"/><stop offset="1" stop-color="#34566c"/></linearGradient></defs>' +
-  '<path d="M10 15 8 7" stroke="#19364b" stroke-width="3"/><circle cx="8" cy="6" r="2" fill="#ebba54" stroke="#68431e"/>' +
-  '<rect x="3" y="15" width="19" height="14" rx="4" fill="#1d3749" stroke="#173449"/>' +
-  '<rect x="3" y="13" width="19" height="14" rx="4" fill="url(#radio)" stroke="#25485e" stroke-width="2"/>' +
-  '<path d="M7 19h8" stroke="#e8f4f4" stroke-width="2.5"/><circle cx="17" cy="23" r="1.6" fill="#f9c85d"/>';
-
-export const broadcastIcon = moduleIcon(radio + '<path d="M19 7q4 0 6 5m-4-10q7 1 9 8" stroke="#225064" stroke-width="2.6"/>');
-export const receiveIcon = moduleIcon(radio + '<path d="M24 3v9m-4-4 4 4 4-4" stroke="#225064" stroke-width="3"/>');
-export const lastReportIcon = moduleIcon(radio + '<path d="m19 8 3 3 6-7" stroke="#305826" stroke-width="5"/><path d="m19 8 3 3 6-7" stroke="#dcf5a1" stroke-width="2.5"/>');
+export { broadcastIcon, receiveIcon, lastReportIcon } from './common-icons.js';
+export const radarIcon = moduleIcon(
+  '<defs><linearGradient id="dish" x2="0" y2="1"><stop stop-color="#e4f6ff"/><stop offset="1" stop-color="#649bc3"/></linearGradient></defs>' +
+  '<path d="M6 27h20v3H6z M14 19h4v9h-4z" fill="#487188" stroke="#233e56" stroke-width="1.5"/>' +
+  '<path d="M5 9q4 15 16 13l7-7z" fill="url(#dish)" stroke="#234a72" stroke-width="2"/>' +
+  '<path d="m15 15 6-8" stroke="#234a72" stroke-width="2"/><circle cx="21" cy="7" r="2" fill="#ffcf62"/>' +
+  '<path d="M24 3q4 0 5 5" fill="none" stroke="#377ba4" stroke-width="2"/>',
+);
 export const enemyIcon = moduleIcon(
   '<defs><linearGradient id="red" x2="0" y2="1"><stop stop-color="#ff9576"/><stop offset="1" stop-color="#b93c3a"/></linearGradient></defs>' +
   '<path d="M5 21v-3a11 11 0 0 1 22 0v3Z" fill="url(#red)" stroke="#6f2f34" stroke-width="2"/>' +

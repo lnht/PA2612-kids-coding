@@ -1,4 +1,4 @@
-import { actorType, cellAt, colOf, directions, rowOf, teamHeadings } from './world.js';
+import { actorType, boardCells, cellAt, colOf, directions, enemyNames, questionName, questionNumber, rowOf, teamHeadings } from './world.js';
 
 const pieceImage = ({ src, facing }) => '<img src="' + src + '" data-art-facing="' + facing + '" alt="">';
 
@@ -12,14 +12,7 @@ function marker(cell, kind, content = '') {
   return cell ? '<div class="board-marker ' + kind + '" style="' + cellStyle(cell) + '" aria-hidden="true">' + content + '</div>' : '';
 }
 
-function ridge(board, [from, to]) {
-  const x = (colOf(from) + colOf(to) + 1) * 50 / board.columns;
-  const y = (rowOf(from) + rowOf(to) + 1) * 50 / board.rows;
-  return '<div class="ridge' + (rowOf(from) === rowOf(to) ? '' : ' horizontal') +
-    '" style="left:' + x + '%;top:' + y + '%" aria-hidden="true"></div>';
-}
-
-export function mountStage(container, board, roles, art) {
+export function mountStage(container, board, roles, art, onTarget) {
   const frame = document.createElement('div');
   frame.className = 'board-frame';
   frame.style.setProperty('--columns', board.columns);
@@ -27,10 +20,10 @@ export function mountStage(container, board, roles, art) {
   for (const [key, source] of Object.entries(art.paint)) {
     container.style.setProperty('--stage-' + key, 'url("' + source + '")');
   }
-  const tiles = Array.from({ length: board.rows * board.columns }, (_, index) => {
-    const col = index % board.columns;
-    const row = Math.floor(index / board.columns);
-    const cell = cellAt(row, col);
+  const cells = boardCells(board);
+  const tiles = cells.map((cell) => {
+    const col = colOf(cell);
+    const row = rowOf(cell);
     const terrain = col === board.river ? 'river' : board.hills?.includes(cell) ? 'hill' :
       (row + col) % 2 ? 'gravel alt' : 'gravel';
     return '<div class="bridge-cell ' + terrain + '" data-cell="' + cell + '"></div>';
@@ -39,7 +32,7 @@ export function mountStage(container, board, roles, art) {
     marker(board.build, 'build', '<span>架桥区</span>'),
     marker(board.flag, 'flag', '<img src="' + art.flag + '" alt="">'),
     marker(board.bridgeCell, 'bridge-deck'),
-    ...(board.ridges ?? []).map((edge) => ridge(board, edge)),
+    ...Object.entries(board.stations ?? {}).map(([cell, name]) => marker(cell, 'station', '<span>' + name + '</span>')),
   ];
   frame.innerHTML =
     '<div class="board-cols" aria-hidden="true">' +
@@ -50,16 +43,28 @@ export function mountStage(container, board, roles, art) {
     '<div class="enemy-layer"></div>' +
     roles.map((id) => '<div class="board-unit bridge-actor" data-actor="' + id + '" aria-hidden="true">' +
       pieceImage(art.teams.green[actorType(board, id)]) + '<span class="heading"></span><span class="actor-mark"></span></div>').join('') + '</div>';
+  if (onTarget) frame.insertAdjacentHTML('beforeend',
+    '<div class="target-grid" hidden aria-label="选择导弹坐标">' + cells.map((cell) =>
+      '<button type="button" data-target-cell="' + cell + '" style="' + cellStyle(cell) + '" aria-label="导弹坐标 ' + cell +
+        '" title="' + cell + '"></button>').join('') + '</div>');
   const status = document.createElement('div');
   status.className = 'board-status';
   container.replaceChildren(frame, status);
   const field = frame.querySelector('.bridge-board');
   const deck = frame.querySelector('.bridge-deck');
   const flag = frame.querySelector('.flag');
+  const targetGrid = frame.querySelector('.target-grid');
   const opponentLayer = frame.querySelector('.enemy-layer');
   const sprites = new Map(roles.map((id) => [id, frame.querySelector('[data-actor="' + id + '"]')]));
   const animations = new Map();
-  let shellTrail;
+  const effects = new Set();
+  if (onTarget) {
+    targetGrid.addEventListener('pointerdown', (event) => event.stopPropagation());
+    targetGrid.addEventListener('click', (event) => {
+      const cell = event.target.closest('[data-target-cell]')?.dataset.targetCell;
+      if (cell) onTarget(cell);
+    });
+  }
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 
   const point = (cell) => ({
@@ -73,22 +78,23 @@ export function mountStage(container, board, roles, art) {
     const tilesToShow = new Set([...(board.hides ?? []), ...Object.keys(world.enemies), ...world.cleared]);
     const intel = [];
     opponentLayer.innerHTML = [...tilesToShow].map((cell) => {
-      const hidden = board.hides?.includes(cell) && !world.revealed.has(cell);
+      const number = questionNumber(board, cell);
+      const hidden = number && !world.radar.has(cell);
       const enemy = world.enemies[cell];
-      const state = hidden ? 'unknown' : enemy ?? (world.cleared.has(cell) ? 'cleared' : 'empty');
-      const caption = { unknown: '未知', tank: '敌坦', plane: '敌机', cleared: '已清除', empty: '空地' }[state];
-      intel.push(cell + ' ' + caption);
-      if (state === 'cleared') return '';
+      const state = hidden ? 'unknown' : enemy ?? 'cleared';
+      const caption = hidden ? '未探明' : enemyNames[enemy] ?? '已清除';
+      intel.push((number ? questionName(board, cell) + ' ' : '') + caption);
       const data = ' data-cell="' + cell + '" data-contact="' + state + '" aria-hidden="true"';
-      if (hidden || !enemy) {
+      const badge = number ? '<span class="question-number">' + number + '</span>' : '';
+      if (hidden) {
         return '<div class="opponent board-contact"' + data + ' style="' + cellStyle(cell) + '">' +
-          (hidden ? '<strong>?</strong>' : '<span>空地</span>') + '</div>';
+          '<strong>?</strong>' + badge + '</div>';
       }
+      if (!enemy) return number ? '<div class="board-contact"' + data + ' style="' + cellStyle(cell) + '">' + badge + '</div>' : '';
       const { left, top } = point(cell);
-      // Existing maps use “plane” for the red helicopter.
-      const piece = art.teams.red[enemy === 'plane' ? 'helicopter' : enemy];
+      const piece = art.teams.red[enemy === 'plane' ? 'scout' : enemy];
       return '<div class="opponent board-unit"' + data + ' data-heading="' + teamHeadings.red + '" style="left:' + left +
-        ';top:' + top + '">' + pieceImage(piece) + '</div>';
+        ';top:' + top + '">' + pieceImage(piece) + badge + '</div>';
     }).join('');
     const positions = roles.map((id) => {
       const { cell, heading } = world.actors[id];
@@ -98,15 +104,27 @@ export function mountStage(container, board, roles, art) {
       sprite.dataset.active = String(active === id);
       sprite.dataset.heading = heading;
       sprite.querySelector('.heading').textContent = directions[heading].arrow;
-      sprite.querySelector('.actor-mark').textContent = ['北坦克', '南坦克'].includes(names[id]) ? names[id][0] : '';
+      sprite.querySelector('.actor-mark').textContent = names[id].match(/^坦克([0-9]+)$/)?.[1] ?? '';
       return names[id] + '在 ' + cell + ' 朝' + directions[heading].label;
     });
     const supply = board.ammo !== undefined ? '导弹 ' + world.ammo + ' 枚' : board.build ?
       (world.bridge ? '桥已架好' : '等待架桥') : (world.flagTaken ? '已夺旗' : '等待夺旗');
     status.innerHTML = '<span class="board-supply" data-ammo="' + world.ammo + '">' + supply + '</span>' +
+      (board.hides ? '<span class="radar-status"><i></i>已探明 ' + world.radar.size + '/' + board.hides.length + '</span>' : '') +
       '<span><i class="team ours"></i>绿队</span><span><i class="team theirs"></i>红队</span>' +
-      (board.ridges ? '<span><i class="ridge-key"></i>丘脊</span>' : '');
-    field.setAttribute('aria-label', positions.concat(intel, supply, world.flagTaken ? '已夺旗' : board.flag + ' 旗台').join('，'));
+      (onTarget ? '<span class="target-hint">点击棋盘选择导弹坐标</span>' : '');
+    field.setAttribute('aria-label', positions.concat(intel, supply, world.flagTaken ? '已夺旗' : '旗台').join('，'));
+  }
+
+  function pickTarget(cell) {
+    if (!targetGrid) return;
+    targetGrid.hidden = !cell;
+    status.classList.toggle('is-picking', Boolean(cell));
+    for (const button of targetGrid.children) button.dataset.selected = String(button.dataset.targetCell === cell);
+  }
+
+  function markActive(actor) {
+    for (const [id, sprite] of sprites) sprite.dataset.active = String(actor === id);
   }
 
   function animate(actor, path) {
@@ -117,30 +135,48 @@ export function mountStage(container, board, roles, art) {
       easing: 'linear',
     });
     animations.set(actor, animation);
-    animation.onfinish = () => {
+    return animation.finished.catch(() => {}).finally(() => {
       if (animations.get(actor) === animation) animations.delete(actor);
-    };
+    });
+  }
+
+  function showRecon(target) {
+    if (reduced.matches) return;
+    const scout = document.createElement('span');
+    scout.className = 'toy-recon';
+    scout.dataset.destination = target;
+    scout.innerHTML = pieceImage(art.teams.green.scout);
+    const { top } = point(target);
+    return fly(scout, [{ left: '-7%', top }, { left: '107%', top }], 1330, 'linear');
+  }
+
+  function fly(piece, frames, duration, easing) {
+    piece.setAttribute('aria-hidden', 'true');
+    field.append(piece);
+    const animation = piece.animate(frames, { duration, easing });
+    effects.add(animation);
+    return animation.finished.catch(() => {}).finally(() => {
+      effects.delete(animation);
+      piece.remove();
+    });
   }
 
   function showShot(from, to, kind) {
-    shellTrail?.remove();
     if (reduced.matches) return;
+    const missile = kind === 'missile';
     const pellet = document.createElement('span');
-    pellet.className = kind === 'missile' ? 'toy-shell toy-missile' : 'toy-shell';
+    pellet.className = missile ? 'toy-shell toy-missile' : 'toy-shell';
+    pellet.dataset.destination = to;
     pellet.style.setProperty('--shot-angle', Math.atan2(rowOf(to) - rowOf(from), colOf(to) - colOf(from)) + 'rad');
-    pellet.setAttribute('aria-hidden', 'true');
-    field.append(pellet);
-    shellTrail = pellet;
-    pellet.animate([{ ...point(from), opacity: 1 }, { ...point(to), opacity: 0.65 }], {
-      duration: 230, easing: 'ease-out',
-    }).onfinish = () => pellet.remove();
+    return fly(pellet, [point(from), point(to)], missile ? 1180 : 230, missile ? 'ease-in-out' : 'ease-out');
   }
 
   function reset() {
     animations.forEach((animation) => animation.cancel());
     animations.clear();
-    shellTrail?.remove();
+    effects.forEach((effect) => effect.cancel());
+    effects.clear();
   }
 
-  return { render, animate, showShot, reset };
+  return { render, animate, showRecon, showShot, reset, pickTarget, markActive };
 }

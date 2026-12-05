@@ -1,0 +1,4 @@
+.parcel-route { display: flex; flex-wrap: wrap; align-items: stretch; padding: 0; gap: 8px; list-style: none; justify-content: center; }
+.parcel-route li { border: 1px solid #c7ded0; background: #fff; border-radius: 10px; min-height: var(--lesson-touch-size); padding: 10px; }
+.parcel-route [aria-current="step"] { background: #fff0c9; border-color: #b77b29; }
+#btnTaskHelp { min-height: var(--lesson-touch-size); }

@@ -43,15 +43,15 @@ const picture = (src) => ({ type: 'field_image', name: 'IC', src, width: BLOCK_I
 const slot = (name) => ({ type: 'input_statement', name });
 const condition = { type: 'input_value', name: 'COND', check: 'Boolean' };
 
-const targetField = (options) => options.length === 1
+const targetField = (options, alwaysChoose) => options.length === 1 && !alwaysChoose
   ? { type: 'field_label', name: 'TARGET', text: options[0][0] }
   : { type: 'field_dropdown', name: 'TARGET', options };
 
 export function registerBlocks(definitions) {
   Blockly.fieldRegistry.register('wide_block_label', WideLabel);
-  const shapes = definitions.map(({ type, text, icon, kind, cat, messages, amount, targets, singleBranch, compact }) => {
+  const shapes = definitions.map(({ type, text, icon, kind, cat, messages, amount, targets, coordinates, values, alwaysChooseTarget, singleBranch, compact, conditionOnNextLine }) => {
     if (!icon) throw new Error('Missing program module icon: ' + type);
-    const textField = messages || amount || targets || compact ? { type: 'field_label', text } : label(text);
+    const textField = messages || amount || targets || coordinates || compact ? { type: 'field_label', text } : label(text);
     const args0 = [];
     const fields = [];
     const addField = (field) => {
@@ -59,19 +59,34 @@ export function registerBlocks(definitions) {
       return '%' + args0.length;
     };
     fields.push(addField(picture(icon)));
-    if (kind === 'condition' && targets) fields.push(addField(targetField(targets)));
+    if (kind === 'condition' && targets && !values) fields.push(addField(targetField(targets, alwaysChooseTarget)));
     fields.push(addField(textField));
     if (messages) fields.push(addField({ type: 'field_dropdown', name: 'MESSAGE', options: messages }));
     if (amount) {
       const { unit, ...bounds } = amount;
       fields.push(addField({ type: 'field_number', name: 'AMOUNT', ...bounds, precision: 1 }), unit);
     }
-    if (kind !== 'condition' && targets) fields.push(addField(targetField(targets)));
+    if (kind !== 'condition' && targets) fields.push(addField(targetField(targets, alwaysChooseTarget)));
+    if (coordinates) {
+      fields.push(addField({ type: 'field_dropdown', name: 'COORD_ROW', options: coordinates.rows }));
+      fields.push(addField({ type: 'field_dropdown', name: 'COORD_COLUMN', options: coordinates.columns }));
+    }
     const shape = { type, message0: fields.join(' '), args0, style: cat };
     if (kind === 'start' || kind === 'receive') return { ...shape, nextStatement: null, hat: 'cap' };
-    if (kind === 'condition') return { ...shape, output: 'Boolean' };
+    if (kind === 'condition') return values ? {
+      ...shape, output: 'Boolean', inputsInline: false,
+      message1: '%1 是 %2',
+      args1: [targetField(targets, alwaysChooseTarget), { type: 'field_dropdown', name: 'VALUE', options: values }],
+    } : { ...shape, output: 'Boolean' };
     Object.assign(shape, { previousStatement: null, nextStatement: null });
     if (kind === 'action' || kind === 'broadcast') return shape;
+    if (kind === 'if' && conditionOnNextLine) {
+      Object.assign(shape, {
+        inputsInline: false, message1: '%1', args1: [condition], message2: '%1', args2: [slot('DO')],
+      });
+      if (!singleBranch) Object.assign(shape, { message3: '否则', message4: '%1', args4: [slot('ELSE')] });
+      return shape;
+    }
     if (kind === 'repeat') {
       shape.message0 += ' ' + addField({ type: 'field_number', name: 'N', value: 3, min: 1, max: 20, precision: 1 }) + ' 次';
     } else {
@@ -91,8 +106,8 @@ export function buildToolbox(allowedTypes, describe, { eventRoots = false } = {}
   const items = (list) => list.map(({ type }) => ({ kind: 'block', type, gap: 8 }));
   const cats = [{ kind: 'category', name: '全部', colour: '#4c8331', contents: items(blocks) }];
   const groups = [
-    ['start', '事件', (block) => block.kind === 'broadcast' || (eventRoots && ['start', 'receive'].includes(block.kind))],
-    ['act', '动作', (block) => block.kind === 'action'],
+    ['start', '事件', (block) => block.kind === 'broadcast' || (eventRoots && block.cat === 'start')],
+    ['act', '动作', (block) => block.kind === 'action' && block.cat !== 'start'],
     ['ctrl', '循环', (block) => block.kind === 'repeat' || block.kind === 'until'],
     ['ctrl', '分支', (block) => block.kind === 'if'],
     ['cond', '条件', (block) => block.kind === 'condition'],
