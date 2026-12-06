@@ -1,0 +1,12 @@
+{
+  "private": true,
+  "dependencies": {
+    "blockly": "13.5.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "puppeteer-core": "^24.0.0"
+  },
+  "name": "pa2612-lesson-kit",
+  "version": "0.1.0"
+}

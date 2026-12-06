@@ -1,3 +1,4 @@
+import { NO_ACTION_LABEL } from '../../../../lesson-kit/src/no-action.js';
 const portion = (value, max) => [value, max];
 const say = (message) => ({ message });
 const fail = (error, guide) => ({ error, guide });
@@ -153,6 +154,7 @@ export const stations = {
     evidence: (trace) => trace.filter((e) => e.kind === 'until' && e.pass).length >= 4,
   },
   l13: {
+    legacyActions: ['look'],
     ruleHint: '在循环里先检查右半边是否更熟。发现右半边更熟，就立刻转半圈，然后再烤 5 秒。',
     servings: { target: () => 1, unit: '张', delivery: 'out' },
     unfinished: (w) => !w.inOven ? '先把披萨送进烤炉。'
@@ -187,7 +189,7 @@ export const stations = {
         w.turned = true;
         return say('披萨转了半圈（180°），左右两半交换了位置。');
       }],
-      look: ['看一眼炉火', () => say('看面板上的左半和右半，颜色一样吗？')],
+      look: [NO_ACTION_LABEL],
       out: ['取出一个披萨', (w) => {
         if (w.served.length) return fail('披萨已经取出上桌了。', '把「取出一个披萨」放在烤披萨的循环后面，只取一次。');
         if (!w.inOven) return fail('炉里没有披萨可以取出。', '先把披萨送进炉。');
@@ -200,6 +202,7 @@ export const stations = {
     evidence: (trace) => activeUntil(trace, 'ready') && sawDecision(trace, 'rotate'),
   },
   l14: {
+    legacyActions: ['check'],
     ruleHint: '用循环照看两层。锅里这一层先熟时，给它自己的取出判断。',
     servings: { target: () => 1, unit: '盘', delivery: 'plate' },
     unfinished: (w) => bothOut(w) ? '麦粒和蔬菜都取出了，接下来用「拼成一盘上桌」。'
@@ -237,7 +240,7 @@ export const stations = {
         if (!vegReady(w)) return fail('下层蔬菜还没熟。', '等「菜熟了还在锅里」再捞出。');
         w.vegOut = true;
       }],
-      check: ['看一眼两层锅', () => say('看一眼麦粒和蔬菜的状态，再决定下一步。')],
+      check: [NO_ACTION_LABEL],
       plate: ['拼成一盘上桌', (w) => {
         if (w.served.length) return fail('麦粒和蔬菜已经拼好一盘了。', '把「拼成一盘上桌」放在循环外面，只拼一次。');
         if (!bothOut(w)) return fail('还有食材没从蒸锅里取出。', '上层麦粒和下层蔬菜都取出后再拼盘。');
@@ -255,14 +258,15 @@ export const stations = {
 
 Object.assign(stations, {
   l15: {
+    legacyActions: ['check'],
     ruleHint: '在同一个循环里用判断决定先盛鱼还是先盛菜；再用条件循环煮饭。',
     servings: { target: () => 1, unit: '盘', delivery: 'plate' },
     unfinished: (w) => !bothOut(w) ? '鱼和菜各看各的火候，哪样先熟就先盛出。'
       : riceReady(w) ? '饭已经吸足汤，接下来把鱼、菜、饭装成一大盘。'
-        : '先检查汤底够不够，再煮到米饭吸足汤。',
+        : '先检查汤底够不够，放一份米，再煮到米饭吸足汤。',
     cases: [['thinFish', '小鱼块与浅汤', { fish: 2, veg: 4, broth: 2, need: 4 }], ['thickFish', '厚鱼块与深汤', { fish: 5, veg: 3, broth: 5, need: 5 }]],
-    start: ({ broth }) => ({ loaded: false, fish: 0, veg: 0, broth, fishOut: false, vegOut: false, rice: 0 }),
-    board: (w) => [['鱼', w.fishOut ? '已取出' : portion(w.fish, w.config.fish)], ['蔬菜', w.vegOut ? '已取出' : portion(w.veg, w.config.veg)], ['汤底', w.broth + ' 勺'], ['米饭吸汤', portion(w.rice, w.config.need)]],
+    start: ({ broth }) => ({ loaded: false, fish: 0, veg: 0, broth, fishOut: false, vegOut: false, riceAdded: false, rice: 0 }),
+    board: (w) => [['鱼', w.fishOut ? '已取出' : portion(w.fish, w.config.fish)], ['蔬菜', w.vegOut ? '已取出' : portion(w.veg, w.config.veg)], ['汤底', w.broth + ' 勺'], ['米饭吸汤', w.riceAdded ? portion(w.rice, w.config.need) : '还没放米']],
     actions: {
       prep: ['放鱼和菜入锅', (w) => {
         if (w.served.length) return loopOverrun('鱼、菜和米饭已经拼成一大盘上桌。', 'plate');
@@ -287,14 +291,21 @@ Object.assign(stations, {
         if (!fishVegReady(w)) return fail('蔬菜还没熟。', '等「菜熟了还在锅里」再盛出。');
         w.vegOut = true;
       }],
-      check: ['看一眼锅里', () => say('观察鱼、菜或汤底，再决定下一步。')],
+      check: [NO_ACTION_LABEL],
       broth: ['补一勺汤底', (w) => {
         if (!bothOut(w)) return fail('鱼和菜还没全部盛出。', '两样都盛出以后，再看要不要补汤。');
         if (brothEnough(w)) return loopOverrun('汤底已经够了，程序还在补汤。', 'broth', 'broth');
         w.broth++;
       }],
+      add_rice: ['放一份米', (w) => {
+        if (w.riceAdded) return fail('锅里已经放了一份米。', '放一次米，再用循环煮饭。');
+        if (!bothOut(w)) return fail('鱼和菜还没全部盛出。', '先把鱼和菜都盛出，再放米。');
+        if (!brothEnough(w)) return fail('汤底还不够煮饭。', '先补到「汤底够煮饭」，再放米。');
+        w.riceAdded = true;
+      }],
       rice: ['煮米饭 1 秒', (w) => {
         if (!bothOut(w)) return fail('鱼和菜还没全部盛出。', '先盛出鱼和菜，再煮饭。');
+        if (!w.riceAdded) return fail('还没放米，不能煮饭。', '在煮米饭的循环前接上「放一份米」。');
         if (riceReady(w)) return loopOverrun('米饭已经吸足汤了，程序还在煮。', 'rice', 'rice');
         if ((!w.rice && !brothEnough(w)) || !w.broth) {
           return fail('汤底还不够煮饭。', '先补到「汤底够煮饭」，再煮米饭。');
@@ -486,7 +497,7 @@ function bothOut(w) { return Boolean((w.grainOut || w.fishOut) && w.vegOut); }
 function fishReady(w) { return !w.fishOut && w.fish >= w.config.fish; }
 function fishVegReady(w) { return !w.vegOut && w.veg >= w.config.veg; }
 function brothEnough(w) { return w.broth >= w.config.need; }
-function riceReady(w) { return w.rice >= w.config.need; }
+function riceReady(w) { return w.riceAdded && w.rice >= w.config.need; }
 function mashReady(w) { return w.moisture >= w.config.need; }
 
 function tacoOrder(w) {

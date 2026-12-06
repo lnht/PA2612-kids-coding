@@ -1,3 +1,5 @@
+import { modal } from '../../../lesson-kit/src/lesson-shell.js';
+import { NO_ACTION, NO_ACTION_MESSAGE, noActionBlock } from '../../../lesson-kit/src/no-action.js';
 import * as Blockly from 'blockly/core';
 import robotChefWordmark from './assets/robot-chef-wordmark-v1.webp';
 import { THEME, registerBlocks, buildToolbox } from './platform/blocks.js';
@@ -12,8 +14,10 @@ import { createProgress } from './progress.js';
 import { cleanChoices, createExpedition, expeditionAction, expeditionBlocks, expeditionCondition, expeditionInput, expeditionLevels, loopOverrunHint } from './expedition/index.js';
 import { finaleImage, flowHint, renderTripStage, renderTripTask, tripFlag, tripThumbnail } from './expedition/view.js';
 
-const levels = [...originalLevels, ...expeditionLevels];
-const describeBlock = registerBlocks([...kitchenBlocks, ...expeditionBlocks]);
+const noAction = noActionBlock('kc_no_action');
+const levels = [...originalLevels, ...expeditionLevels].map((level) => level.blocks.includes('kc_if_else')
+  ? { ...level, blocks: [...level.blocks, noAction.type] } : level);
+const describeBlock = registerBlocks([...kitchenBlocks, ...expeditionBlocks, noAction]);
 const LEVEL_COUNT = levels.length;
 const progress = createProgress(() => window.localStorage, levels);
 let LEVEL = null;
@@ -282,10 +286,10 @@ function switchPage(id) {
 
 const narrow = window.matchMedia('(max-width: 650px)');
 const tight = window.matchMedia('(min-width: 901px) and (max-width: 1100px)');
-const programScale = () => narrow.matches ? 0.72 : tight.matches ? 0.84 : 0.92;
+const programScale = () => narrow.matches ? 0.66 : tight.matches ? 0.672 : 0.736;
 
 function createWorkspace() {
-  toolboxConfig = buildToolbox(LEVEL.blocks, describe);
+  toolboxConfig = buildToolbox(LEVEL.blocks.filter((type) => !LEVEL.legacyBlocks?.includes(type)), describe);
   workspace = createProgramWorkspace('ws', toolboxConfig, programScale());
   bindProgramFilters($('.filters'), toolboxConfig, selectCategory);
   bindProgramDelete(workspace, $('#toast'));
@@ -484,7 +488,9 @@ function renderStage() {
 }
 
 const freshWorld = (scenario) => LEVEL.chapter ? createExpedition(scenario, S.choices) : createWorld(scenario);
-const advanceWorld = (world, key) => LEVEL.chapter ? expeditionAction(world, key) : applyAction(world, key);
+const advanceWorld = (world, key) => key === NO_ACTION
+  ? { state: world, ok: true, message: NO_ACTION_MESSAGE, noMotion: true }
+  : LEVEL.chapter ? expeditionAction(world, key) : applyAction(world, key);
 const readWorld = (world, key) => LEVEL.chapter ? expeditionCondition(world, key) : checkCondition(world, key);
 const worldKey = (world) => LEVEL.chapter ? JSON.stringify(world) : cookingStateKey(world);
 const judge = (trace, dishName, world = S.world) => LEVEL.judge({
@@ -551,7 +557,7 @@ const runner = createRunner({
     const servedBefore = LEVEL.chapter ? S.world.served.length : 0;
     const { state, ...result } = advanceWorld(S.world, key);
     S.world = state;
-    S.stageMotion = result.input ? 'wait' : !result.ok ? 'error'
+    S.stageMotion = result.noMotion ? '' : result.input ? 'wait' : !result.ok ? 'error'
       : LEVEL.chapter && S.world.served.length > servedBefore ? 'serve'
         : key.endsWith('_rotate') ? 'turn'
           : /_(cook|bake|steam|heat|soak|preheat|broth)$/.test(key) ? 'heat' : 'work';
@@ -678,26 +684,16 @@ async function doRun() {
   }
 }
 
-function modal(html, name = '') {
-  const card = document.createElement('dialog');
-  card.className = `dialog ${name}`;
-  card.setAttribute('aria-labelledby', 'dialogTitle');
-  card.innerHTML = html;
-  document.body.append(card);
-  card.addEventListener('close', () => card.remove(), { once: true });
-  card.showModal();
-  return card;
-}
-
 function promptOrder(resume) {
   const request = runner.state.waiting;
   const level = LEVEL;
-  const dialog = modal(`<h2 class="dlg-title" id="dialogTitle">${request.question}</h2>
-    <p class="dlg-text">${request.description ?? '你来扮演顾客。选甜口或咸口都可以，机器人会接着做。'}</p>
-    <form method="dialog" class="dlg-actions">
-      <button class="quiet" value="cancel">取消本次</button>
-      ${request.options.map(({ value, label }) => `<button class="button primary" value="${value}">${label}</button>`).join('')}
-    </form>`, 'small order-dialog');
+  const dialog = modal({
+    title: request.question,
+    body: `<p class="dlg-text">${request.description ?? '你来扮演顾客。选甜口或咸口都可以，机器人会接着做。'}</p>`,
+    actions: `<button class="quiet" value="cancel">取消本次</button>
+      ${request.options.map(({ value, label }) => `<button class="button primary" value="${value}">${label}</button>`).join('')}`,
+    name: 'small order-dialog',
+  });
   S.orderDialog = dialog;
   dialog.addEventListener('close', () => {
     if (S.orderDialog !== dialog || LEVEL !== level || runner.state.waiting !== request) return;
@@ -724,16 +720,17 @@ function showWin(verdict, firstWin) {
   }
   const level = LEVEL;
   const next = levels[level.index];
-  const dialog = modal(`<h2 class="dlg-title" id="dialogTitle">过关啦！</h2>
-    ${level.id === 'l18' ? finaleImage() : ''}
-    <div class="win-stars" aria-hidden="true">${icon('star').repeat(S.starsCurrent)}</div>
-    <p class="win-gain">${firstWin ? '获得' : '本关已获'} ${S.starsCurrent} 颗星</p>
-    ${verdict.dishName ? '<p class="dish-name"></p>' : ''}
-    <p class="dlg-text">${verdict.text}</p>
-    <form method="dialog" class="dlg-actions">
-      <button class="button" value="continue">继续本关</button>
-      <button class="button primary" value="next" autofocus>${next ? '下一关' : '返回地图'}</button>
-    </form>`, 'win-dialog');
+  const dialog = modal({
+    title: '过关啦！',
+    body: `${level.id === 'l18' ? finaleImage() : ''}
+      <div class="win-stars" aria-hidden="true">${icon('star').repeat(S.starsCurrent)}</div>
+      <p class="win-gain">${firstWin ? '获得' : '本关已获'} ${S.starsCurrent} 颗星</p>
+      ${verdict.dishName ? '<p class="dish-name"></p>' : ''}
+      <p class="dlg-text">${verdict.text}</p>`,
+    actions: `<button class="button" value="continue">继续本关</button>
+      <button class="button primary" value="next" autofocus>${next ? '下一关' : '返回地图'}</button>`,
+    name: 'win-dialog',
+  });
   if (verdict.dishName) dialog.querySelector('.dish-name').textContent = verdict.dishName;
   dialog.addEventListener('close', () => {
     if (LEVEL === level && dialog.returnValue === 'next') location.hash = next?.id ?? '';
@@ -741,9 +738,11 @@ function showWin(verdict, firstWin) {
 }
 
 function doClear() {
-  const dialog = modal(`<h2 class="dlg-title" id="dialogTitle">清空你的程序？</h2>
-    <form method="dialog" class="dlg-actions"><button class="button" value="cancel" autofocus>再想想</button>
-    <button class="button danger" value="clear">清空</button></form>`, 'small');
+  const dialog = modal({
+    title: '清空你的程序？',
+    actions: '<button class="button" value="cancel" autofocus>再想想</button><button class="button danger" value="clear">清空</button>',
+    name: 'small',
+  });
   dialog.addEventListener('close', () => {
     if (dialog.returnValue !== 'clear') return;
     const start = workspace.getTopBlocks(false).find((block) => block.type === 'kc_start');
@@ -807,10 +806,11 @@ function openLevelMap() {
       ${current ? 'aria-current="true"' : ''}><strong>${level.index}</strong>
       <span class="lv-name">${level.title} · ${(earned ? '★' : '☆').repeat(level.stars)}</span></button>`;
   }).join('');
-  const dialog = modal(`<h2 class="dlg-title" id="dialogTitle">选一关</h2>
-      <div class="lv-grid">${items}</div>
-      <form method="dialog" class="dlg-actions"><a href="#" class="button">关卡地图</a>
-        <button class="button" autofocus>返回本关</button></form>`);
+  const dialog = modal({
+    title: '选一关',
+    body: `<div class="lv-grid">${items}</div>`,
+    actions: '<a href="#" class="button">关卡地图</a><button class="button" autofocus>返回本关</button>',
+  });
   dialog.onclick = (event) => {
     const button = event.target.closest('[data-level]');
     if (!button) return;
@@ -820,26 +820,29 @@ function openLevelMap() {
 }
 
 function openParentMenu() {
-  modal(`<h2 class="dlg-title" id="dialogTitle">家长 · ${learner}</h2>
-    <form method="dialog">
-      <div class="learner-options">
-        <button type="button" class="quiet" disabled>学习记录（未开放）</button>
-        <button type="button" class="quiet" disabled>设置（未开放）</button>
-      </div>
-      <div class="dlg-actions"><button class="button" autofocus>关闭</button></div>
-    </form>`);
+  modal({
+    title: '家长 · ' + learner,
+    body: `<div class="learner-options">
+      <button type="button" class="quiet" disabled>学习记录（未开放）</button>
+      <button type="button" class="quiet" disabled>设置（未开放）</button>
+    </div>`,
+    actions: '<button class="button" autofocus>关闭</button>',
+  });
 }
 
 function openTaskHelp() {
-  modal(`<h2 class="dlg-title" id="dialogTitle">任务说明</h2>
-    <section class="task-help">
+  modal({
+    title: '任务说明',
+    body: `<section class="task-help">
       <h3>${LEVEL.title}</h3>
       <p class="dlg-text">${LEVEL.brief.require}<br>${LEVEL.brief.goal}</p>
       ${LEVEL.chapter ? flowHint(LEVEL) : `<details class="reference"><summary>提示做法</summary>
         <ol>${LEVEL.design.reference.map((line) => `<li>${line}</li>`).join('')}</ol>
       </details>`}
-    </section>
-    <form method="dialog" class="dlg-actions"><button class="button primary" autofocus>继续编程</button></form>`);
+    </section>`,
+    actions: '<button class="button primary" autofocus>继续编程</button>',
+    name: 'mission-help',
+  });
 }
 
 function toggleWsHint() {

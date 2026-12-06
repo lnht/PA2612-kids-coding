@@ -1,3 +1,4 @@
+import { NO_ACTION, NO_ACTION_LABEL, NO_ACTION_MESSAGE } from '../../../../lesson-kit/src/no-action.js';
 import { chapters, cookName } from './content.js';
 import { stations } from './stations.js';
 import { kitchenArt } from '../kitchen-blocks.js';
@@ -26,6 +27,7 @@ export const expeditionLevels = chapters.map((chapter, i) => {
   expeditionBlocks.push(...actions, ...conditions);
   return {
     id, index, stars: 3, title: chapter.title, art: 'mix', chapter, dishName,
+    legacyBlocks: (station.legacyActions ?? []).map((name) => key(id, name)),
     blocks: [...controls, ...actions.map(({ type }) => type), ...conditions.map(({ type }) => type)],
     brief: { require: `第${'一二三四五六七八九十'[i]}站，${cookName}来到${chapter.country}，学习制作${dishName}。`, goal: chapter.goal },
     scenarios,
@@ -47,6 +49,7 @@ export const expeditionLevels = chapters.map((chapter, i) => {
 });
 
 export function guideLabel(id, kind, name) {
+  if (kind === 'action' && name === NO_ACTION) return NO_ACTION_LABEL;
   const station = stations[id];
   return (kind === 'action' ? station.actions : station.conditions)[name][0];
 }
@@ -62,6 +65,7 @@ export function createExpedition(scenario, choices) {
 export function expeditionAction(w, blockKey) {
   const name = blockKey.slice(key(w.id, '').length);
   const station = stations[w.id];
+  if (station.legacyActions?.includes(name)) return { state: w, ok: true, message: NO_ACTION_MESSAGE, noMotion: true };
   const action = station.actions[name];
   if (!action) return { state: w, ok: false, message: '这个动作在这间厨房不能执行。' };
   const input = station.customer?.action === name && askCustomer(station.customer, w);

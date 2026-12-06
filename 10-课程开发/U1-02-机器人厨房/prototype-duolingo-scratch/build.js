@@ -72,7 +72,8 @@ const PATCH = `
 async function buildHtml({ debug = false, platform = false, entryPoint = path.join(ROOT, 'src/app.js') } = {}) {
   const art = fs.readFileSync(path.join(ROOT, 'src/assets/robot-chef.webp')).toString('base64');
   const tpl = fs.readFileSync(path.join(ROOT, 'src/template.html'), 'utf8')
-    .replace('<!--DISH_ART-->', 'data:image/webp;base64,' + art);
+    .replace('<!--DISH_ART-->', 'data:image/webp;base64,' + art)
+    .replace('<!--LESSON_DIALOG_STYLE-->', () => `<style>${fs.readFileSync(path.join(ROOT, '../../lesson-kit/src/dialog.css'), 'utf8')}</style>`);
   const media = mediaMap();
   // Blockly references icons both in injected CSS and in SVG elements.
   const js = Buffer.from(await bundle(debug, entryPoint, platform)).toString('utf8')

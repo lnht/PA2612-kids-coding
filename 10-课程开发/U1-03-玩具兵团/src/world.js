@@ -1,59 +1,257 @@
-export function createWorld(board) {
+export const directions = {
+  north: { label: '上', arrow: '↑', dr: -1, dc: 0 },
+  south: { label: '下', arrow: '↓', dr: 1, dc: 0 },
+  west: { label: '左', arrow: '←', dr: 0, dc: -1 },
+  east: { label: '右', arrow: '→', dr: 0, dc: 1 },
+};
+export const teamHeadings = { green: 'east', red: 'west' };
+const fail = (message) => ({ ok: false, message });
+const success = Object.freeze({ ok: true });
+
+export const rowOf = (cell) => cell.charCodeAt(0) - 65;
+export const colOf = (cell) => Number(cell.slice(1)) - 1;
+export const cellAt = (row, col) => String.fromCharCode(65 + row) + (col + 1);
+export const boardCells = (board) => Array.from({ length: board.rows * board.columns }, (_, index) =>
+  cellAt(Math.floor(index / board.columns), index % board.columns));
+const within = (board, row, col) => row >= 0 && row < board.rows && col >= 0 && col < board.columns;
+export const enemyNames = { foot: '敌方士兵', tank: '敌方坦克', plane: '敌方飞机' };
+export const actorType = (board, id) => board.actorTypes?.[id] ?? id;
+export const canFireMissile = (board, actor) => actorType(board, actor) === 'launcher';
+export const missileLaneWarning = '「发射导弹」只能用在导弹车的泳道。';
+export const questionNumber = (board, cell) => (board.hides?.indexOf(cell) ?? -1) + 1;
+export const questionName = (board, cell) => '未知敌人' + questionNumber(board, cell);
+
+export function createWorld(board, scenario) {
   return {
     board,
-    actors: Object.fromEntries(Object.entries(board.starts).map(([id, start]) => [id, { ...start }])),
+    actors: Object.fromEntries(Object.entries(board.starts).map(([id, [cell, heading = teamHeadings.green]]) => [id, { cell, heading }])),
+    enemies: { ...scenario.enemies },
+    radar: new Map(),
+    cleared: new Set(),
+    clearedBy: new Map(),
+    reports: new Set(),
+    departures: new Set(),
+    relay: board.handoff ? { issued: 0, acknowledged: 0 } : null,
+    tactics: board.tactics ? { loopMoves: new Map(), usedRadarDecision: false, issues: new Map() } : null,
+    ammo: board.ammo ?? (Object.keys(board.starts).some((id) => actorType(board, id) === 'launcher') ? 1 : 0),
     bridge: false,
+    flagTaken: false,
     error: '',
   };
 }
 
-const headings = { east: [0, 1], south: [1, 0] };
-const at = (a, b) => a.row === b.row && a.col === b.col;
-const fail = (message) => ({ ok: false, message });
-
-function travel(world, actor, route, heading = world.actors[actor].heading) {
-  const { board } = world;
-  const origin = world.actors[actor];
-  const end = route[route.length - 1];
-  if (route.some(({ row, col }) => row < 0 || row >= board.rows || col < 0 || col >= board.columns)) {
-    return fail('这次前进会走出棋盘。试试把格数改小。');
+export function noteReport(world, actor, signal, receivers = []) {
+  const order = world.board.orders?.[signal];
+  if (order) {
+    const reject = (message) => ({ ...fail(message), suppress: true });
+    if (actor !== 'foot') return reject('请让士兵下达出发口令。');
+    if (order.after && !world.reports.has(order.after)) return reject('等北路清除守卫并有效回报后，再让南路出发。');
+    if (receivers.length !== 1 || receivers[0] !== order.owner) {
+      return reject('这条出发口令只交给' + order.label + '接收一次。检查两辆坦克的「当收到」。');
+    }
+    world.departures.add(signal);
+    return success;
   }
-  if (actor !== 'heli' && route.some((cell) => cell.col === board.river && !(world.bridge && at(cell, board.bridge)))) {
-    return fail('这条路会走进河里。先架桥，再从桥头过河。');
+  const handoff = world.board.handoff;
+  if (handoff && signal === 'advance') {
+    const reject = (message) => ({ ...fail(message), suppress: true });
+    if (actor !== 'foot') return reject('请让士兵发送「前进一段」。');
+    if (world.relay.issued !== world.relay.acknowledged) return reject('先等坦克回报「已到位」，再发下一次口令。');
+    if (world.relay.issued >= handoff.length) return reject('坦克已经到出口了。');
+    if (receivers.length !== 1 || receivers[0] !== 'tank') return reject('请让坦克的一个接收程序等待「前进一段」。');
+    world.relay.issued++;
+    return success;
   }
-  if (Object.entries(world.actors).some(([id, cell]) => id !== actor && at(cell, end))) {
-    return fail('落点已经有角色了。这一步先留在原格。');
+  if (handoff && signal === 'atPosition') {
+    const expected = handoff[world.relay.acknowledged];
+    if (actor !== 'tank' || !expected || world.relay.issued <= world.relay.acknowledged || world.actors.tank.cell !== expected) {
+      return { ...fail('让坦克到本段停靠点，再回报「已到位」。'), suppress: true };
+    }
+    if (receivers.length !== 1 || receivers[0] !== 'foot') {
+      return { ...fail('在坦克这段程序的最后回报，由士兵的接收程序接棒。'), suppress: true };
+    }
+    world.relay.acknowledged++;
+    return success;
   }
-  world.actors[actor] = { ...end, heading };
-  return { ok: true, path: [origin, ...route] };
+  const checkpoint = world.board.checkpoints?.[signal];
+  if (!checkpoint) return success;
+  const hasTactics = checkpoint.requireRouteLoop || checkpoint.requireRadarDecision;
+  const invalid = (message) => ({ ...fail(message), suppress: Boolean(checkpoint.order || hasTactics) });
+  if (actor !== checkpoint.owner) return invalid('请让负责这条路线的坦克报告。');
+  const cells = checkpoint.cells ?? [checkpoint.cell];
+  if (!cells.every((cell) => world.cleared.has(cell))) {
+    return invalid(checkpoint.requireRadarDecision
+      ? '南路还有守卫。若已呼叫导弹车，等收到「南路目标已清除」再回报。'
+      : '先清除这条路上的守卫，再广播畅通消息。');
+  }
+  if (checkpoint.order && (!world.departures.has(checkpoint.order) || world.clearedBy.get(checkpoint.cell) !== actor)) {
+    return invalid('这一路要由收到本路口令的坦克清除守卫。');
+  }
+  if (checkpoint.requireRouteLoop && ![...world.tactics.loopMoves.values()].some((stops) => stops.size >= 2)) {
+    const message = '让坦克1用「重复」里的同一条移动指令走过北1和北2，再回报。';
+    world.tactics.issues.set(signal, message);
+    return invalid(message);
+  }
+  if (checkpoint.requireRadarDecision && !world.tactics.usedRadarDecision) {
+    const message = '先用雷达条件判断南路目标，再回报。';
+    world.tactics.issues.set(signal, message);
+    return invalid(message);
+  }
+  world.tactics?.issues.delete(signal);
+  if (world.reports.has(signal)) return { ok: true, duplicate: true };
+  world.reports.add(signal);
+  return { ok: true, lastReport: world.reports.size === Object.keys(world.board.checkpoints).length ? signal : undefined };
 }
 
-export function applyAction(world, actor, action, amount) {
+export function inspect(world, actor, key, target, value, event) {
+  if (key === 'tankAtExit' && world.board.handoff) {
+    return { ok: true, pass: world.actors.tank.cell === world.board.handoff.at(-1) };
+  }
+  if (key === 'lastReport') {
+    if (actorType(world.board, actor) !== 'launcher') return fail('请在导弹车的接收程序里判断回执。');
+    if (!Object.hasOwn(world.board.checkpoints ?? {}, target)) return fail('请选择要检查哪一路的回执。');
+    return { ok: true, pass: event?.lastReport === target };
+  }
+  if (key !== 'radarResult' || !questionNumber(world.board, target) || !['tank', 'plane'].includes(value)) {
+    return fail('请选择未知敌人的编号和要判断的敌方棋子。');
+  }
+  if (!world.radar.has(target)) return fail('请先呼叫雷达探测「' + questionName(world.board, target) + '」。');
+  const enemy = world.radar.get(target);
+  return { ok: true, pass: enemy === value, enemy };
+}
+
+function radar(world, target) {
+  if (!questionNumber(world.board, target)) return fail('请选择棋盘上要探测的未知敌人。');
+  const enemy = world.radar.get(target) ?? world.enemies[target];
+  if (!['tank', 'plane'].includes(enemy)) return fail('这个未知敌人没有可读的雷达结果。');
+  world.radar.set(target, enemy);
+  return { ok: true, target, enemy };
+}
+
+function travel(world, actor, route) {
+  const { board } = world;
+  for (const cell of route) {
+    if (colOf(cell) === board.river && !(world.bridge && cell === board.bridgeCell)) {
+      return fail('这条路会走进河里。先架桥，再从桥头过河。');
+    }
+    if (board.hills?.includes(cell)) return fail('这条路被山丘挡住了。试试绕过去。');
+    if (world.enemies[cell]) {
+      if (questionNumber(board, cell) && !world.radar.has(cell)) return fail('前方有未知敌人。先呼叫雷达探测。');
+      return fail('路上有敌人。先请能打击它的队友开路。');
+    }
+  }
+  const end = route.at(-1);
+  if (board.handoff && actor === 'tank') {
+    if (world.relay.issued === world.relay.acknowledged) return fail('坦克要先收到下一条「前进一段」。');
+    const place = board.handoff[world.relay.issued - 1];
+    if (route.some((cell) => rowOf(cell) !== rowOf(place) || colOf(cell) > colOf(place))) {
+      return fail('本段先停在 ' + place + '，回报后才能继续。');
+    }
+  }
+  if (board.handoff && actor === 'foot' && world.relay.acknowledged < board.handoff.length &&
+      route.some((cell) => rowOf(cell) === rowOf(board.handoff[0]) && colOf(cell) >= colOf(board.handoff[0]))) {
+    return fail('先等坦克通过两个停靠点，再让士兵进入窄口。');
+  }
+  if (Object.entries(world.actors).some(([id, position]) => id !== actor && position.cell === end)) {
+    return fail('落点已经有友军。这一步先留在原格。');
+  }
+  world.actors[actor].cell = end;
+  return { ok: true, path: route, target: end };
+}
+
+function move(world, actor, heading, amount) {
+  const { board } = world;
+  const { cell } = world.actors[actor];
+  if (!['foot', 'tank'].includes(actorType(board, actor))) return fail('导弹车在原地等候支援消息。');
+  const max = Math.max(board.columns, board.rows) - 1;
+  if (!Number.isInteger(amount) || amount < 1 || amount > max) return fail('移动格数请填 1 到 ' + max + ' 之间的整数。');
+  const { dr, dc } = directions[heading];
+  const row = rowOf(cell);
+  const col = colOf(cell);
+  if (!within(board, row + dr * amount, col + dc * amount)) {
+    return fail('这次移动会走出棋盘。检查方向和格数。');
+  }
+  return travel(world, actor, Array.from({ length: amount }, (_, index) => cellAt(row + dr * (index + 1), col + dc * (index + 1))));
+}
+
+function removeEnemy(world, target, actor) {
+  const enemy = world.enemies[target];
+  delete world.enemies[target];
+  world.cleared.add(target);
+  world.clearedBy.set(target, actor);
+  return { ok: true, target, enemy };
+}
+
+function adjacentStrike(world, actor, action, direction) {
+  const { board } = world;
+  const type = actorType(board, actor);
+  if (action === 'shell' && type !== 'tank') return fail('只有坦克能发射炮弹。');
+  if (action === 'strike' && type !== 'foot') return fail('请让士兵执行「士兵打击」。');
+  if (!Object.hasOwn(directions, direction)) return fail('先选上、下、左、右中的一个方向。');
+  const { dr, dc, label } = directions[direction];
+  const from = world.actors[actor].cell;
+  const row = rowOf(from) + dr;
+  const col = colOf(from) + dc;
+  if (!within(board, row, col)) return fail('所选方向出了棋盘。换一个相邻方向。');
+  const target = cellAt(row, col);
+  if (board.hills?.includes(target)) return fail('这个方向的相邻格是山丘。');
+  if (questionNumber(board, target) && !world.radar.has(target)) return fail('目标还未探明。请先呼叫雷达探测。');
+  const enemy = world.enemies[target];
+  if (!enemy) return fail('向' + label + '的相邻格没有红方棋子。');
+  if (type === 'foot' && enemy !== 'foot') return fail('士兵只能打击相邻的敌方士兵。');
+  if (enemy === 'plane') return fail('坦克打不到敌方飞机。请导弹车支援。');
+  return removeEnemy(world, target, actor);
+}
+
+function missile(world, actor, target) {
+  if (!canFireMissile(world.board, actor)) return fail(missileLaneWarning);
+  if (!boardCells(world.board).includes(target)) return fail('请选择棋盘上的一个坐标。');
+  if (world.ammo === 0) return fail('导弹已经用完。把导弹留给其他角色够不到的目标。');
+  if (world.board.missileNeedsReports && world.reports.size < Object.keys(world.board.checkpoints).length) {
+    return fail('还没收到两路有效回报。等两辆坦克清除各自的守卫并回报，再发射导弹。');
+  }
+  if (questionNumber(world.board, target) && !world.radar.has(target)) return fail('目标还未探明。请先呼叫雷达探测，导弹没有发射。');
+  if (!world.enemies[target]) return fail(target + ' 没有敌人，导弹没有发射。');
+  world.ammo--;
+  return removeEnemy(world, target, actor);
+}
+
+export function applyAction(world, actor, action, amount, target) {
   const { board } = world;
   const position = world.actors[actor];
-  if (action === 'move') {
-    const max = Math.max(board.columns, board.rows) - 1;
-    if (!Number.isInteger(amount) || amount < 1 || amount > max) {
-      return fail('前进格数请填 1 到 ' + max + ' 之间的整数。');
+  if (Object.hasOwn(directions, action)) {
+    const origin = position.cell;
+    const result = move(world, actor, action, amount);
+    if (result.ok) {
+      position.heading = action;
+      result.path.unshift(origin);
     }
-    const [dr, dc] = headings[position.heading];
-    const route = Array.from({ length: amount }, (_, index) => ({
-      row: position.row + dr * (index + 1),
-      col: position.col + dc * (index + 1),
-    }));
-    return travel(world, actor, route);
+    return result;
   }
+  if (action === 'radar') return radar(world, target);
   if (action === 'build') {
-    if (actor !== 'foot') return fail('架桥是士兵的任务。');
-    if (!at(position, board.build)) return fail('士兵要先走到架桥区，才能架桥。');
+    if (actorType(board, actor) !== 'foot' || !board.build) return fail('架桥是士兵在渡口的任务。');
+    if (position.cell !== board.build) return fail('士兵要先走到架桥区，才能架桥。');
     world.bridge = true;
-    return { ok: true };
+    return success;
   }
-  if (action === 'cross') {
-    if (actor !== 'tank') return fail('过桥模块是坦克的任务。');
-    if (!world.bridge) return fail('桥还没架好。');
-    if (!at(position, board.starts.tank)) return fail('坦克要从桥头出发。');
-    return travel(world, actor, board.tankCrossing, 'east');
+  if (action === 'shell' || action === 'strike') return adjacentStrike(world, actor, action, target);
+  if (action === 'missile') return missile(world, actor, target);
+  if (action === 'flag') {
+    if (actorType(board, actor) !== 'foot') return fail('只有士兵能夺旗。');
+    if (position.cell !== board.flag) return fail('士兵要先走到旗台所在的格子，再夺旗。');
+    if (Object.keys(world.enemies).length) return fail('还有红方棋子没有清除，现在不能夺旗。');
+    if (board.flagEscort && colOf(world.actors[board.flagEscort].cell) <= board.river) {
+      return fail('坦克还没有到达对岸。让坦克收到「桥已修好」并过桥后，再夺旗。');
+    }
+    if (board.flagNeedsReports && world.reports.size < Object.keys(board.checkpoints).length) {
+      return fail('还没收到两路有效回报。等两路都报到，再夺旗。');
+    }
+    if (board.handoff && world.relay.acknowledged < board.handoff.length) {
+      return fail('还没收到两个停靠点的有效回报。');
+    }
+    world.flagTaken = true;
+    return success;
   }
   return fail('这一关用不了这个程序模块。');
 }

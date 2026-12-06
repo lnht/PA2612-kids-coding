@@ -1,0 +1,1964 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="version" content="V6.0.0">
+<title>指挥小车</title>
+<!--
+  v5（转向图标和配色）：
+  · 左右转按钮改成「红=左 / 绿=右」，和车身上的两个灯完全同色——他不用读「左转/右转」，
+    看「红的那个 / 绿的那个」就能点。文字恰恰是他现在还分不清的东西。
+  · 图标从抽象折线箭头换成「车头拐弯」的弧箭头，按钮和程序方块用同一个形状。
+  · 程序条里的指令按类型上色：红=左转、绿=右转、蓝=前进。扫一眼能看出整个程序的结构。
+  · 绿色从此专属「右转」，所以数字键（原绿）改蓝、「开始」亮起（原绿）改蓝，
+    否则孩子会把开始键当成右转键。
+  · 「这条不行」的提示从红改橙——红色已经被左转占用，混用会误读。
+  · 程序区从「吃掉 300px 只剩一排方块」改成固定两行，多出的高度还给页面。
+    竖屏棋盘从 519 涨到 578；横屏棋盘已经顶到高度上限（718），不再变大，
+    但右侧面板从 300px 空白收成紧凑的一列。指令超过两行时在框内滚动。
+  v4（左右小灯）：
+  · 车身两侧各一个灯：左边红、右边绿。转向时对应那侧的灯闪，并在车旁浮一个大同色圆点。
+    两侧标记让孩子可以按颜色辨认转弯方向。
+  · 灯画在货箱之后，所以运货时也看得见
+  v3（教具独立）：
+  · 教具统一收到「03-教学平台」，改名为“指挥小车”——它是 U1 单元三节课共用的教具，不属于任何一节课
+  · 长按「第 N 关」不再清空进度，改为打开关卡面板：可直接跳到任意一关（换设备、清了缓存也能接上）
+  · 支持 ?lv=5 直接进第 5 关（以后托管成链接时，给不同课时用不同链接）
+  · 顶栏第一个按钮 = 选关面板（4 个圆角方块图标）：点一下跳到任意一关，不必从第 1 关开
+  · 进度条上的星星可点，直接跳到那一关；窄屏面板改 3 列，长关名不截半个字
+  · 换关/重跑时用 runSeq 序列号掐断旧的执行链，否则运行中跳关会让指令串到新关卡里走
+  · **车身贴图改成「车头朝上」**，不再有 +180 补偿：贴图朝向 = 坐标系，一对一。
+    旧贴图车头朝下、靠一个 180° 补丁凑，任何人一动贴图或补丁就会整体错 90/180——
+    孩子看到的是「车头明明朝右却往右撞墙」。
+  · **转向角度连续累加（rotDeg），不再写 dir*90**：0°→270° 会被 CSS 过渡理解成顺时针 270°，
+    动画中途正好经过 90°（原方向）——孩子看到的就是"转两下又转回去了"。现在每次恒为 ±90。
+    paintCar(true) 用于换关 / 重跑 / 复位：车瞬移，不做旋转动画。
+  · 跑完程序后「开始」按钮还 disabled（收尾没刷新）→ 现在跑完立即放开，可以连着再跑。
+  · 车头：浅蓝梯形前风挡 + 两个黄色前灯；车尾：深色方角装甲块 + 两个尾灯圆。
+    方 vs 圆、亮 vs 暗，转 180° 之后也不用猜哪头是车头。
+  · 车身两侧：左边红色三角（尖朝车左）、右边绿色圆。本身就是箭头和圆圈，
+    不必先判断「这是左还是右」，照着屏幕上看到的记号按就行。
+  · 货箱放大到 0.60 并设 z-index，7×7 盘上也能认出「这箱是牛奶还是蔬菜」
+  · **直接开模式的点击改成排队**：以前 running 一为真就把后续点击静默丢弃，
+    孩子连点两下左转只转一下、以为转了两次，接着前进就撞墙。现在每一下都算数，
+    按点击顺序串行执行；换关/过关时队列整体作废（liveChain 随 runSeq 一起重置）
+  v2：编程模式点指令即可删除那一条；走不通时提示“第 N 条不行”
+  v1：12 关 / 4 大关 / 星星与奖杯 / 音效 / 本地存档
+-->
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  background:#eef4fa;color:#26323f;
+  user-select:none;-webkit-user-select:none;
+}
+#app{height:100%;display:flex;flex-direction:column;padding:10px 12px 12px;gap:8px;overflow-x:hidden}
+
+/* ---------- 顶栏 ---------- */
+.top{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 4px}
+.ttl{display:flex;align-items:center;gap:8px;min-width:0}
+.ln{font-size:12px;font-weight:800;color:#fff;background:#3d8bfd;padding:4px 10px;border-radius:9px;
+  white-space:nowrap;letter-spacing:.02em;flex:0 0 auto;transition:background .2s}
+.ln:active{background:#2f7ee8}
+.ttl b{font-size:19px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.mtag{font-size:11px;font-weight:700;letter-spacing:.06em;padding:3px 9px;border-radius:20px;white-space:nowrap;flex:0 0 auto}
+.mtag.live{background:#e3f0ff;color:#1e6fd9}
+.mtag.plan{background:#fff0e0;color:#c46a00}
+.mtag.cargo{background:#e4f7ea;color:#1c8a4d}
+.acts{display:flex;gap:7px;flex:0 0 auto}
+.ib{width:40px;height:40px;border:none;border-radius:12px;background:#fff;box-shadow:0 1px 3px rgba(38,50,63,.10);
+  display:grid;place-items:center;cursor:pointer;padding:0;transition:transform .12s}
+.ib:active{transform:scale(.93)}
+.ib svg{width:20px;height:20px}
+.ib.off{opacity:.38}
+.ib.home{display:none}
+.ib.home.show{display:grid}
+
+
+
+/* ---------- 进度条 ---------- */
+.hud{flex:0 0 auto;display:flex;align-items:center;gap:5px 6px;flex-wrap:wrap;padding:0 4px;min-height:24px;overflow:hidden}
+/* 20 关：每组 5 颗星，两个大关一行，正好两行 */
+.hud .grp{padding:2px 6px}
+.hud .st{width:11px;height:11px}
+.hud .tp{width:13px;height:13px;margin-left:1px}
+@media (min-width:900px){
+  .hud .st{width:13px;height:13px}
+  .hud .tp{width:15px;height:15px}
+}
+.grp{flex:0 0 auto;display:flex;align-items:center;gap:3px;padding:3px 7px;border-radius:20px;background:#e3ecf6;
+  transition:background .25s,box-shadow .25s}
+.grp.cur{background:#fff;box-shadow:0 1px 4px rgba(38,50,63,.12)}
+.st{flex:0 0 auto;width:12px;height:12px;display:block;color:#c3d1df;transition:color .2s,transform .15s}
+.st svg{display:block;width:100%;height:100%}
+/* 星星就是「关卡按钮」：点第 N 颗星直接跳到第 N 关。
+   小星 12px 不好按，用一个看不见的 ::after 把点击区撑到 22px。
+   当前这一关的星不响应（点了也是原地重来，没必要）。 */
+.st.jump{cursor:pointer;position:relative}
+.st.jump::after{content:"";position:absolute;inset:-5px;border-radius:50%}
+.st.jump:hover{transform:scale(1.3)}
+.st.on{color:#ffc61a}
+.st.now{color:#7fb2f5}
+.st.on.now{color:#ffc61a}
+.st.pop{animation:starpop .6s cubic-bezier(.2,1.5,.4,1)}
+@keyframes starpop{0%{transform:scale(0) rotate(-80deg)}60%{transform:scale(1.4) rotate(8deg)}100%{transform:scale(1) rotate(0)}}
+.tp{flex:0 0 auto;width:15px;height:15px;display:block;color:#c3d1df;margin-left:2px;transition:color .2s}
+.tp svg{display:block;width:100%;height:100%}
+.tp.on{color:#f0a500}
+.tp.pop{animation:starpop .65s cubic-bezier(.2,1.5,.4,1)}
+
+/* ---------- 主体 ---------- */
+.main{flex:1 1 auto;min-height:0;min-width:0;display:flex;gap:12px}
+.stagewrap{flex:1 1 auto;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center}
+#stage{
+  position:relative;flex:0 0 auto;
+  background:#fff;border-radius:18px;box-shadow:0 2px 14px rgba(38,50,63,.09);
+  overflow:hidden;
+}
+#grid{position:absolute;inset:0;display:grid;gap:1px;background:#d9e6f3}
+.cell{position:relative;background:#fff}
+.cell.alt{background:#f5f9fe}
+.cell.wall{background:#41505f;border-radius:5px}
+/* 河：蓝绿色水面 + 波纹。墙是"撞不动"，河是"开不过去"——
+   对小车来说一样，对孩子的心理不一样：河看得出来是水，不会误以为是墙。 */
+.cell.river{
+  background:linear-gradient(180deg,#7fc6ea,#4aa6d6);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.25);
+}
+.cell.river::after{
+  content:"";position:absolute;left:8%;right:8%;top:50%;height:3px;margin-top:-1.5px;
+  border-radius:2px;background:rgba(255,255,255,.55);
+}
+.cell.wall::after{
+  content:"";position:absolute;inset:22%;border-radius:3px;
+  background:repeating-linear-gradient(45deg,#4d5f71,#4d5f71 4px,#3a4756 4px,#3a4756 8px);
+}
+
+/* 目标 / 货物 / 卸货区 */
+.mark{position:absolute;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:3}
+/* 房子图标要压在虚线框上面：两个都是 .mark，靠 z-index 分层 */
+.house{z-index:4}
+.dropzone{z-index:3}
+.mark svg{width:78%;height:78%;display:block}
+@keyframes pop{from{transform:scale(.5);opacity:0}to{transform:scale(1);opacity:1}}
+.dropzone{
+  border:3px dashed #38b26a;border-radius:10px;background:rgba(56,178,106,.09);
+  display:grid;place-items:center;
+}
+.crate{animation:bob 2.2s ease-in-out infinite}
+.crate svg{width:74%;height:74%}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4%)}}
+
+/* ---------- 小车 ---------- */
+#car{
+  position:absolute;
+  --cs:calc(100% / var(--n));
+  width:calc(var(--cs) * .66);
+  height:calc(var(--cs) * .66);
+  left:calc((var(--x) + .5) * 100% / var(--n));
+  top:calc((var(--y) + .5) * 100% / var(--n));
+  transform:translate(-50%,-50%) rotate(var(--rot));
+  transition:left .24s ease, top .24s ease, transform .2s ease;
+  z-index:5;
+  will-change:left,top,transform;
+}
+#car svg{width:100%;height:100%;display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.22))}
+/* 货箱图标是绝对定位的：必须跟车一样大，否则每个格子算出不同的百分比。
+   第一箱压在后轮上，第二箱往车头方向再挪一格、稍微小一点，看起来像「叠起来」。 */
+#car .load{position:absolute;inset:0;pointer-events:none;transition:opacity .15s}
+#car .load:empty{opacity:0}
+#car .load svg{width:100%;height:100%;filter:drop-shadow(0 1px 2px rgba(0,0,0,.28))}
+#car.bump{animation:shake .34s}
+@keyframes shake{
+  0%,100%{transform:translate(-50%,-50%) rotate(var(--rot))}
+  25%{transform:translate(-50%,-50%) rotate(var(--rot)) translateY(4%)}
+  75%{transform:translate(-50%,-50%) rotate(var(--rot)) translateY(-4%)}
+}
+#car .load{transition:opacity .2s}
+/* 收货点：房子图标 + 同色虚线框，送对之后框变实心 */
+.house{pointer-events:none}
+.dropzone{border-width:3px;border-style:dashed}
+.dropzone.filled{border-style:solid;background:rgba(56,178,106,.16)}
+.dropzone.filled .house{opacity:.45}
+/* 港口：货物最终要卸到的地方，用加粗的框，一眼能看成"目的地" */
+.dropzone.port{border-width:4px;border-style:solid;box-shadow:0 0 0 3px rgba(255,255,255,.6) inset}
+.portmark{pointer-events:none;z-index:4}
+.dropzone.wrong{border-color:#ef6c00!important;animation:dzShake .5s ease}
+@keyframes dzShake{0%,100%{transform:scale(.9) translateX(0)}25%{transform:scale(.9) translateX(-5px)}75%{transform:scale(.9) translateX(5px)}}
+/* 左右小灯：红=左 绿=右。用「转到红的还是绿的」代替「左还是右」，少一步视角转换 */
+#car.flashL .lampL{animation:lampPop .42s ease}
+/* 转向时车旁浮一个大的同色圆点：车身上那圈太小，1 秒内看不清 */
+#car .lampbig{
+  position:absolute;top:50%;width:40%;height:40%;border-radius:50%;
+  opacity:0;pointer-events:none;
+  border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.25);
+  animation:bigPop .6s ease forwards;
+}
+#car .lampbig.bl{left:-30%;background:#e53935}
+#car .lampbig.br{right:-30%;background:#43a047}
+@keyframes bigPop{
+  0%{opacity:0;transform:translateY(-50%) scale(.4)}
+  35%{opacity:1;transform:translateY(-50%) scale(1)}
+  100%{opacity:0;transform:translateY(-50%) scale(1.25)}
+}
+#car.flashR .lampR{animation:lampPop .42s ease}
+@keyframes lampPop{0%{opacity:.45}55%{opacity:1}100%{opacity:1}}
+
+/* 提示 */
+#tip{
+  position:absolute;left:50%;bottom:3.5%;transform:translate(-50%,10px);
+  background:rgba(38,50,63,.9);color:#fff;font-size:13px;font-weight:600;
+  padding:7px 14px;border-radius:18px;max-width:76%;text-align:center;line-height:1.35;
+  opacity:0;pointer-events:none;transition:opacity .22s,transform .22s;z-index:20;
+}
+#tip.on{opacity:1;transform:translate(-50%,0)}
+#tip.good{background:rgba(28,138,77,.95)}
+#tip.bad{background:rgba(214,69,69,.95)}
+
+/* ---------- 过关遮罩 ---------- */
+#veil{
+  position:absolute;inset:0;z-index:30;display:none;place-items:center;
+  background:radial-gradient(circle at 50% 44%,rgba(255,255,255,.97),rgba(238,244,250,.92));
+}
+#veil.on{display:grid}
+.pop{width:78%;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.pop .fig{width:42%;max-width:150px;animation:figpop .62s cubic-bezier(.2,1.6,.4,1)}
+.pop .fig svg{display:block;width:100%;height:auto}
+@keyframes figpop{0%{transform:scale(0) rotate(-40deg);opacity:0}62%{transform:scale(1.16) rotate(6deg)}100%{transform:scale(1) rotate(0);opacity:1}}
+.pop .t1{font-size:clamp(17px,3.2vmin,25px);font-weight:800;letter-spacing:.02em}
+.pop .t2{font-size:clamp(12px,2.1vmin,15px);font-weight:600;color:#6f8091}
+.pop.hasreport .fig{width:24%;max-width:84px}
+.pop.hasreport{gap:4px}
+
+/* ---------- 成绩单 ---------- */
+/* 成绩单拆成「小结」和「细账」两块：
+   - .rsum（你用了 N 条 · 最少 N 条）过关当下就显示，一行，够小；
+   - .rbody（转向 · 点评 · 提示）等 1.8 秒再慢慢展开。
+   ★ 别用 max-height 折叠：小屏上字号会掉到 10px 以下，行高撑不进 max-height，
+     整块高度算成 0，什么都看不见。用「默认隐藏 + 加类才显示」最稳。 */
+.report{
+  margin-top:4px;width:100%;display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center;
+  background:#f4f8fd;border:1px solid #e6eef8;border-radius:12px;padding:8px 12px;
+  animation:repIn .32s ease both;
+}
+@keyframes repIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.report .rsum{font-size:clamp(12px,2.05vmin,15px);font-weight:600;color:#43566b;line-height:1.35}
+.report .rbody{display:none;flex-direction:column;align-items:center;gap:3px}
+.report.open .rbody{display:flex;animation:rbodyIn .28s ease both}
+@keyframes rbodyIn{from{opacity:0}to{opacity:1}}
+.report .rline{font-size:clamp(12px,2.05vmin,15px);font-weight:600;color:#43566b;line-height:1.35;white-space:nowrap}
+.report .rline b{font-size:1.18em;color:#26323f;font-variant-numeric:tabular-nums}
+.report .rline.small{font-size:clamp(11px,1.85vmin,13px);color:#6f8091}
+.report .sep{margin:0 5px;color:#c3d1df}
+.report .over{display:inline-block;margin-left:7px;padding:1px 7px;border-radius:9px;
+  background:#fff1e2;color:#c46a00;font-size:.86em;font-weight:800}
+.report .over2{display:inline-block;margin-left:7px;color:#c46a00;font-weight:800}
+.report .best{display:inline-block;margin-left:7px;padding:1px 7px;border-radius:9px;
+  background:#e4f7ea;color:#1c8a4d;font-size:.86em;font-weight:800}
+.report .rhow{font-size:clamp(10px,1.7vmin,12px);color:#93a3b2;font-weight:600;margin-top:1px}
+.report .rtip{font-size:clamp(9px,1.55vmin,11px);color:#a9b8c6;font-weight:600}
+
+/* ---------- 关卡面板：点顶栏的格子按钮 / 长按「第 N 关」都能开 ---------- */
+#lvpanel{position:fixed;inset:0;z-index:60;display:none;place-items:center;background:rgba(20,32,45,.42)}
+#lvpanel.on{display:grid}
+.lvbox{background:#fff;border-radius:18px;padding:16px 14px 12px;width:min(92vw,430px);
+  max-height:94vh;overflow:auto;
+  box-shadow:0 22px 60px rgba(15,30,45,.3);display:flex;flex-direction:column;gap:9px}
+.lvttl{font-size:15px;font-weight:800;text-align:center;color:#26323f}
+.lvgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.lvcell{height:52px;border-radius:12px;border:2px solid #e3ecf5;background:#f7fafd;
+  font-weight:800;font-size:16px;color:#3d5a75;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:1px;cursor:pointer;padding:0;font-family:inherit;position:relative;
+  min-width:0;overflow:hidden}
+.lvcell small{font-size:8px;font-weight:600;opacity:.65;max-width:100%;padding:0 1px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 窄屏 3 列：4 列时每格只有 74px，「牛奶房｜餐厅｜超市 · 31 条」会被截成半个字 */
+@media (max-width:480px){
+  .lvgrid{grid-template-columns:repeat(3,1fr)}
+  .lvcell{height:50px}
+  .lvcell small{font-size:8.5px}
+}
+.lvcell.done{background:#eaf3ff;border-color:#b9d6fa;color:#2b6fd4}
+.lvcell.done::after{content:"★";position:absolute;top:1px;right:4px;font-size:9px;color:#ffc61a}
+.lvcell.cur{background:#3d8bfd;border-color:#3d8bfd;color:#fff}
+.lvcell.cur small{opacity:.9}
+.lvcell:active{transform:scale(.96)}
+#wipestars{height:34px;border-radius:10px;border:1px solid #f0cdcd;background:#fff7f7;
+  color:#bf4a4a;font-weight:700;font-size:12px;cursor:pointer;font-family:inherit}
+#lvclose{height:40px;border-radius:12px;border:none;background:#eef4fb;color:#3d5a75;
+  font-weight:800;font-size:14px;cursor:pointer;font-family:inherit}
+.lvhint{font-size:11px;color:#93a3b2;text-align:center;line-height:1.5}
+
+/* ---------- 右侧面板 ---------- */
+.panel{
+  flex:0 0 auto;width:min(330px,38vw);
+  display:flex;flex-direction:column;gap:9px;min-height:0;min-width:0;
+}
+.card{background:#fff;border-radius:16px;box-shadow:0 1px 5px rgba(38,50,63,.08);padding:9px 10px}
+/* 程序区固定成两行高，不再抢剩余空间。
+   原来是 flex:1 1 auto，结果它吃掉 300px 却只放一排小方块，下面全是空白，
+   棋盘反倒被压到 519px。收窄之后多出来的高度归棋盘，车和墙都大一圈。
+   指令超过两行时在框内滚动，不影响别的区域。 */
+.progr{display:flex;flex-direction:column;min-height:0;flex:0 0 auto}
+
+.plabel{font-size:11px;font-weight:700;color:#8b9aa8;letter-spacing:.14em;display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.plabel b{color:#3d8bfd;font-size:13px;letter-spacing:0}
+.least{margin-left:auto;font-size:10px;font-weight:700;color:#b3c0cc;letter-spacing:0;
+  background:#f2f7fd;padding:2px 7px;border-radius:8px}
+.least.ok{background:#e4f7ea;color:#1c8a4d}
+.least.over{background:#fff3e2;color:#c46a00}
+.slots{
+  flex:0 0 auto;height:98px;
+  display:flex;flex-wrap:wrap;align-content:flex-start;gap:5px;
+  overflow-y:auto;padding:2px;
+  -webkit-overflow-scrolling:touch;
+}
+.slots:empty::after{
+  content:"点下面的按钮，指令会排到这里";color:#b3c0cc;font-size:11px;
+  display:grid;place-items:center;width:100%;height:64px;
+}
+.tok{
+  width:44px;height:44px;border-radius:11px;background:#eef4fb;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  font-size:15px;font-weight:800;color:#2b6fd4;position:relative;
+  border:2px solid transparent;transition:background .15s,border-color .15s,transform .15s;
+}
+.tok svg{width:20px;height:20px;flex:0 0 auto}
+.tok .num{font-size:12px;line-height:1}
+/* 排进程序条的指令按类型上色，和下面的按钮一一对应：
+   红=左转、绿=右转、蓝=前进。他扫一眼就能看出「这个程序是红红蓝绿」。 */
+.tok.t-l{background:#fdecea;color:#c62828}
+.tok.t-r{background:#e8f6ec;color:#2e7d32}
+.tok.t-p{background:#f4eefb;color:#6a3fb5}
+/* 执行到的那一条：放大 + 深色外圈（不用换底色，否则红/绿的线索就没了） */
+.tok.now{transform:scale(1.16);box-shadow:0 0 0 3px #26323f,0 0 0 7px rgba(38,50,63,.16);z-index:2}
+/* 「这条不行」用橙色，不能用红——红色已经被左转占用了，混在一起会误读 */
+.tok.bad{
+  background:#fff3e0!important;border-color:#ef6c00!important;color:#e65100!important;
+  animation:tokShake .4s ease;
+}
+.tok.bad svg{stroke:#e65100!important}
+@keyframes tokShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+/* 可点击删除：给孩子一个看得见的“删掉这条” */
+.tok.del{cursor:pointer}
+.tok.del::after{
+  content:"×";position:absolute;top:-5px;right:-5px;width:15px;height:15px;border-radius:50%;
+  background:#9aa9b8;color:#fff;font-size:12px;line-height:15px;text-align:center;font-weight:700;
+  box-shadow:0 1px 2px rgba(0,0,0,.18);
+}
+.tok.del:active{transform:scale(.9)}
+
+/* 转向 */
+.pad{display:grid;grid-template-columns:1fr 1fr;gap:8px;min-width:0;background:#fff;border-radius:16px;padding:8px;box-shadow:0 1px 5px rgba(38,50,63,.08)}
+.trn{
+  height:62px;border:none;border-radius:14px;background:#eef4fb;color:#2b6fd4;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  font-size:19px;font-weight:800;cursor:pointer;transition:transform .1s,background .15s;
+  font-family:inherit;letter-spacing:.02em;
+}
+.trn svg{width:34px;height:34px}
+/* 按钮颜色和车身上的两个灯一一对应：红=左、绿=右。
+   他不需要读「左转/右转」，看「红的那个/绿的那个」就能点——
+   这一步很关键，因为文字恰恰是他现在还分不清的东西。 */
+.trn.tl{background:#fdecea;color:#c62828;box-shadow:inset 0 0 0 2px #f6c9c5}
+.trn.tr{background:#e8f6ec;color:#2e7d32;box-shadow:inset 0 0 0 2px #c3e4cc}
+.trn.tl:active{transform:scale(.95);background:#fbd9d5}
+.trn.tr:active{transform:scale(.95);background:#d6efdd}
+
+/* 数字 */
+.nlabel{font-size:11px;font-weight:700;color:#8b9aa8;letter-spacing:.1em;text-align:center;margin-bottom:6px}
+.nrow{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;min-width:0}
+.nbtn{
+  height:52px;border:none;border-radius:13px;background:#eef4fb;color:#2b6fd4;
+  font-size:22px;font-weight:800;cursor:pointer;transition:transform .1s,background .15s;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;gap:2px;
+  font-family:inherit;min-width:0;padding:0;
+}
+.nbtn small{font-size:8px;font-weight:600;opacity:.6;letter-spacing:.04em}
+.nbtn:active{transform:scale(.93);background:#dbe9fb}
+
+/* 装卸 */
+.cargoctl{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.cbtn{
+  height:50px;border:none;border-radius:13px;background:#fff3e2;color:#b8700a;
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  font-size:15px;font-weight:700;cursor:pointer;transition:transform .1s;
+  font-family:inherit;
+}
+.cbtn svg{width:22px;height:22px}
+.cbtn:active{transform:scale(.95)}
+.cargoctl.hide{display:none}
+
+/* 开始 */
+.runbar{display:flex;gap:8px}
+#run{
+  flex:1 1 auto;height:58px;border:none;border-radius:16px;
+  background:linear-gradient(180deg,#47a3ff,#2f7ee8);color:#fff;
+  font-size:19px;font-weight:800;letter-spacing:.04em;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:9px;
+  box-shadow:0 3px 10px rgba(61,139,253,.34);transition:transform .1s,opacity .2s;
+  font-family:inherit;
+}
+#run svg{width:20px;height:20px}
+#run:active{transform:scale(.97)}
+/* 排完指令后「开始」才亮起来。
+   这里不能用绿色——绿色已经专属「右转」，再用绿会让孩子把它当右转键。
+   改用蓝色 + 轻微呼吸，表示「可以了」。 */
+#run.ready{background:linear-gradient(180deg,#47a3ff,#2f7ee8);box-shadow:0 3px 10px rgba(61,139,253,.4);animation:runPulse 1.8s ease-in-out infinite}
+@keyframes runPulse{0%,100%{box-shadow:0 3px 10px rgba(61,139,253,.4)}50%{box-shadow:0 3px 16px rgba(61,139,253,.72)}}
+#run:disabled{opacity:.42;box-shadow:none;animation:none}
+
+.mini{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.mbtn{
+  height:38px;border:none;border-radius:11px;background:#fff;color:#6b7c8c;
+  font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 1px 3px rgba(38,50,63,.08);
+  transition:transform .1s;font-family:inherit;
+}
+.mbtn:active{transform:scale(.96)}
+
+@media (prefers-reduced-motion:reduce){ *{animation:none!important;transition:none!important} }
+
+/* ---------- 竖屏 / 窄屏 ---------- */
+@media (max-aspect-ratio:1/1),(max-width:720px){
+  #app{padding:8px 9px 10px;gap:6px}
+  .main{flex-direction:column;gap:8px}
+  .stagewrap{flex:0 0 auto;height:min(49vh,calc(100vw - 40px));min-height:170px}
+  .panel{width:100%;flex:1 1 auto;overflow-y:auto;gap:7px}
+  .card{padding:7px 8px}
+  /* 竖屏是另一套布局：棋盘高度固定，面板自己滚动。
+     这里程序区保持弹性，方块区高度跟着内容走（最多两行），
+     不然面板被撑太高，孩子要滚动才能按到「开始」。 */
+  /* 竖屏：程序区同样固定两行，卡片里不再留一大块空白。
+     面板高度不够时整体滚动，不会挤掉「开始」。 */
+  .progr{flex:0 0 auto}
+  .slots{height:88px}
+  #tip{bottom:2%;max-width:78%;font-size:12px;padding:6px 11px}
+  .tok{width:38px;height:38px;font-size:13px;border-radius:9px}
+  .tok svg{width:17px;height:17px}
+  .trn{height:50px;font-size:16px;gap:6px}
+  .trn svg{width:27px;height:27px}
+  .nbtn{height:44px;font-size:19px}
+  .cbtn{height:44px;font-size:14px}
+  #run{height:50px;font-size:17px}
+  .mbtn{height:34px;font-size:12px}
+  .ttl b{font-size:16px}
+  /* 顶栏多了一个「选关」按钮，窄屏上把按钮和标签一起收一收，
+     不然「第 20 关 牛奶房｜餐厅｜超市」会被挤成一团。 */
+  .top{gap:6px}
+  .ttl{gap:5px}
+  .acts{gap:5px}
+  .ib{width:34px;height:34px;border-radius:10px}
+  .ib svg{width:17px;height:17px}
+  .ln{font-size:13px;white-space:nowrap}
+  .ttl b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .mtag{font-size:10px;padding:1px 5px;white-space:nowrap;max-width:68px;overflow:hidden;text-overflow:ellipsis}
+  .st{width:10px;height:10px}
+  .tp{width:12px;height:12px}
+  .grp{padding:2px 5px}
+  .hud{gap:3px 4px;min-height:20px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div class="top">
+    <div class="ttl">
+      <span class="ln" id="lvn">第 1 关</span>
+      <b id="lvname">直着开</b>
+      <span class="mtag live" id="mtag">直接开</span>
+    </div>
+    <div class="acts">
+      <button class="ib" id="lvpick" title="选关">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#26323f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3.2" y="3.2" width="7.2" height="7.2" rx="2.2"/>
+          <rect x="13.6" y="3.2" width="7.2" height="7.2" rx="2.2"/>
+          <rect x="3.2" y="13.6" width="7.2" height="7.2" rx="2.2"/>
+          <rect x="13.6" y="13.6" width="7.2" height="7.2" rx="2.2"/>
+        </svg>
+      </button>
+      <button class="ib home" id="home" title="回到选择">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#26323f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M9.5 20v-6h5v6"/>
+        </svg>
+      </button>
+      <button class="ib" id="snd" title="声音开关">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#26323f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/>
+        </svg>
+      </button>
+      <button class="ib" id="reset" title="重来">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#26323f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="hud" id="hud"></div>
+
+  <div class="main">
+    <div class="stagewrap"><div id="stage"><div id="grid"></div><div id="tip"></div>
+      <div id="veil"><div class="pop" id="pop"></div></div>
+    </div></div>
+
+    <div class="panel">
+      <div class="card progr">
+        <div class="plabel">程序 <b id="cnt">0</b><span class="least" id="least"></span></div>
+        <div class="slots" id="slots"></div>
+      </div>
+
+      <div class="pad">
+        <button class="trn tl" data-a="left">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15 21.5V14a5 5 0 0 0-5-5H6.5"/>
+            <path d="M10.6 4.4 6 9l4.6 4.6"/>
+          </svg>左转
+        </button>
+        <button class="trn tr" data-a="right">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 21.5V14a5 5 0 0 1 5-5h3.5"/>
+            <path d="M13.4 4.4 18 9l-4.6 4.6"/>
+          </svg>右转
+        </button>
+      </div>
+
+      <div class="card">
+        <div class="nlabel">往前开几格</div>
+        <div class="nrow" id="nums"></div>
+      </div>
+
+      <div class="cargoctl hide" id="cargoctl">
+        <button class="cbtn" data-a="pick">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 9h18l-2 11H5L3 9z"/><path d="M8 9V6a4 4 0 0 1 8 0v3"/>
+          </svg>装货
+        </button>
+        <button class="cbtn" data-a="drop">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v10"/><path d="m8 9 4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+          </svg>卸货
+        </button>
+      </div>
+
+      <div class="runbar">
+        <button id="run">
+          <svg viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg><span id="runlabel">开始</span>
+        </button>
+      </div>
+
+      <div class="mini">
+        <button class="mbtn" id="undo">撤一步</button>
+        <button class="mbtn" id="clear">清空</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div id="lvpanel">
+  <div class="lvbox">
+    <div class="lvttl">跳到哪一关？</div>
+    <div class="lvhint">点一下就直接过去，不用从头开</div>
+    <div class="lvgrid" id="lvgrid"></div>
+    <button id="wipestars">清空全部星星</button>
+    <div class="lvhint">爸爸用：长按某一关 = 把标准答案排进程序区</div>
+    <button id="lvclose">关闭</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+/* =========================================================
+   音效（Web Audio 合成，不依赖任何外部文件）
+   ========================================================= */
+var SFX = {
+  ctx: null, on: true,
+  unlock: function(){
+    try{
+      if(!this.ctx){
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if(AC) this.ctx = new AC();
+      }
+      if(this.ctx && this.ctx.state === "suspended") this.ctx.resume();
+    }catch(e){
+      this.ctx = null;   // 音频不可用时就静音，绝不阻断操作
+    }
+  },
+  tone: function(freq, dur, type, vol, delay){
+    if(!this.on || !this.ctx) return;
+    type = type || "sine"; vol = (vol == null ? .12 : vol); delay = delay || 0;
+    var t0 = this.ctx.currentTime + delay;
+    var o = this.ctx.createOscillator(), g = this.ctx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t0);
+    g.gain.setValueAtTime(0, t0);
+    g.gain.linearRampToValueAtTime(vol, t0 + .012);
+    g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+    o.connect(g); g.connect(this.ctx.destination);
+    o.start(t0); o.stop(t0 + dur + .03);
+  },
+  slide: function(f1, f2, dur, type, vol){
+    if(!this.on || !this.ctx) return;
+    type = type || "sine"; vol = (vol == null ? .1 : vol);
+    var t0 = this.ctx.currentTime;
+    var o = this.ctx.createOscillator(), g = this.ctx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(f1, t0);
+    o.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
+    g.gain.setValueAtTime(0, t0);
+    g.gain.linearRampToValueAtTime(vol, t0 + .015);
+    g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+    o.connect(g); g.connect(this.ctx.destination);
+    o.start(t0); o.stop(t0 + dur + .03);
+  },
+  tap:  function(){ this.tone(760, .06, "square", .05); },
+  turn: function(){ this.slide(420, 620, .14, "triangle", .07); },
+  step: function(){ this.tone(180, .07, "sine", .09); },
+  pick: function(){ this.tone(523, .08, "sine", .1); this.tone(784, .1, "sine", .1, .075); },
+  drop: function(){ this.tone(784, .08, "sine", .1); this.tone(523, .12, "sine", .1, .075); },
+  bump: function(){ this.tone(96, .22, "sawtooth", .13); },
+  nope: function(){ this.tone(330, .1, "square", .07); this.tone(240, .16, "square", .07, .095); },
+  win: function(){
+    var self = this;
+    [523, 659, 784, 1047].forEach(function(f, i){ self.tone(f, .2, "sine", .12, i * .105); });
+    this.tone(1319, .34, "sine", .1, .44);
+  },
+  /* 得一颗星：清脆两音 */
+  star: function(){
+    this.tone(1047, .12, "sine", .11);
+    this.tone(1568, .2, "sine", .09, .09);
+  },
+  /* 得一个奖杯：小号角式上行 + 和弦 */
+  trophy: function(){
+    var self = this;
+    [392, 523, 659, 784, 1047].forEach(function(f, i){ self.tone(f, .18, "triangle", .12, i * .1); });
+    this.tone(784, .5, "sine", .08, .52);
+    this.tone(1047, .5, "sine", .07, .52);
+  }
+};
+
+/* =========================================================
+   大关与关卡
+   mode: live  点一下就动（理解控制）
+         plan  先排程序，再执行（理解计划）
+         cargo 排程序 + 装卸货（理解任务）
+         cargo + live = 直接开着运货
+   dir:  0=北 1=东 2=南 3=西
+   规则：每进入一个新主题，先给 1-2 关“直接开”，再上编程。
+   ========================================================= */
+var CHAPTERS = [
+  { name:"认识小车" },
+  { name:"学会编程" },
+  { name:"绕开障碍" },
+  { name:"送货上门" },
+  { name:"迷宫里送货" },
+  { name:"多家送达" }
+];
+
+var LEVELS = [
+  /* ---- 大关 1 · 认识小车：先直接开 ---- */
+  { ch:0, name:"直着开",       live:true,  n:4, start:[0,2,1], goal:[3,2], walls:[],
+    hint:"点下面的数字，小车就往前开" },
+
+  { ch:0, name:"拐个弯",       live:true,  n:5, start:[0,0,1], goal:[3,2], walls:[],
+    hint:"先转个弯，再往前开" },
+
+  /* ---- 大关 2 · 学会编程：先排好，再执行 ---- */
+  { ch:1, name:"先排好再出发", n:5, start:[0,4,0], goal:[3,1], walls:[],
+    hint:"点指令车不动，排好了再点开始" },
+
+  { ch:1, name:"更远一点",     n:6, start:[0,0,1], goal:[5,5], walls:[],
+    hint:"路更长了，先想好再排" },
+
+  /* ---- 大关 3 · 绕开障碍：先直接开两关，再编程 ---- */
+  { ch:2, name:"前面有墙",     live:true,  n:5, start:[0,2,1], goal:[4,2], walls:[[2,2]],
+    hint:"前面有堵墙，撞上去会停住" },
+
+  { ch:2, name:"长墙挡路",     live:true,  n:5, start:[0,0,2], goal:[4,4],
+    walls:[[1,2],[2,2],[3,2]], hint:"墙很长，从它旁边绕过去" },
+
+  { ch:2, name:"穿小门",       n:6, start:[0,0,2], goal:[5,2],
+    walls:[[3,0],[3,1],[3,3],[3,4],[3,5]], hint:"墙上有个缺口，找一找再排" },
+
+  { ch:2, name:"大迷宫",       n:7, start:[0,0,2], goal:[6,6],
+    walls:[[1,2],[1,3],[1,4],[1,5],[3,1],[3,2],[3,3],[5,3],[5,4],[5,5],[5,6]],
+    hint:"墙更多了，慢慢想" },
+
+  /* ---- 大关 4 · 送货上门：先直接开两关，再编程 ---- */
+  { ch:3, name:"第一次装货",   live:true,  n:5, start:[0,0,1], cargo:[[2,0]], drop:[4,4], walls:[],
+    hint:"开到货箱上装货，再开进绿框卸货" },
+
+  { ch:3, name:"绕过墙送",     live:true,  n:6, start:[0,5,1], cargo:[[3,5]], drop:[5,0],
+    walls:[[4,1],[4,2],[4,3],[4,4]], hint:"带着货绕开墙，再送到绿框" },
+
+  { ch:3, name:"墙后送货",     n:6, start:[0,0,1], cargo:[[2,0]], drop:[5,4],
+    walls:[[4,1],[4,2],[4,3],[4,4],[4,5]], hint:"墙把路挡住了，先想好怎么穿过去" },
+
+  { ch:3, name:"终极大挑战",   n:7, start:[0,0,2], cargo:[[3,1]], drop:[6,4],
+    walls:[[2,4],[2,5],[2,6],[5,0],[5,1],[5,5],[5,6]], hint:"绕墙、装货、送达，一次做完" },
+
+  /* ---- 大关 5 · 迷宫里送货：墙和货一起上，先直接开两关 ----
+     这几关的墙是「指状」的：门一个比一个远，小车必须真的拐好几次弯才能取到货、送到位。
+     墙中间那条通道是特意留的——不然孩子看不出门在哪。 */
+  { ch:4, name:"货在墙后",     live:true, n:7, start:[0,0,2], cargo:[[3,0]], drop:[0,6],
+    walls:[[2,1],[2,2],[2,3],[4,1],[4,2],[4,3],[4,4],[6,3],[6,4],[6,5],[4,5]],
+    hint:"货在墙里面，拐进去装，再开回来卸" },
+
+  { ch:4, name:"送进死角",     live:true, n:7, start:[0,0,2], cargo:[[3,0]], drop:[5,6],
+    walls:[[2,1],[2,2],[2,3],[4,1],[4,2],[4,3],[4,4],[6,3],[6,4],[6,5],[4,5]],
+    hint:"收货点在右边的角落里，得拐好几次" },
+
+  { ch:4, name:"送货穿门",     n:7, start:[0,0,2], cargo:[[3,0]], drop:[5,6],
+    walls:[[6,0],[0,2],[2,2],[3,2],[4,2],[5,2],[6,2],[0,4],[2,4],[4,4],[6,4],[6,5],[6,6],[0,6],[1,6],[2,6],[3,6]],
+    hint:"取货要拐，送货还要穿三道门" },
+
+  /* S 形：两条河（行 2、行 4）把车挡在上岸，行车 1 的缺口在右边、行 3 的缺口在左边，
+     小车只能「上一格、横穿、再上一格」，最少 7 次转向。
+     第 16 关的终点是**对岸的渡口**（把车开过河），第 17 关才是运货过河。 */
+  /* 第一道河（行 2）在右边留缺口，第二道河（行 4）在左边留缺口，
+     所以必须「右 → 左」横穿两次，最少 3 次转向、11 条指令。 */
+  { ch:4, name:"把车开过河",   n:7, start:[0,0,1], goal:[5,6],
+    walls:[[1,2],[2,2],[3,2],[4,2],[5,2],[6,2],
+           [0,4],[1,4],[2,4],[3,4],[4,4],[6,4]],
+    hint:"两条河，右边一座桥，左边一座桥" },
+
+  { ch:4, name:"运货过河",     n:7, start:[4,4,1], cargo:[[2,0],[6,0]], drops:[[0,6],[6,6]],
+    hint:"左边一箱、右边一箱，两座门都在最下面一排：先送哪一箱？" },
+
+  /* ---- 大关 6 · 多家送达：一车多箱、多个收货点 ----
+     送错门会被退回来。这是第二课「分解」和「排序」最直接的练习。 */
+  { ch:5, name:"牛奶和蔬菜",   live:true, n:7, start:[0,0,1], cargo:[[4,0],[4,2]], drops:[[6,0],[6,2]],
+    hint:"两箱两门：牛奶送牛奶房，蔬菜送餐厅" },
+
+  { ch:5, name:"送错了",       live:true, n:6, start:[0,0,1], cargo:[[2,0],[5,2]], drops:[[5,0],[2,5]],
+    hint:"两个门离得很近，先送哪一箱要想好" },
+
+  { ch:5, name:"牛奶房｜餐厅｜超市", n:7, start:[0,0,1], cargo:[[0,6],[3,0],[6,0]], drops:[[3,6],[6,3],[0,3]],
+    hint:"三箱三门，一次排完，一路送完" }
+];
+
+/* =========================================================
+   标准答案（求解器算出来的最少指令数）
+   ---------------------------------------------------------
+   由 Node 脚本穷举「位置 × 朝向 × 已装货 × 已送达」全部状态得到，
+   不是手写的猜测。一条「前进 n 格」算 1 条，不管 n 是几；
+   一条转向、一次装货、一次卸货各算 1 条。
+   best  = 最少指令条数
+   turns = 最少指令数时的最少转向次数（同样的步数，转向少的更顺）
+   sol   = 一条标准解法，字母含义：
+           L 左转 / R 右转 / F 前进 1 格 / P<i> 装第 i 箱 / D<i> 把第 i 箱卸到第 i 个收货点
+   家长面板里「看答案」就把 sol 排进程序区，孩子看不到这一步。
+   ========================================================= */
+var SOLS = [
+  { best:3, turns:0, sol:['F', 'F', 'F'] },
+  { best:6, turns:1, sol:['F', 'F', 'F', 'R', 'F', 'F'] },
+  { best:7, turns:1, sol:['F', 'F', 'F', 'R', 'F', 'F', 'F'] },
+  { best:11, turns:1, sol:['F', 'F', 'F', 'F', 'F', 'R', 'F', 'F', 'F', 'F', 'F'] },
+  { best:9, turns:3, sol:['L', 'F', 'R', 'F', 'F', 'F', 'F', 'R', 'F'] },
+  { best:9, turns:1, sol:['F', 'F', 'F', 'F', 'L', 'F', 'F', 'F', 'F'] },
+  { best:8, turns:1, sol:['F', 'F', 'L', 'F', 'F', 'F', 'F', 'F'] },
+  { best:14, turns:2, sol:['L', 'F', 'F', 'F', 'F', 'F', 'F', 'R', 'F', 'F', 'F', 'F', 'F', 'F'] },
+  { best:11, turns:1, sol:['F', 'F', 'P0', 'F', 'F', 'R', 'F', 'F', 'F', 'F', 'D0'] },
+  { best:13, turns:1, sol:['F', 'F', 'F', 'P0', 'F', 'F', 'L', 'F', 'F', 'F', 'F', 'F', 'D0'] },
+  { best:12, turns:1, sol:['F', 'F', 'P0', 'F', 'F', 'F', 'R', 'F', 'F', 'F', 'F', 'D0'] },
+  { best:15, turns:3, sol:['L', 'F', 'F', 'F', 'R', 'F', 'P0', 'F', 'F', 'F', 'L', 'F', 'F', 'F', 'D0'] },
+  { best:17, turns:3, sol:['L', 'F', 'F', 'F', 'R', 'P0', 'F', 'F', 'F', 'F', 'F', 'F', 'R', 'F', 'F', 'F', 'D0'] },
+  { best:15, turns:2, sol:['L', 'F', 'F', 'F', 'P0', 'F', 'F', 'R', 'F', 'F', 'F', 'F', 'F', 'F', 'D0'] },
+  { best:23, turns:6, sol:['L', 'F', 'F', 'F', 'L', 'L', 'P0', 'F', 'F', 'L', 'F', 'F', 'F', 'L', 'F', 'F', 'F', 'F', 'R', 'F', 'F', 'F', 'D0'] },
+  { best:14, turns:3, sol:['R', 'F', 'F', 'F', 'L', 'F', 'F', 'F', 'F', 'F', 'R', 'F', 'F', 'F'] },
+  { best:32, turns:6, sol:['L', 'L', 'F', 'F', 'R', 'F', 'F', 'F', 'F', 'R', 'P0', 'F', 'F', 'F', 'F', 'R', 'P1', 'F', 'F', 'F', 'F', 'F', 'F', 'R', 'D1', 'F', 'F', 'F', 'F', 'F', 'F', 'D0'] },
+  { best:17, turns:3, sol:['F', 'F', 'F', 'F', 'R', 'P0', 'F', 'F', 'L', 'P1', 'F', 'F', 'L', 'D1', 'F', 'F', 'D0'] },
+  { best:19, turns:2, sol:['F', 'F', 'P0', 'F', 'F', 'F', 'R', 'D0', 'F', 'F', 'P1', 'F', 'F', 'F', 'R', 'F', 'F', 'F', 'D1'] },
+  { best:31, turns:4, sol:['F', 'F', 'F', 'P1', 'F', 'F', 'F', 'R', 'P2', 'F', 'F', 'F', 'R', 'D1', 'F', 'F', 'F', 'F', 'F', 'F', 'L', 'D2', 'F', 'F', 'F', 'L', 'P0', 'F', 'F', 'F', 'D0'] },
+];
+
+/* =========================================================
+   常量与状态
+   ========================================================= */
+var D = [[0,-1],[1,0],[0,1],[-1,0]];   // 北 东 南 西
+function tagOf(lv){
+  if(lv.cargo && lv.drops) return lv.live ? { t:"多家送货 · 直接开", c:"cargo" } : { t:"多家送货 · 先编程", c:"cargo" };
+  if(lv.cargo) return lv.live ? { t:"运货 · 直接开", c:"cargo" } : { t:"运货 · 先编程", c:"cargo" };
+  return lv.live ? { t:"直接开", c:"live" } : { t:"先编程", c:"plan" };
+}
+
+var li = 0;
+var L = null;
+var wallSet = new Set();
+var riverSet = new Set();
+var pos = [0,0], dir = 0;
+/* 车身视觉角度：只做 ±90 累加，**不回绕到 0~270**。
+   直接写 dir*90 会让「0° → 270°」这类变化被 CSS 过渡理解成顺时针转 270°，
+   动画中途正好经过 90°（原方向）——孩子看到的就是"转了两下又转回去了"。
+   累加后每次恒为 ±90，动画方向和按的键永远一致。 */
+var rotDeg = 0;
+var program = [];
+var carrying = [null, null];   // 车上的两个货槽，存「货物编号」或 null
+var delivered = 0;
+var cargoLeft = [];      // 还没装上车的货箱坐标
+var dropFilled = null;   // 多收货点：哪些门已经收到货（布尔数组）
+var running = false;
+var runTurns = 0;         // 本关成功那一次，转了几次（成绩单用）
+var runCount = 0;         // 本关成功那一次的指令条数
+var badIdx = -1;
+var lastErr = "";
+
+var passed = {};          // 已通过的关（key = 下标）
+var popLevel = -1;        // 刚得到的星，用于播放一次动画
+var holdTrophy = -1;      // 这一大关的奖杯先不点亮，等颁奖动画
+var winSeq = 0;           // 过关动画序列号，用于作废旧定时器
+var runSeq = 0;           // 程序执行序列号：换关 / 重跑时 +1，旧执行链自己退出
+var liveChain = Promise.resolve();   // 直接开模式的点击队列（孩子手快会连点）
+var STAR_KEY = "car-stars-v1";
+
+/* =========================================================
+   DOM
+   ========================================================= */
+var stage    = document.getElementById("stage");
+var grid     = document.getElementById("grid");
+var slots    = document.getElementById("slots");
+var tipEl    = document.getElementById("tip");
+var lvn      = document.getElementById("lvn");
+var lvname   = document.getElementById("lvname");
+var mtag     = document.getElementById("mtag");
+var hud      = document.getElementById("hud");
+var cntEl    = document.getElementById("cnt");
+var leastEl  = document.getElementById("least");
+var numsBox  = document.getElementById("nums");
+var cargoCtl = document.getElementById("cargoctl");
+var runBtn   = document.getElementById("run");
+var runLabel = document.getElementById("runlabel");
+var undoBtn  = document.getElementById("undo");
+var clearBtn = document.getElementById("clear");
+var resetBtn = document.getElementById("reset");
+var sndBtn   = document.getElementById("snd");
+var homeBtn = document.getElementById("home");
+var veil     = document.getElementById("veil");
+var popEl    = document.getElementById("pop");
+
+/* =========================================================
+   图形（全部 SVG，不依赖 emoji 字体）
+   ========================================================= */
+/* 车身贴图：**车头朝上**（viewBox 上边 = 车头），和网格坐标系一致：
+   北 -Y、东 +X、南 +Y、西 -X。转到哪儿就是「车头对着哪个方向」，
+   --rot 也直接用 dir*90，不再有 +180 的补偿（那 180° 是旧贴图朝下留下的账，
+   一旦有人改动了贴图或补偿就会整体错 90/180，孩子看到的就是"车头明明朝右却往右撞墙"）。
+
+   两个参照物专门用来回答"车头朝哪"：
+   · 车尾一块深色装甲板（偏方、带两个圆）——不圆润，一眼看出是屁股；
+   · 车头一块浅色梯形挡风玻璃 + 两个黄色前灯（前灯朝车头方向凸出去）。
+   再看两侧：车自己的左边一个小三角形、右边一个圆——本身就是箭头和"○"，
+   孩子直接照着他眼睛看到的那个记号按就行，不必先判断"这是左还是右"。 */
+var CAR_SVG = ''
++ '<svg viewBox="0 0 100 100">'
++   '<g>'
++   '<rect x="4" y="26" width="15" height="23" rx="7" fill="#2b3a48"/>'
++   '<rect x="81" y="26" width="15" height="23" rx="7" fill="#2b3a48"/>'
++   '<rect x="4" y="60" width="15" height="23" rx="7" fill="#2b3a48"/>'
++   '<rect x="81" y="60" width="15" height="23" rx="7" fill="#2b3a48"/>'
++   '<path d="M50 5 C63 5 73 12 77 24 L84 76 C85 90 76 97 63 97 L37 97 C24 97 15 90 16 76 L23 24 C27 12 37 5 50 5 Z" fill="#ef5350"/>'
++   '<path d="M33 15 L67 15 L74 35 L26 35 Z" fill="#bfe3ff"/>'
++   '<path d="M34.5 18 L65.5 18 L67 24 L33 24 Z" fill="#eaf7ff"/>'
++   '<rect x="18" y="11" width="17" height="11" rx="5.5" fill="#ffd54a"/>'
++   '<rect x="65" y="11" width="17" height="11" rx="5.5" fill="#ffd54a"/>'
++   '<path d="M25 81 L75 81 C80 81 82 85 81 89 C80 94 75 96 69 96 L31 96 C25 96 20 94 19 89 C18 85 20 81 25 81 Z" fill="#8e3b39"/>'
++   '<circle cx="33" cy="88.5" r="3.6" fill="#ff8a87"/>'
++   '<circle cx="67" cy="88.5" r="3.6" fill="#ff8a87"/>'
++   '<path d="M34 54 L66 54" stroke="#d64a47" stroke-width="5" stroke-linecap="round"/>'
++   '<path d="M33 65 L67 65" stroke="#d64a47" stroke-width="5" stroke-linecap="round"/>'
++   '<circle cx="12" cy="47" r="10.5" fill="#e53935"/>'
++   '<path d="M7.2 47 L15 42 L15 52 Z" fill="#fff"/>'
++   '<circle cx="88" cy="47" r="10.5" fill="#2e9e5b"/>'
++   '<circle cx="88" cy="47" r="4.2" fill="#fff"/>'
++   '</g>'
++   '<g class="lamps" display="none">'
++     '<circle class="lamp lampL" cx="12" cy="47" r="10.5" fill="#e53935"/>'
++     '<circle class="lamp lampR" cx="88" cy="47" r="10.5" fill="#2e9e5b"/>'
++   '</g>'
++ '</svg>';
+
+var STAR_SVG = ''
++ '<svg viewBox="0 0 100 100">'
++   '<path d="M50 6 62 38 96 41 70 63 78 96 50 78 22 96 30 63 4 41 38 38z" '
++   'fill="#ffd94a" stroke="#eab308" stroke-width="4" stroke-linejoin="round"/>'
++   '<path d="M50 20 57 41 79 43 62 57 67 78 50 66 33 78 38 57 21 43 43 41z" fill="#ffe98a" opacity=".55"/>'
++ '</svg>';
+
+var TROPHY_SVG = ''
++ '<svg viewBox="0 0 100 100">'
++   '<path d="M50 8v10" stroke="#c98a10" stroke-width="0"/>'
++   '<path d="M28 12h44v26a22 22 0 0 1-44 0z" fill="#f5b731" stroke="#c98a10" stroke-width="3.4" stroke-linejoin="round"/>'
++   '<path d="M28 18H14v6c0 9 6 15 14 16" fill="none" stroke="#c98a10" stroke-width="5.5" stroke-linecap="round"/>'
++   '<path d="M72 18h14v6c0 9-6 15-14 16" fill="none" stroke="#c98a10" stroke-width="5.5" stroke-linecap="round"/>'
++   '<rect x="45" y="60" width="10" height="12" fill="#d99a2b"/>'
++   '<rect x="33" y="71" width="34" height="9" rx="3.5" fill="#c98a10"/>'
++   '<rect x="26" y="80" width="48" height="11" rx="4.5" fill="#b8790a"/>'
++   '<ellipse cx="41" cy="26" rx="5" ry="9" fill="#ffdf85" opacity=".8"/>'
++ '</svg>';
+
+var STAR_SM = '<svg viewBox="0 0 24 24" fill="currentColor">'
++ '<path d="M12 2.4l2.95 5.98 6.6.96-4.78 4.66 1.13 6.57L12 17.46 6.1 20.57l1.13-6.57L2.45 9.34l6.6-.96z"/></svg>';
+
+var TROPHY_SM = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">'
++ '<path d="M7.4 3.6h9.2v4.8a4.6 4.6 0 0 1-9.2 0V3.6z"/>'
++ '<path d="M7.4 4.8H4.4v1.7a3.1 3.1 0 0 0 3 3.1M16.6 4.8h3v1.7a3.1 3.1 0 0 1-3 3.1"/>'
++ '<path d="M12 13.2v3.2"/><path d="M10.4 16.4h3.2l.6 4H9.8z"/></svg>';
+
+var BOX_SVG = ''
++ '<svg viewBox="0 0 100 100">'
++   '<rect x="14" y="26" width="72" height="60" rx="7" fill="#d99a4e" stroke="#a9712f" stroke-width="4"/>'
++   '<path d="M14 42h72" stroke="#a9712f" stroke-width="4"/>'
++   '<path d="M46 26v16M54 26v16" stroke="#a9712f" stroke-width="4"/>'
++   '<rect x="42" y="33" width="16" height="10" fill="#8a5a24" rx="2"/>'
++ '</svg>';
+
+/* 货物用「颜色 + 图形」两重区分：牛奶=白箱蓝字、蔬菜=绿箱、面包=黄箱。
+   收货点和货箱用同一套图形，孩子只要「送进长得一样的房子」。 */
+var GOODS = [
+  { name:"牛奶", fill:"#e8f1fb", edge:"#5b86c4", ac:"#2f6bb0" },
+  { name:"蔬菜", fill:"#e6f6ea", edge:"#3f9b5c", ac:"#2b7a46" },
+  { name:"面包", fill:"#fdf0d8", edge:"#c58a2e", ac:"#a26c17" }
+];
+
+/* 货箱：木箱 + 一张商品贴纸 */
+function crateSVG(g){
+  var G = GOODS[g] || GOODS[0];
+  var sticker;
+  if(g === 0){       /* 牛奶：瓶子 */
+    sticker = '<path d="M44 40h12v6l4 6v24a4 4 0 0 1-4 4H44a4 4 0 0 1-4-4V52l4-6V40z" fill="#fff" stroke="'+G.ac+'" stroke-width="3.4"/>'
+            + '<path d="M40 56h20" stroke="'+G.ac+'" stroke-width="3.4"/>';
+  }else if(g === 1){ /* 蔬菜：一棵菜 */
+    sticker = '<path d="M50 74V56" stroke="'+G.ac+'" stroke-width="4" stroke-linecap="round"/>'
+            + '<path d="M50 58c-12 0-16-8-16-14 8-1 14 3 16 10 2-7 8-11 16-10 0 6-4 14-16 14z" fill="#8fd19e" stroke="'+G.ac+'" stroke-width="3.2" stroke-linejoin="round"/>';
+  }else{             /* 面包：一个长面包 */
+    sticker = '<path d="M36 68c0-12 6-20 14-20s14 8 14 20z" fill="#f5cd8b" stroke="'+G.ac+'" stroke-width="3.4" stroke-linejoin="round"/>'
+            + '<path d="M44 58l4 6M52 56l4 7" stroke="'+G.ac+'" stroke-width="2.6" stroke-linecap="round"/>';
+  }
+  return '<svg viewBox="0 0 100 100">'
+    + '<rect x="16" y="30" width="68" height="56" rx="7" fill="'+G.fill+'" stroke="'+G.edge+'" stroke-width="4.5"/>'
+    + '<rect x="16" y="30" width="68" height="12" rx="5" fill="'+G.edge+'" opacity=".85"/>'
+    + sticker + '</svg>';
+}
+
+/* 收货点：一座小房子，屋顶颜色和货箱一致 */
+function houseSVG(g){
+  var G = GOODS[g] || GOODS[0];
+  return '<svg viewBox="0 0 100 100">'
+    + '<path d="M18 46 50 22l32 24v40a4 4 0 0 1-4 4H22a4 4 0 0 1-4-4z" fill="'+G.fill+'" stroke="'+G.edge+'" stroke-width="4.5" stroke-linejoin="round"/>'
+    + '<path d="M12 47 50 18l38 29" fill="none" stroke="'+G.ac+'" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>'
+    + '<rect x="42" y="58" width="16" height="26" rx="3" fill="'+G.ac+'" opacity=".75"/>'
+    + '<circle cx="30" cy="56" r="4" fill="'+G.ac+'" opacity=".55"/>'
+    + '<circle cx="70" cy="56" r="4" fill="'+G.ac+'" opacity=".55"/>'
+    + '</svg>';
+}
+
+/* 港口：河对岸的卸货点。比房子大一圈，带个小码头，远看就知道「要过河」。 */
+function dockSVG(g){
+  var G = GOODS[g] || GOODS[0];
+  return '<svg viewBox="0 0 100 100">'
+    + '<rect x="22" y="30" width="56" height="46" rx="8" fill="' + G.fill + '" stroke="' + G.edge + '" stroke-width="4.5"/>'
+    + '<path d="M22 40h56" stroke="' + G.edge + '" stroke-width="3" opacity=".5"/>'
+    + '<path d="M38 58h24M50 58v14" stroke="' + G.ac + '" stroke-width="5" stroke-linecap="round"/>'
+    + '<path d="M30 76h40" stroke="' + G.ac + '" stroke-width="4" stroke-linecap="round"/>'
+    + '</svg>';
+}
+
+function icon(t){
+  /* 左右转的图标必须和下面的按钮长得一模一样：
+     按钮上看到什么形状，排进去的方块里就是什么形状。 */
+  if(t === "l") return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21.5V14a5 5 0 0 0-5-5H6.5"/><path d="M10.6 4.4 6 9l4.6 4.6"/></svg>';
+  if(t === "r") return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21.5V14a5 5 0 0 1 5-5h3.5"/><path d="M13.4 4.4 18 9l-4.6 4.6"/></svg>';
+  if(t === "f") return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V5"/><path d="m6 11 6-6 6 6"/></svg>';
+  if(t === "p") return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h18l-2 11H5L3 9z"/><path d="M8 9V6a4 4 0 0 1 8 0v3"/></svg>';
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v10"/><path d="m8 9 4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>';
+}
+
+/* =========================================================
+   工具
+   ========================================================= */
+function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+function key(x,y){ return x + "," + y; }
+/* 一格能不能开进去：墙不能，河也不能。两边都走这一个判断，
+   免得「画成河了、走不进去」和「走不进去、没画成河」两套规则对不上。 */
+function isBlocked(x, y){
+  var cellKey = key(x, y);   /* 不能用 k：外层 for(var k ...) 会跟它撞名，var 是函数作用域 */
+  return wallSet.has(cellKey) || riverSet.has(cellKey);
+}
+/* 统一成「收货点数组」：老关卡写的是 drop:[x,y]，新关卡写 drops:[[x,y],...] */
+function levelDrops(lv){
+  if(!lv) return [];
+  if(lv.drops) return lv.drops;
+  if(lv.drop) return [lv.drop];
+  return [];
+}
+function pct(v){ return (v * 100 / L.n) + "%"; }
+
+var tipTimer = null;
+function showTip(text, kind, ms){
+  clearTimeout(tipTimer);
+  tipEl.textContent = text;
+  tipEl.className = "on" + (kind ? " " + kind : "");
+  tipTimer = setTimeout(function(){ tipEl.className = ""; }, ms || 2200);
+}
+function hideTip(){ clearTimeout(tipTimer); tipEl.className = ""; }
+
+function fitStage(){
+  var wrap = stage.parentElement;
+  var w = wrap.clientWidth, h = wrap.clientHeight;
+  var s = Math.max(150, Math.floor(Math.min(w, h)));
+  stage.style.width = s + "px";
+  stage.style.height = s + "px";
+}
+
+/* =========================================================
+   进度存档
+   ========================================================= */
+function loadProgress(){
+  try{
+    var raw = localStorage.getItem(STAR_KEY);
+    if(!raw) return;
+    var arr = JSON.parse(raw);
+    if(arr && arr.length){
+      for(var i = 0; i < arr.length; i++) passed[arr[i]] = true;
+    }
+  }catch(e){ /* 隐私模式或 file:// 限制，忽略即可 */ }
+}
+
+function saveProgress(){
+  try{
+    var arr = [];
+    for(var k in passed){ if(passed[k]) arr.push(parseInt(k, 10)); }
+    localStorage.setItem(STAR_KEY, JSON.stringify(arr));
+  }catch(e){}
+}
+
+function chapterDone(ci){
+  var any = false;
+  for(var k = 0; k < LEVELS.length; k++){
+    if(LEVELS[k].ch !== ci) continue;
+    any = true;
+    if(!passed[k]) return false;
+  }
+  return any;
+}
+
+/* =========================================================
+   进度条
+   ========================================================= */
+function buildHud(){
+  hud.innerHTML = "";
+  var cur = LEVELS[li].ch;
+  var from = 0;
+  while(from < LEVELS.length){
+    var ci = LEVELS[from].ch, to = from;
+    while(to < LEVELS.length && LEVELS[to].ch === ci) to++;
+
+    var g = document.createElement("div");
+    g.className = "grp" + (ci === cur ? " cur" : "");
+
+    for(var k = from; k < to; k++){
+      (function(idx){
+        var s = document.createElement("span");
+        s.className = "st" + (passed[idx] ? " on" : "") + (idx === li ? " now" : "")
+                    + (idx === popLevel ? " pop" : "");
+        s.innerHTML = STAR_SM;
+        /* 点星星 = 直接跳到那一关（比长按关卡号好发现得多） */
+        if(idx !== li){
+          s.classList.add("jump");
+          s.title = "第 " + (idx + 1) + " 关 " + LEVELS[idx].name;
+          s.addEventListener("click", function(){
+            SFX.tap();
+            loadLevel(idx);
+          });
+        }
+        g.appendChild(s);
+      })(k);
+    }
+    var got = chapterDone(ci) && ci !== holdTrophy;
+    var t = document.createElement("span");
+    t.className = "tp" + (got ? " on" : "") + (got && ci === cur ? " pop" : "");
+    t.innerHTML = TROPHY_SM;
+    g.appendChild(t);
+
+    hud.appendChild(g);
+    from = to;
+  }
+}
+
+/* =========================================================
+   渲染
+   ========================================================= */
+var carEl = null;
+
+function buildGrid(){
+  var old = stage.querySelectorAll(".mark,.dropzone,#car");
+  for(var i = 0; i < old.length; i++) old[i].remove();
+
+  grid.innerHTML = "";
+  grid.style.gridTemplateColumns = "repeat(" + L.n + ",1fr)";
+  grid.style.gridTemplateRows = "repeat(" + L.n + ",1fr)";
+  for(var y = 0; y < L.n; y++){
+    for(var x = 0; x < L.n; x++){
+      var c = document.createElement("div");
+      c.className = "cell" + ((x + y) % 2 ? " alt" : "");
+      if(wallSet.has(key(x,y))) c.classList.add("wall");
+      else if(riverSet.has(key(x,y))) c.classList.add("river");
+      grid.appendChild(c);
+    }
+  }
+
+  /* 收货点：单收货点时兼容老的 drop；多收货点时是 drops 数组。
+     每个收货点画一座「房子」，颜色和它要收的那箱货一致——孩子不用读文字。 */
+  var drops = levelDrops(L);
+  for(var di = 0; di < drops.length; di++){
+    var d = document.createElement("div");
+    d.className = "mark dropzone dz-" + di;
+    d.style.left = pct(drops[di][0]);
+    d.style.top = pct(drops[di][1]);
+    d.style.width = pct(1);
+    d.style.height = pct(1);
+    d.style.transform = "scale(.9)";
+    d.style.borderColor = GOODS[di % 3].edge;
+    d.style.background = "rgba(255,255,255,.001)";
+    stage.appendChild(d);
+
+    var h = document.createElement("div");
+    h.className = "mark house";
+    h.style.left = pct(drops[di][0]);
+    h.style.top = pct(drops[di][1]);
+    h.style.width = pct(1);
+    h.style.height = pct(1);
+    h.innerHTML = houseSVG(di % 3);
+    stage.appendChild(h);
+  }
+
+  if(L.goal){
+    var g = document.createElement("div");
+    g.className = "mark"; g.id = "goal";
+    g.style.left = pct(L.goal[0]);
+    g.style.top = pct(L.goal[1]);
+    g.style.width = pct(1);
+    g.style.height = pct(1);
+    g.innerHTML = STAR_SVG;
+    stage.appendChild(g);
+  }
+
+  /* 货箱：每箱画自己的图形（牛奶/蔬菜/面包），dataset.goods 记着它是第几号货 */
+  for(var ci = 0; ci < cargoLeft.length; ci++){
+    var e = document.createElement("div");
+    e.className = "mark crate"; e.dataset.i = cargoLeft[ci][2];
+    e.style.left = pct(cargoLeft[ci][0]);
+    e.style.top = pct(cargoLeft[ci][1]);
+    e.style.width = pct(1);
+    e.style.height = pct(1);
+    e.innerHTML = crateSVG(cargoLeft[ci][2] % 3);
+    stage.appendChild(e);
+  }
+
+  /* 港口/渡口：货物最终要送到这里，不是普通的门 */
+  if(L.port){
+    var pf = document.createElement("div");
+    pf.className = "mark dropzone port";
+    pf.style.left = pct(L.port[0]);
+    pf.style.top = pct(L.port[1]);
+    pf.style.width = pct(1); pf.style.height = pct(1);
+    var G = GOODS[0];
+    pf.style.borderColor = G.edge;
+    pf.style.background = "rgba(255,255,255,.35)";
+    stage.appendChild(pf);
+
+    var pm = document.createElement("div");
+    pm.className = "mark portmark";
+    pm.style.left = pct(L.port[0]);
+    pm.style.top = pct(L.port[1]);
+    pm.style.width = pct(1); pm.style.height = pct(1);
+    pm.innerHTML = dockSVG(0);
+    stage.appendChild(pm);
+  }
+
+  carEl = document.createElement("div");
+  carEl.id = "car";
+  carEl.innerHTML = CAR_SVG;
+  /* 两个货箱槽常驻，装货时只填内容不重建——不然每次 paintCar 都要重排 */
+  for(var sl = 0; sl < 2; sl++){
+    var le = document.createElement("div");
+    le.className = "load";
+    le.setAttribute("data-slot", sl);
+    carEl.appendChild(le);
+  }
+  stage.appendChild(carEl);
+  carEl.style.setProperty("--n", L.n);
+  paintCar(true);          /* 新车首次落位：不带动画 */
+}
+
+/* 车上最多装两箱：贴客车顶后部，第一箱在下、第二箱往上叠。
+   货箱的图形和地上那箱完全一样——「装的是哪一箱」看得见，不用记。 */
+function paintCar(snap){
+  carEl.style.setProperty("--x", pos[0]);
+  carEl.style.setProperty("--y", pos[1]);
+  /* 车身贴图「车头朝上」= 网格里的北。
+     snap=true：重跑 / 清空 / 换关，车瞬移回起点，不做旋转动画。
+     snap=false：单步转向，取**离当前视觉角最近的等价角**，保证每次只转 ±90。
+     早先这里直接写 dir*90（0/90/180/270 四个值跳），从 0 到 270 会被过渡当成
+     顺时针 270°，动画中途经过 90°（原方向）——看起来就是"转两下又回来了"。 */
+  if(snap){
+    rotDeg = dir * 90;
+    carEl.style.transition = "none";
+    carEl.style.setProperty("--rot", rotDeg + "deg");
+    void carEl.offsetWidth;                 /* 让"无过渡"立刻生效 */
+    carEl.style.transition = "";
+  }else{
+    var target = dir * 90;
+    var delta = ((target - rotDeg) % 360 + 540) % 360 - 180;   /* 落在 (-180,180] */
+    rotDeg += delta;
+    carEl.style.setProperty("--rot", rotDeg + "deg");
+  }
+  /* 车身按 z-index:5 浮在格子上，货箱也要压过格子；但货箱是后加的 DOM，
+     在 #car 内部没有层级声明时会掉到 svg 后面被车身盖住——装了两箱看着像没装。 */
+  for(var z = 0; z < 2; z++){
+    var zs = carEl.querySelector('.load[data-slot="' + z + '"]');
+    if(zs) zs.style.zIndex = 6;
+  }
+
+  for(var i = 0; i < 2; i++){
+    var slot = carEl.querySelector('.load[data-slot="' + i + '"]');
+    if(!slot) continue;
+    var item = carrying[i];
+    if(item == null){
+      if(slot.innerHTML) slot.innerHTML = "";
+      slot.classList.remove("has");
+    }else{
+      var G = GOODS[item % 3];
+      slot.innerHTML = crateSVG(item % 3)
+        .replace('viewBox="0 0 100 100"', 'viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet"');
+      /* 货箱贴在车尾：车头是 -Y（上），所以往下摆。
+         0.40 缩放在 7×7 盘上只有 18px，商品贴纸（瓶/菜/面包）根本看不清，
+         而且左侧看不出「这一箱是牛奶还是蔬菜」——两箱同色木箱就分不出来了。
+         改 0.60，仍是叠在车斗里、不压挡风玻璃。 */
+      slot.style.transform = 'translate(-20%,' + (i === 0 ? '18%' : '54%') + ') scale(.60)';
+      slot.classList.add("has");
+    }
+  }
+}
+
+/* 转哪边，哪边的灯就亮一下：把「转向」和「车身上的标记」绑在一起，
+   他不需要在脑子里做视角转换，看灯就行。 */
+function flashLamp(side){
+  if(!carEl) return;
+  var cls = side === "L" ? "flashL" : "flashR";
+  /* 车身上那圈小灯太小，单独闪不够醒目：在车旁再浮一个大的同色圆点，
+     转完就消失。他只需要看「红的那边 / 绿的那边」。 */
+  carEl.classList.remove("flashL", "flashR");
+  void carEl.offsetWidth;
+  carEl.classList.add(cls);
+  setTimeout(function(){ carEl.classList.remove(cls); }, 620);
+
+  var big = document.createElement("div");
+  big.className = "lampbig " + (side === "L" ? "bl" : "br");
+  carEl.appendChild(big);
+  setTimeout(function(){ if(big.parentNode) big.parentNode.removeChild(big); }, 620);
+}
+
+function renderProg(activeIdx){
+  slots.innerHTML = "";
+  cntEl.textContent = program.length;
+  /* 编程关显示「最少 N 条」：他排了几条，心里有个参照。
+     直接开模式不显示——遥控器本来就没有"一步到底"的概念。 */
+  if(leastEl){
+    var ref = SOLS[li];
+    if(ref && !L.live){
+      leastEl.style.display = "";
+      leastEl.textContent = "最少 " + ref.best;
+      leastEl.className = "least" + (program.length > ref.best ? " over" : (program.length === ref.best && program.length ? " ok" : ""));
+    }else{
+      leastEl.style.display = "none";
+    }
+  }
+  for(var i = 0; i < program.length; i++){
+    var it = program[i];
+    var t = document.createElement("div");
+    t.className = "tok t-" + it.t;
+    if(i === activeIdx) t.classList.add("now");
+    if(i === badIdx) t.classList.add("bad");
+    t.innerHTML = icon(it.t) + (it.t === "f" ? '<span class="num">' + it.n + '</span>' : "");
+    /* 编程模式：点一下已排的指令，就删掉这一条（改错不用从头排） */
+    if(!L.live && !running){
+      t.classList.add("del");
+      (function(idx){
+        t.addEventListener("click", function(){
+          if(running) return;
+          SFX.tap();
+          program.splice(idx, 1);
+          badIdx = -1;
+          renderProg(-1);
+          showTip("删掉了第 " + (idx + 1) + " 条", "", 1400);
+        });
+      })(i);
+    }
+    slots.appendChild(t);
+  }
+  if(activeIdx >= 0 && slots.children[activeIdx]){
+    var el = slots.children[activeIdx];
+    if(el.scrollIntoView) el.scrollIntoView({block:"nearest"});
+  }
+  var need = program.length > 0;
+  runBtn.disabled = !need || running;
+  if(need && !running) runBtn.classList.add("ready");
+  else runBtn.classList.remove("ready");
+  runLabel.textContent = L.live ? "重演一遍" : "开始";
+}
+
+/* =========================================================
+   关卡装载
+   ========================================================= */
+function loadLevel(i){
+  winSeq++;              // 作废上一关残留的过关定时器
+  runSeq++;              // 作废上一关还没跑完的执行链
+  liveChain = Promise.resolve();   // 上一关排队的点击也一并作废，别带到新关卡
+  hideOverlay();
+  popLevel = -1;
+
+  li = i;
+  L = LEVELS[i];
+  wallSet = new Set();
+  for(var w = 0; w < (L.walls || []).length; w++) wallSet.add(key(L.walls[w][0], L.walls[w][1]));
+  /* ★ 河只用 river 写「哪一格是水」，桥就是没写进水里的那一格。
+       ——曾经想用「整行是河 + 桥格写进 walls」，太绕且容易配错：现在谁的地形以哪份数据为准
+       一眼就能看清，画出来的水面和走得通完全一致。 */
+  riverSet = new Set();
+  for(var rk = 0; rk < (L.river || []).length; rk++){
+    var spec = L.river[rk];
+    var row = (typeof spec === "number") ? spec : spec[1];
+    var only = (typeof spec === "number") ? -1 : spec[0];   // [x,y] = 这一格是水
+    for(var xx = 0; xx < L.n; xx++){
+      if(only >= 0 && xx !== only) continue;
+      var kk = key(xx, row);
+      if(wallSet.has(kk)) { showTip("关卡数据冲突：水和墙在同一格 " + kk, "bad", 4000); continue; }
+      riverSet.add(kk);
+    }
+  }
+
+  pos = [L.start[0], L.start[1]];
+  dir = L.start[2];
+  program = [];
+  carrying = [null, null];      // 两个货槽，多箱关才用得上第二个
+  delivered = 0;
+  badIdx = -1;
+  cargoLeft = [];
+  for(var c = 0; c < (L.cargo || []).length; c++) cargoLeft.push([L.cargo[c][0], L.cargo[c][1], c]);
+  dropFilled = [];
+  for(var q = 0; q < levelDrops(L).length; q++) dropFilled.push(false);
+
+  lvn.textContent = "第 " + (i + 1) + " 关";
+  lvname.textContent = L.name;
+  var tg = tagOf(L);
+  mtag.textContent = tg.t;
+  mtag.className = "mtag " + tg.c;
+  if(L.cargo) cargoCtl.classList.remove("hide");
+  else cargoCtl.classList.add("hide");
+
+  running = false;
+  buildGrid();
+  buildHud();
+  renderProg(-1);
+  fitStage();
+  showTip(L.hint, "", 3400);
+}
+
+/* =========================================================
+   指令执行
+   ========================================================= */
+function execInstr(it){
+  var p;
+  lastErr = "";
+
+  if(it.t === "l"){
+    dir = (dir + 3) % 4; SFX.turn(); paintCar(); flashLamp("L");
+    return sleep(230).then(function(){ return true; });
+  }
+  if(it.t === "r"){
+    dir = (dir + 1) % 4; SFX.turn(); paintCar(); flashLamp("R");
+    return sleep(230).then(function(){ return true; });
+  }
+
+  if(it.t === "f"){
+    p = Promise.resolve(true);
+    for(var k = 0; k < it.n; k++){
+      p = p.then(function(){
+        var nx = pos[0] + D[dir][0], ny = pos[1] + D[dir][1];
+        if(nx < 0 || ny < 0 || nx >= L.n || ny >= L.n || isBlocked(nx, ny)){
+          SFX.bump();
+          lastErr = "前面走不通";
+          carEl.classList.add("bump");
+          setTimeout(function(){ carEl.classList.remove("bump"); }, 360);
+          return sleep(360).then(function(){ return false; });
+        }
+        pos = [nx, ny];
+        SFX.step();
+        paintCar();
+        return sleep(190).then(function(){ return true; });
+      });
+    }
+    return p;
+  }
+
+  if(it.t === "p"){
+    if(carrying[1] != null){
+      lastErr = "装不下了，先送一趟"; SFX.nope();
+      return sleep(600).then(function(){ return false; });
+    }
+    var idx = -1;
+    for(var i = 0; i < cargoLeft.length; i++){
+      if(cargoLeft[i][0] === pos[0] && cargoLeft[i][1] === pos[1]){ idx = i; break; }
+    }
+    if(idx < 0){
+      lastErr = "这里没有货"; SFX.nope();
+      return sleep(650).then(function(){ return false; });
+    }
+    var goods = cargoLeft[idx][2];
+    cargoLeft.splice(idx, 1);
+    var boxEl = stage.querySelector('.crate[data-i="' + goods + '"]');
+    if(boxEl) boxEl.remove();
+    /* 先装进第一格，第一格满了进第二格（后装的在上层） */
+    if(carrying[0] == null) carrying[0] = goods;
+    else carrying[1] = goods;
+    SFX.pick(); paintCar();
+    return sleep(330).then(function(){ return true; });
+  }
+
+  if(it.t === "d"){
+    if(carrying[0] == null && carrying[1] != null){
+      /* 正常不会发生：保证 carrying 从第一格开始填 */
+      carrying = [carrying[1], null];
+    }
+    if(carrying[0] == null){
+      lastErr = "车上没有货"; SFX.nope();
+      return sleep(650).then(function(){ return false; });
+    }
+    /* 港口：只要有港口，就只认港口（不让他在河里/别的门上瞎卸）
+       港口不挑货——送进港口的货都算数。 */
+    var drops = levelDrops(L);
+    if(L.port){
+      var atPort = pos[0] === L.port[0] && pos[1] === L.port[1];
+      if(!atPort){
+        lastErr = "要把货送到对岸的渡口"; SFX.nope();
+        return sleep(750).then(function(){ return false; });
+      }
+      if(dropFilled[0]){ lastErr = "渡口已经收到货了"; SFX.nope(); return sleep(700).then(function(){ return false; }); }
+      carrying = [carrying[1], null];
+      delivered++;
+      dropFilled[0] = true;
+      var pz = stage.querySelector(".dropzone.port");
+      if(pz) pz.classList.add("filled");
+      SFX.drop(); paintCar();
+      return sleep(330).then(function(){ return true; });
+    }
+    var here = -1;
+    for(var j = 0; j < drops.length; j++){
+      if(drops[j][0] === pos[0] && drops[j][1] === pos[1]){ here = j; break; }
+    }
+    if(here < 0){
+      lastErr = drops.length > 1 ? "要开进房子里才能卸货" : "要开进绿框才能卸货";
+      SFX.nope();
+      return sleep(750).then(function(){ return false; });
+    }
+    if(dropFilled[here]){
+      lastErr = "这家已经收到货了"; SFX.nope();
+      return sleep(750).then(function(){ return false; });
+    }
+    /* 一车多箱：车上哪一箱是该送到这里的，就卸哪一箱，不管它压在下面还是上面。
+       以前只看最上面那箱（carrying[0]），可孩子装货顺序是自由的
+       （第 20 关的三箱谁先装都行），压在下面的货就永远卸不下去。 */
+    var slot = -1;
+    for(var s = 0; s < 2; s++){
+      if(carrying[s] == null) continue;
+      if(carrying[s] % drops.length === here){ slot = s; break; }
+    }
+    if(slot < 0){
+      lastErr = "送错了：这箱不是送到这里的";
+      SFX.nope();
+      /* 把这个门抖一下，让「送错了」看得见 */
+      var dz = stage.querySelector(".dropzone.dz-" + here);
+      if(dz){ dz.classList.add("wrong"); setTimeout(function(){ dz.classList.remove("wrong"); }, 700); }
+      return sleep(800).then(function(){ return false; });
+    }
+    carrying[slot] = null;               /* 卖掉的是对的那一箱，其余顺序前移 */
+    if(carrying[0] == null && carrying[1] != null) carrying = [carrying[1], null];
+    delivered++;
+    dropFilled[here] = true;
+    var dzEl = stage.querySelector(".dropzone.dz-" + here);
+    if(dzEl) dzEl.classList.add("filled");
+    SFX.drop(); paintCar();
+    return sleep(330).then(function(){ return true; });
+  }
+
+  return Promise.resolve(true);
+}
+
+function isWin(){
+  var drops = levelDrops(L);
+  if(L.port){
+    return cargoLeft.length === 0 && carrying[0] == null && carrying[1] == null && delivered >= 1;
+  }
+  if(L.cargo && drops.length){
+    /* 所有货箱都送完、车上空了就算送到——不要求停在某个特定门口。
+       多收货点的送货顺序本来就由孩子自己定（第 20 关的最后一个是牛奶房还是餐厅，
+       取决于他先送谁），硬要求"停在最后一个"会把正确的解判成失败。 */
+    return cargoLeft.length === 0 && carrying[0] == null && carrying[1] == null
+        && delivered >= drops.length;
+  }
+  if(L.goal) return pos[0] === L.goal[0] && pos[1] === L.goal[1];
+  return false;
+}
+
+/* =========================================================
+   过关庆祝：一颗星 → （大关结束）一个奖杯
+   ========================================================= */
+function showOverlay(kind, title, sub){
+  popEl.innerHTML = '<div class="fig">' + (kind === "trophy" ? TROPHY_SVG : STAR_SVG) + '</div>'
+                  + '<div class="t1"></div><div class="t2"></div>';
+  popEl.querySelector(".t1").textContent = title;
+  popEl.querySelector(".t2").textContent = sub || "";
+  veil.classList.add("on");
+}
+function hideOverlay(){ veil.classList.remove("on"); }
+
+function celebrate(){
+  var my = ++winSeq;
+  runCount = program.length;
+  runTurns = 0;
+  for(var t = 0; t < program.length; t++) if(program[t].t === "l" || program[t].t === "r") runTurns++;
+  function later(fn, ms){
+    setTimeout(function(){ if(my === winSeq) fn(); }, ms);
+  }
+
+  var ci = LEVELS[li].ch;
+  var isNew = !passed[li];
+  if(isNew){
+    passed[li] = true;
+    saveProgress();
+    popLevel = li;
+  }
+  var chDone = chapterDone(ci);
+  var next = li + 1;
+  if(chDone && isNew) holdTrophy = ci;   // 奖杯等颁奖时再亮
+  buildHud();
+
+  SFX.win();
+  SFX.star();
+  showOverlay("star", "第 " + (li + 1) + " 关 通过", isNew ? "得到一颗星星" : "又开了一遍");
+
+  /* 成绩单：把「你走的」和「最少要多少」摆在一起，但不下判断。
+     只在第一次通过时出现——不然每次玩都被要求最优，会变成压力。 */
+  if(isNew && SOLS[li]){
+    var overN = runCount - SOLS[li].best;
+    /* 展开节奏：大关最后一关要等奖杯播完（4800）；其余「正好最优」1.1 秒就展开，
+       有富余的等 1.9 秒——先让孩子把「过了」这件事看进去。 */
+    showReport(li, chDone ? 4800 : (overN > 0 ? 1900 : 1100));
+  }
+
+  if(chDone){
+    /* 大关最后一关：先让孩子看 1.2 秒星星和成绩单，再换成奖杯。
+       注意 showOverlay 会重建 .pop，成绩单要一起撤掉，
+       否则新弹窗里会残留一块没人管的成绩单（点掉它反而会把奖杯一起关掉）。 */
+    later(function(){
+      SFX.trophy();
+      holdTrophy = -1;
+      popLevel = -1;          // 星星已经弹过一次，别再弹
+      buildHud();
+      popEl.classList.remove("hasreport");
+      showOverlay("trophy", "大关 " + (ci + 1) + " 完成", CHAPTERS[ci].name + " · 奖杯到手");
+    }, 1200);
+    later(function(){
+      hideOverlay();
+      if(next < LEVELS.length) loadLevel(next);
+      else finalCelebrate();
+    }, 4100);
+  }else{
+    later(function(){
+      hideOverlay();
+      if(next < LEVELS.length) loadLevel(next);
+      else finalCelebrate();
+    }, 1600);
+  }
+}
+
+function finalCelebrate(){
+  winSeq++;
+  SFX.trophy();
+  showOverlay("trophy", "全部完成！", LEVELS.length + " 颗星星 · " + CHAPTERS.length + " 个奖杯");
+}
+
+/* =========================================================
+   成绩单：用了 N 条 / 最少 N 条 / 转 M 次
+   ---------------------------------------------------------
+   数字完全由程序算出来，不用问家长、不用猜。
+   「多出来」的部分用暖橙色——是「还能省一步」的意思，不是批评。
+   先只露第一行，2 秒后自己展开，点一下可以收起 / 再展开。
+   ========================================================= */
+function showReport(idx, msec){
+  var ref = SOLS[idx];
+  if(!ref) return;
+  var old = popEl.querySelector(".report");
+  if(old) old.remove();              /* 重开同一关时不叠第二张成绩单 */
+  var box = document.createElement("div");
+  box.className = "report";
+  var over = runCount - ref.best;
+  var turnOver = runTurns - ref.turns;
+
+  var line1 = document.createElement("div");
+  line1.className = "rsum";
+  line1.innerHTML = '你用了 <b>' + runCount + '</b> 条'
+    + '<span class="sep">·</span>最少 <b>' + ref.best + '</b> 条'
+    + (over > 0 ? '<span class="over">多 ' + over + ' 条</span>' : '<span class="best">正好！</span>');
+  box.appendChild(line1);
+
+  var body = document.createElement("div");
+  body.className = "rbody";
+
+  var line2 = document.createElement("div");
+  line2.className = "rline small";
+  line2.innerHTML = '转 <b>' + runTurns + '</b> 次'
+    + '<span class="sep">·</span>最少 <b>' + ref.turns + '</b> 次'
+    + (turnOver > 0 ? '<span class="over2">拐得多了点</span>' : '<span class="best">拐得最少</span>');
+  body.appendChild(line2);
+
+  var line3 = document.createElement("div");
+  line3.className = "rhow";
+  line3.textContent = (over === 0 && turnOver === 0) ? "这条路一条也不多余" :
+                      (over === 0 ? "条数最少，只是多拐了几次" : "想想从哪里开始绕远了？");
+  body.appendChild(line3);
+
+  var tip = document.createElement("div");
+  tip.className = "rtip";
+  tip.textContent = "点一下收起细账";
+  body.appendChild(tip);
+
+  box.appendChild(body);
+
+  popEl.appendChild(box);
+  popEl.classList.add("hasreport");
+  /* 两段式：先只露「你用了 N 条 · 最少 N 条」，1.8 秒后自己展开成完整成绩单。
+     孩子看到的第一眼要是「过了！」，细账晚一步出现才不会像在打分。 */
+  setTimeout(function(){
+    if(!box.parentNode) return;
+    box.classList.add("open");
+  }, msec || 1800);
+  popEl.addEventListener("click", function(){
+    box.classList.toggle("open");     /* 点一下收起细账 / 再点一下展开 */
+  });
+}
+
+/* 把标准答案排进程序区（家长面板用）。孩子看不到这个按钮。 */
+function loadAnswer(idx){
+  var ref = SOLS[idx];
+  if(!ref) return;
+  program = [];
+  for(var i = 0; i < ref.sol.length; i++){
+    var a = ref.sol[i];
+    if(a === "L") program.push({ t:"l" });
+    else if(a === "R") program.push({ t:"r" });
+    else if(a === "F") program.push({ t:"f", n:1 });
+    else if(a.charAt(0) === "P") program.push({ t:"p" });
+    else if(a.charAt(0) === "D") program.push({ t:"d" });
+  }
+  badIdx = -1;
+  renderProg(-1);
+  showTip("已排入标准解法（" + ref.best + " 条）", "", 2600);
+}
+
+/* =========================================================
+   运行整段程序
+   ========================================================= */
+function runProgram(){
+  if(running || program.length === 0) return Promise.resolve();
+  SFX.unlock();
+  running = true;
+  var myRun = ++runSeq;      /* 换关 / 重跑都会 +1，旧的那条执行链看到号变了就自己停 */
+  badIdx = -1;
+
+  pos = [L.start[0], L.start[1]];
+  dir = L.start[2];
+  paintCar(true);          /* 重跑：车瞬移回起点，别转着飞过去 */
+  renderProg(-1);
+
+  return sleep(320).then(function(){
+    if(myRun !== runSeq) return;          /* 这 320ms 里已经被换关/重跑了 */
+    var i = 0;
+    function step(){
+      if(myRun !== runSeq) return;        /* 换关后旧链条就地停下，别在新关卡上瞎走 */
+      if(i >= program.length){
+        running = false;
+        /* 跑完要立刻把「开始」按钮放出来，否则 running 刚才是 true，
+           disabled 一直挂着——孩子想再跑一次，点了没反应，只能先改程序或清空。 */
+        renderProg(-1);
+        if(isWin()){ celebrate(); }
+        else{
+          SFX.nope();
+          showTip("还没到终点，再想想", "bad", 2400);
+        }
+        return;
+      }
+      var idx = i++;
+      renderProg(idx);
+      return execInstr(program[idx]).then(function(ok){
+        if(!ok){
+          badIdx = idx;
+          running = false;      // 先复位再渲染，否则这一轮 token 拿不到“可删除”的绑定
+          renderProg(idx);
+          var msg = "第 " + (idx + 1) + " 条不行：" + (lastErr || "过不去");
+          msg += L.live ? "，点右上角重来" : "，点它删掉，换成对的";
+          showTip(msg, "bad", 3200);
+          return;
+        }
+        return sleep(40).then(step);
+      });
+    }
+    return step();
+  });
+}
+
+/* =========================================================
+   添加指令
+   ========================================================= */
+function addInstr(it){
+  SFX.unlock();
+
+  if(L.live){
+    /* 直接开模式：每一下点击都要算数。
+       以前这里是 `if(running) return`——第一条还在走的 230ms 里，第二下点击被**静默丢掉**：
+       孩子连点两下左转只转了一下，他以为转了两次，接着前进就撞墙；点「前进 2 格」两次只走 2 格。
+       现在改成排队：按点击的先后顺序一件一件做完，每一下都有反应。 */
+    var myLive = runSeq;
+    liveChain = liveChain.then(function(){
+      if(myLive !== runSeq) return false;   /* 已经换关/过关了，剩下这几下作废 */
+      running = true;
+      badIdx = -1;
+      return execInstr(it).then(function(ok){
+        if(myLive !== runSeq) return false;
+        running = false;
+        if(ok){
+          program.push(it);
+          renderProg(-1);
+          if(isWin()) celebrate();
+        }else{
+          showTip(lastErr || "这里过不去", "bad", 2200);
+        }
+        return ok;
+      });
+    });
+    return liveChain;
+  }
+
+  /* 先编程模式：程序正在跑，不允许往里塞指令 */
+  if(running) return Promise.resolve(false);
+
+  SFX.tap();
+  program.push(it);
+  badIdx = -1;
+  renderProg(-1);
+  return Promise.resolve(true);
+}
+
+/* =========================================================
+   UI 绑定
+   ========================================================= */
+function buildNumberKeys(){
+  numsBox.innerHTML = "";
+  for(var k = 1; k <= 5; k++){
+    (function(n){
+      var b = document.createElement("button");
+      b.className = "nbtn";
+      b.innerHTML = n + '<small>格</small>';
+      b.addEventListener("click", function(){ addInstr({ t:"f", n:n }); });
+      numsBox.appendChild(b);
+    })(k);
+  }
+}
+
+var turns = document.querySelectorAll(".trn");
+for(var ti = 0; ti < turns.length; ti++){
+  (function(b){
+    b.addEventListener("click", function(){
+      addInstr({ t: b.dataset.a === "left" ? "l" : "r" });
+    });
+  })(turns[ti]);
+}
+
+var cbtns = document.querySelectorAll(".cbtn");
+for(var ci2 = 0; ci2 < cbtns.length; ci2++){
+  (function(b){
+    b.addEventListener("click", function(){
+      addInstr({ t: b.dataset.a === "pick" ? "p" : "d" });
+    });
+  })(cbtns[ci2]);
+}
+
+runBtn.addEventListener("click", function(){ SFX.unlock(); runProgram(); });
+
+undoBtn.addEventListener("click", function(){
+  if(running || !program.length) return;
+  SFX.tap();
+  program.pop();
+  badIdx = -1;
+  renderProg(-1);
+  if(L.live){
+    showTip("点右上角重来，可以回到起点", "", 2000);
+  }
+});
+
+clearBtn.addEventListener("click", function(){
+  if(running) return;
+  SFX.tap();
+  program = [];
+  badIdx = -1;
+  pos = [L.start[0], L.start[1]];
+  dir = L.start[2];
+  paintCar(true);          /* 复位：同样瞬移，不做旋转动画 */
+  renderProg(-1);
+});
+
+resetBtn.addEventListener("click", function(){
+  if(running) return;
+  SFX.tap();
+  loadLevel(li);
+});
+
+sndBtn.addEventListener("click", function(){
+  SFX.unlock();
+  SFX.on = !SFX.on;
+  if(SFX.on) sndBtn.classList.remove("off");
+  else sndBtn.classList.add("off");
+  if(SFX.on) SFX.tap();
+});
+
+/* 点一下遮罩就把喜报收起来，孩子自己决定什么时候开始下一关。
+   自动换关的定时器还在（celebrate 里排的那两个），到点会自己往下走；
+   所以这里只要收遮罩就行，别把定时器一起清掉。 */
+veil.addEventListener("click", function(){ hideOverlay(); });
+
+/* 回到游戏选择（只在网址打开时出现；Mac 上双击 html 时没有上一页，就不显示） */
+try{
+  if(location.protocol === "http:" || location.protocol === "https:"){
+    homeBtn.classList.add("show");
+  }
+}catch(e){}
+homeBtn.addEventListener("click", function(){
+  SFX.tap();
+  /* 线上子页面要求带 ?sharecode=...，跳回去时必须一起带上
+     file:// 本地打开时只有中文文件名，要退回上一级目录 */
+  if(location.protocol === "file:"){ location.href = "index.html"; return; }
+  var sc = (location.search.match(/[?&]sharecode=[^&]+/) || [""])[0];
+  location.href = "index.html" + sc;
+});
+
+/* 长按关卡号 1.2 秒：打开关卡面板（给家长用） */
+var panelEl = document.getElementById("lvpanel");
+var lvGrid  = document.getElementById("lvgrid");
+
+function buildPanel(){
+  lvGrid.innerHTML = "";
+  for(var i = 0; i < LEVELS.length; i++){
+    (function(idx){
+      var b = document.createElement("button");
+      b.className = "lvcell" + (passed[idx] ? " done" : "") + (idx === li ? " cur" : "");
+      var ref = SOLS[idx];
+      b.title = "第 " + (idx + 1) + " 关 " + LEVELS[idx].name
+              + (ref ? "｜最少 " + ref.best + " 条 · 转向 " + ref.turns + " 次" : "");
+      b.textContent = idx + 1;
+      var s = document.createElement("small");
+      /* 「牛奶房｜餐厅｜超市 · 31 条」一格放不下，长的名字去掉「· N 条」留给右上角的 ★
+         和悬停提示；宁可少一个数字，也不要出现「牛奶房｜餐厅｜超…」这种半个字 */
+      var nm = LEVELS[idx].name;
+      s.textContent = (ref && nm.length <= 8) ? nm + " · " + ref.best + " 条" : nm;
+      if(nm.length > 8) s.style.letterSpacing = "-0.3px";
+      b.appendChild(s);
+      b.addEventListener("click", function(){
+        panelEl.classList.remove("on");
+        loadLevel(idx);
+      });
+      /* 长按某一关 = 把标准答案排进程序区（只给家长用） */
+      b.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+      var t0 = null;
+      b.addEventListener("pointerdown", function(){ clearTimeout(t0); t0 = setTimeout(function(){
+        panelEl.classList.remove("on");
+        if(idx !== li) loadLevel(idx);
+        setTimeout(function(){ loadAnswer(idx); }, 60);
+      }, 900); });
+      ["pointerup","pointerleave","pointercancel"].forEach(function(ev){
+        b.addEventListener(ev, function(){ clearTimeout(t0); });
+      });
+      lvGrid.appendChild(b);
+    })(i);
+  }
+}
+
+var holdT = null;
+function holdStart(){
+  clearTimeout(holdT);
+  holdT = setTimeout(function(){
+    buildPanel();
+    panelEl.classList.add("on");
+  }, 1200);
+}
+function holdEnd(){ clearTimeout(holdT); }
+
+panelEl.addEventListener("click", function(e){
+  if(e.target === panelEl) panelEl.classList.remove("on");
+});
+document.getElementById("wipestars").addEventListener("click", function(){
+  passed = {};
+  saveProgress();
+  popLevel = -1;
+  loadLevel(0);
+  panelEl.classList.remove("on");
+  showTip("进度已清空，从第 1 关开始", "", 2400);
+});
+lvn.addEventListener("pointerdown", holdStart);
+lvn.addEventListener("pointerup", holdEnd);
+lvn.addEventListener("pointerleave", holdEnd);
+lvn.addEventListener("pointercancel", holdEnd);
+
+/* 顶栏那个格子按钮：看得见的「选关」入口。
+   之前只有「长按第 N 关 1.2 秒」这一条路，等于没入口——爸爸自己都会忘。 */
+document.getElementById("lvpick").addEventListener("click", function(){
+  SFX.tap();
+  buildPanel();
+  panelEl.classList.add("on");
+});
+document.getElementById("lvclose").addEventListener("click", function(){
+  SFX.tap();
+  panelEl.classList.remove("on");
+});
+
+window.addEventListener("resize", fitStage);
+window.addEventListener("orientationchange", function(){ setTimeout(fitStage, 260); });
+document.addEventListener("gesturestart", function(e){ e.preventDefault(); });
+
+/* =========================================================
+   启动
+   ========================================================= */
+buildNumberKeys();
+loadProgress();
+
+/* ?lv=5 直接进第 5 关（换设备、清了缓存时用；也给以后托管成链接留的口子） */
+var qlv = 0;
+try{ qlv = parseInt((location.search.match(/[?&]lv=(\d+)/) || [])[1], 10); }catch(e){}
+if(qlv >= 1 && qlv <= LEVELS.length){
+  loadLevel(qlv - 1);
+}else{
+  var start = 0;
+  while(start < LEVELS.length && passed[start]) start++;
+  if(start >= LEVELS.length) start = 0;
+  loadLevel(start);
+}
+setTimeout(fitStage, 60);
+setTimeout(fitStage, 260);
+</script>
+</body>
+</html>

@@ -3,7 +3,7 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 
 const start = 'kc_start';
-const type = (id, action) => `trip_${id}_${action}`;
+const type = (id, action) => action === 'no_action' ? 'kc_no_action' : `trip_${id}_${action}`;
 const condition = (id, key) => type(id, 'is_' + key);
 const repeat = (count, ...body) => ({ type: 'kc_repeat_n', count, body });
 const until = (id, key, ...body) => ({ type: 'kc_repeat_until', condition: condition(id, key), body });
@@ -16,11 +16,11 @@ const fixtures = Object.fromEntries([
   ['l10', (a, u, b) => [repeat(2, a('paper'), u('soft', a('soak')), b('shrimp', 'shrimp', 'tofu'), a('wrap'))]],
   ['l11', (a, u, b) => [repeat(2, u('temp', b('hot', 'cool', 'heat')), a('spread'), u('edge', a('cook')), a('lift'))]],
   ['l12', (a, u) => [repeat(2, a('fold'), u('golden', a('bake')), a('flip'), u('golden', a('bake')), a('plate'))]],
-  ['l13', (a, u, b) => [a('in'), u('ready', b('rotate', 'rotate', 'look'), a('bake')), a('out')]],
-  ['l14', (a, u, b) => [a('start'), u('both', b('fluff', 'fluff', 'check'), b('grain', 'grain', 'check'),
-    b('veg', 'veg', 'check'), b('both', 'check', 'steam')), a('plate')]],
-  ['l15', (a, u, b) => [a('prep'), u('both', b('fish', 'fish', 'check'), b('veg', 'veg', 'check'), b('both', 'check', 'heat')),
-    u('broth', a('broth')), u('rice', a('rice')), a('plate')]],
+  ['l13', (a, u, b) => [a('in'), u('ready', b('rotate', 'rotate', 'no_action'), a('bake')), a('out')]],
+  ['l14', (a, u, b) => [a('start'), u('both', b('fluff', 'fluff', 'no_action'), b('grain', 'grain', 'no_action'),
+    b('veg', 'veg', 'no_action'), b('both', 'no_action', 'steam')), a('plate')]],
+  ['l15', (a, u, b) => [a('prep'), u('both', b('fish', 'fish', 'no_action'), b('veg', 'veg', 'no_action'), b('both', 'no_action', 'heat')),
+    u('broth', a('broth')), a('add_rice'), u('rice', a('rice')), a('plate')]],
   ['l16', (a, u) => [u('mold', a('moisten')), repeat(2, a('base'), a('fill'), a('top'), a('plate'))]],
   ['l17', (a, u, b) => [u('empty', a('read'), a('tortilla'), b('beans', 'beans', 'meat'), b('spicy', 'spicy', 'mild'), a('serve'))]],
   ['l18', (a, u) => [u('empty', a('mix'), u('enough', a('shape')), u('hot', a('preheat')), a('slide'), u('cooked', a('bake')), a('out'))]],
@@ -113,8 +113,12 @@ async function verifyStationFeedback(page, id, program, loadProgram) {
     l12: [[[start, a('fold'), a('flip')], /第一面还没烙到金黄/, /再翻一次/, 'flip']],
     l13: [[[start, a('in'), a('bake'), a('rotate'), a('rotate')], /已经转过半圈/, /两半都熟/, 'rotate']],
     l14: [[[start, a('start'), a('steam'), a('steam'), a('steam')], /麦粒蒸到两格/, /麦粒该拨松了/, 'steam']],
-    l15: [[[start, a('prep'), a('fish')], /鱼还没熟/, /鱼熟了还在锅里/, 'fish'],
+    l15: [[[start, a('add_rice')], /鱼和菜还没全部盛出/, /再放米/, 'add_rice'],
+      [[...program.filter((item) => item.condition !== condition(id, 'broth'))], /汤底还不够煮饭/, /先补到/, 'add_rice'],
+      [[start, a('prep'), a('fish')], /鱼还没熟/, /鱼熟了还在锅里/, 'fish'],
       [[...fish, a('fish')], /鱼已经盛出来了/, /只盛一次/, 'fish'],
+      [[...program.filter((item) => item !== a('add_rice'))], /还没放米/, /放一份米/, 'rice'],
+      [[...program.slice(0, -2), a('add_rice')], /已经放了一份米/, /放一次米/, 'add_rice'],
       [[...program.slice(0, -1), a('rice')], /米饭已经吸足汤/, /重复到.*米饭吸足了汤/, 'rice']],
     l16: [[[start, a('base')], /土豆泥太干/, /土豆泥可以塑形/, 'base']],
     l18: [[[start, a('mix'), a('shape'), a('shape'), a('shape')], /这一盘要 2 个，已经搓够了/, /这一盘的数量够了/, 'shape']],
@@ -331,6 +335,24 @@ async function verifyExpedition(harness) {
         return { before, after: [...state.world.heat] };
       });
       assert.deepEqual(rotation, { before: [1, 2], after: [2, 1] });
+      const toolbox = await page.evaluate(() => window.__P1__.workspace.getToolbox().getFlyout()
+        .getWorkspace().getTopBlocks(false).map(({ type }) => type));
+      assert.equal(toolbox.filter((type) => type === 'kc_no_action' || type === 'trip_l13_look').length, 1);
+      for (const type of ['kc_no_action', 'trip_l13_look']) {
+        await loadProgram(page, [start, 'trip_l13_in', type, 'trip_l13_bake']);
+        const skipped = await page.evaluate(() => {
+          const { state } = window.__P1__;
+          const step = document.querySelector('#btnStep');
+          step.click();
+          const before = structuredClone(state.world);
+          step.click();
+          return { before, after: state.world, motion: state.stageMotion, feedback: state.trace.seen };
+        });
+        assert.deepEqual(skipped.before, skipped.after);
+        assert.equal(skipped.motion, '');
+        assert.match(skipped.feedback, /什么也不做/);
+      }
+      await loadProgram(page, program);
     }
     let second;
     if (id === 'l09') {
@@ -342,8 +364,7 @@ async function verifyExpedition(harness) {
         if (index === 0) await capture(page, 'world-food-order-ipad');
         await chooseOrder(page, pick);
         if (index === 0) {
-          await page.waitForSelector('.prop-disk.rice');
-          assert.ok(await page.$('.live-kitchen.work'));
+          await page.waitForSelector('.live-kitchen.work .prop-disk.rice');
         }
       }
       await page.waitForFunction(() => window.__P1__.state.verdict?.ok && !window.__P1__.state.playback, { timeout: 15000 });

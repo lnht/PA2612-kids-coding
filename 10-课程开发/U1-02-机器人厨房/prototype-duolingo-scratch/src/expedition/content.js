@@ -1,3 +1,4 @@
+import { NO_ACTION } from '../../../../lesson-kit/src/no-action.js';
 export const cookName = '机器人阿厨';
 
 const repeat = (count, ...body) => ({ kind: 'repeat', count, body });
@@ -123,7 +124,7 @@ export const chapters = [
       note: '炉里有火旺和火弱的地方，烤的时候留意左右的颜色。',
     },
     process: {
-      flow: ['in', until('ready', branch('rotate', 'rotate', 'look'), 'bake'), 'out'],
+      flow: ['in', until('ready', branch('rotate', 'rotate', NO_ACTION), 'bake'), 'out'],
       steps: [
         '把披萨送进烤炉。进到编程页后，可以用「执行一步」试试预放的程序，看看只加热会发生什么。',
         '用「重复到 披萨两半都熟了」来决定何时停。舞台上每半边火候到 3 或 4 就熟了，超过 4 会烤糊。',
@@ -150,7 +151,7 @@ export const chapters = [
       note: '上下两层熟的时间可能不一样，可以各看各的。',
     },
     process: {
-      flow: ['start', until('both', branch('fluff', 'fluff', 'check'), branch('grain', 'grain', 'check'), branch('veg', 'veg', 'check'), branch('both', 'check', 'steam')), 'plate'],
+      flow: ['start', until('both', branch('fluff', 'fluff', NO_ACTION), branch('grain', 'grain', NO_ACTION), branch('veg', 'veg', NO_ACTION), branch('both', NO_ACTION, 'steam')), 'plate'],
       steps: [
         '把菜和麦粒放进两层锅，重复检查，直到两层都取出。',
         '每轮先看上层要不要拨松，接着看麦粒熟没熟；熟了就盛出。再看下层蔬菜，熟了也取出。',
@@ -163,7 +164,7 @@ export const chapters = [
     mapLabel: '塞内加尔鱼饭',
     alt: '炒菜小机器人端来鱼、米饭和蔬菜大拼盘，身后是圣路易的河岸、大桥和飞鸟。',
     travel: { map: 'SEN', region: '西非 · 大西洋沿岸', location: '塞内加尔的圣路易在塞内加尔河河口附近。图里有一座长桥，把河里的小岛和对岸连起来。' },
-    goal: '用一锅汤做一盘鱼、菜和饭。鱼和菜哪样先熟就先盛出。两样都盛出后，再检查汤够不够。米饭吸足汤，三样一起装大盘。',
+    goal: '用一锅汤做一盘鱼、菜和饭。鱼和菜哪样先熟就先盛出。两样都盛出后，检查汤够不够，再放一份米。米饭吸足汤后，把三样装进大盘。',
     taste: '米饭吸进汤汁，尝起来鲜鲜的，和带一点甜味的蔬菜一起吃很合适。',
     recipe: {
       ingredients: '鱼、碎米、蔬菜和煮鱼用的汤。',
@@ -175,11 +176,11 @@ export const chapters = [
       note: '盛鱼和蔬菜时别把汤都舀光，米饭还要用它煮。',
     },
     process: {
-      flow: ['prep', until('both', branch('fish', 'fish', 'check'), branch('veg', 'veg', 'check'), branch('both', 'check', 'heat')), until('broth', 'broth'), until('rice', 'rice'), 'plate'],
+      flow: ['prep', until('both', branch('fish', 'fish', NO_ACTION), branch('veg', 'veg', NO_ACTION), branch('both', NO_ACTION, 'heat')), until('broth', 'broth'), 'add_rice', until('rice', 'rice'), 'plate'],
       steps: [
         '把鱼和蔬菜下锅。每轮分别检查鱼和菜，熟了就各自盛出。',
         '鱼或菜还在锅里，继续煮一次，再检查。两样都盛出来才开始准备米饭。',
-        '汤不够才一勺勺补，够了就煮饭。用「米饭吸足了汤」让煮饭停下来，再一起装盘。',
+        '汤不够才一勺勺补，够了先「放一份米」，再煮饭。用「米饭吸足了汤」让煮饭停下来，最后一起装盘。',
       ],
     },
     stamp: '出锅之前，想想这道菜怎样让大家一起分享。', next: '机器人拿到了决赛席位。它问你：「能不能从现在开始，让菜里有一点你自己的点子？」',

@@ -1,80 +1,91 @@
-import startIcon from '../../U1-02-机器人厨房/prototype-duolingo-scratch/src/assets/block-icons/start.webp';
-import { broadcastIcon, receiveIcon, forwardIcon } from './block-icons.js';
-import bridgeArt from './assets/bridge.webp';
-import tankArt from './assets/tank-v2.webp';
+import { noActionBlock } from '../../lesson-kit/src/no-action.js';
+import { startIcon, repeatIcon, choiceIcon } from '../../program-modules/common-icons.js';
+import { broadcastIcon, receiveIcon, directionIcons, bridgeIcon, tankIcon, launcherIcon, flagIcon,
+  soldierIcon, radarIcon, lastReportIcon } from '../../program-modules/toy-icons.js';
+import { cellAt, directions, questionNumber } from './world.js';
+import { hill } from './levels/hill.js';
+import { firstRadio, parallelRadio } from './levels/first-radio.js';
+import { radarRelay, twoRoutes } from './levels/split.js';
+import { stairHill } from './levels/stair-hill.js';
+import { summit } from './levels/summit.js';
+import { twoOrders, ridgePass, switchedTargets, finalFlag } from './levels/extensions.js';
+import { typeFor } from './levels/scripts.js';
+import { campaign } from './campaign.js';
 
-export const roles = [
-  { id: 'foot', name: '士兵' },
-  { id: 'tank', name: '坦克' },
-  { id: 'heli', name: '直升机' },
-];
-
-const board = {
-  rows: 4,
-  columns: 8,
-  river: 3,
-  build: { row: 2, col: 2 },
-  bridge: { row: 2, col: 3 },
-  starts: {
-    foot: { row: 2, col: 0, heading: 'east' },
-    tank: { row: 1, col: 2, heading: 'south' },
-    heli: { row: 0, col: 0, heading: 'east' },
-  },
-  goals: {
-    tank: { row: 2, col: 6, label: '坦克终点' },
-    heli: { row: 0, col: 6, label: '观察点' },
-  },
-  tankCrossing: [
-    { row: 2, col: 2 },
-    { row: 2, col: 3 },
-    { row: 2, col: 4 },
-  ],
+const messages = {
+  bridge: ['桥已修好', 'bridge'],
+  clear: ['可以夺旗', 'clear'],
+  support: ['请求支援', 'support'],
+  engage: ['坦克出发', 'engage'],
+  depart: ['分头出发', 'depart'],
+  northReady: ['北路畅通', 'northReady'],
+  southReady: ['南路畅通', 'southReady'],
+  northGo: ['北路出发', 'northGo'],
+  southGo: ['南路出发', 'southGo'],
+  advance: ['前进一段', 'advance'],
+  atPosition: ['已到位', 'atPosition'],
+  northTank: ['坦克去北路', 'northTank'],
+  southTank: ['坦克去南路', 'southTank'],
+  supportNorth: ['支援北路', 'supportNorth'],
+  supportSouth: ['支援南路', 'supportSouth'],
+  supportMystery1: ['支援 ?-1', 'supportMystery1'],
+  supportMystery2: ['支援 ?-2', 'supportMystery2'],
+  southClear: ['南路目标已清除', 'southClear'],
 };
 
-const bridgeSignal = 'bridge-ready';
-const messages = [['桥已修好', bridgeSignal]];
+const options = (count, label) => Array.from({ length: count }, (_, index) => {
+  const value = label(index);
+  return [value, value];
+});
+const action = (name, text, icon, key) => ({ type: 'toy_' + name, text, icon, key, kind: 'action', cat: 'act' });
+const hitDirections = ['east', 'north', 'south', 'west'].map((key) => ['向' + directions[key].label, key]);
 
-export const definitions = [
-  { type: 'toy_start', text: '开始', icon: startIcon, kind: 'start', cat: 'start' },
-  { type: 'toy_move', text: '前进', icon: forwardIcon, kind: 'action', cat: 'act', key: 'move',
-    amount: { value: 1, min: 1, max: Math.max(board.columns, board.rows) - 1, unit: '格' } },
-  { type: 'toy_build', text: '架桥', icon: bridgeArt, kind: 'action', cat: 'act', key: 'build' },
-  { type: 'toy_broadcast', text: '广播', icon: broadcastIcon, kind: 'broadcast', cat: 'start', messages },
-  { type: 'toy_receive', text: '当收到', icon: receiveIcon, kind: 'receive', cat: 'start', messages },
-  { type: 'toy_cross', text: '过桥', icon: tankArt, kind: 'action', cat: 'act', key: 'cross' },
-];
+function definitionsFor(level) {
+  const signals = level.signals.map((key) => messages[key]);
+  const questions = (level.board.hides ?? []).map((cell) => ['?-' + questionNumber(level.board, cell), cell]);
+  return [
+    { type: 'toy_start', text: '开始', icon: startIcon, kind: 'start', cat: 'start' },
+    ...Object.entries(directions).map(([heading, { label }]) => ({
+      ...action('go_' + heading, '向' + label, directionIcons[heading], heading),
+      amount: { value: 1, min: 1, max: 7, unit: '格' },
+    })),
+    action('build', '架桥', bridgeIcon, 'build'),
+    { ...action('shell', '发射炮弹', tankIcon, 'shell'), targets: hitDirections },
+    { ...action('strike', '士兵打击', soldierIcon, 'strike'), targets: hitDirections },
+    { ...action('missile', '发射导弹', launcherIcon, 'missile'), coordinates: {
+      rows: options(level.board.rows, (index) => cellAt(index, 0)[0]),
+      columns: options(level.board.columns, (index) => String(index + 1)),
+    } },
+    ...(questions.length ? [
+      { ...action('radar', '呼叫雷达探测', radarIcon, 'radar'), cat: 'start', targets: questions, alwaysChooseTarget: true },
+      { type: 'toy_radar_result', text: '雷达探测结果', icon: radarIcon, kind: 'condition', cat: 'cond', key: 'radarResult',
+        targets: questions, values: [['敌坦', 'tank'], ['敌机', 'plane']], alwaysChooseTarget: true },
+    ] : []),
+    action('flag', '夺旗', flagIcon, 'flag'),
+    { type: 'toy_broadcast', text: '广播', icon: broadcastIcon, kind: 'broadcast', cat: 'start', messages: signals },
+    { type: 'toy_receive', text: '当收到', icon: receiveIcon, kind: 'receive', cat: 'start', messages: signals },
+    { type: 'toy_if', text: '如果', icon: choiceIcon, compact: true, kind: 'if', cat: 'ctrl', singleBranch: true },
+    { type: 'toy_if_else', text: '如果', icon: choiceIcon, compact: true, kind: 'if', cat: 'ctrl', conditionOnNextLine: true },
+    noActionBlock('toy_no_action'),
+    { type: 'toy_repeat', text: '重复', icon: repeatIcon, kind: 'repeat', cat: 'ctrl' },
+    { type: 'toy_last_report', text: '最后报到', icon: lastReportIcon, kind: 'condition', cat: 'cond', key: 'lastReport',
+      targets: [['坦克1', 'northReady'], ['坦克2', 'southReady']] },
+    { type: 'toy_tank_at_exit', text: '坦克已到出口', icon: tankIcon, kind: 'condition', cat: 'cond', key: 'tankAtExit' },
+  ];
+}
 
-const at = (actor, cell) => actor.row === cell.row && actor.col === cell.col;
-const step = (type, fields) => ({ type, fields });
-const move = (count) => step('toy_move', { AMOUNT: count });
-const receive = () => step('toy_receive', { MESSAGE: bridgeSignal });
-const broadcast = () => step('toy_broadcast', { MESSAGE: bridgeSignal });
-const chain = (...blocks) => blocks.reduceRight((next, block) => next ? { ...block, next: { block: next } } : block, null);
+const tutorials = [firstRadio, parallelRadio, radarRelay];
+const missions = [twoRoutes, twoOrders, hill, stairHill, ridgePass, switchedTargets, summit, finalFlag];
+const movementBlocks = Object.keys(directions).map((direction) => 'go_' + direction);
+const chapter = (name, items) => items.map((level, index) => ({
+  ...level, ...campaign[level.id], blocks: [...movementBlocks, ...level.blocks, ...(level.blocks.some((key) => key === 'if' || key === 'if_else') ? ['no_action'] : [])], chapter: name, chapterIndex: index + 1,
+  positionLabel: '第 ' + (index + 1) + '/' + items.length + (name === '正式' ? ' 关' : ' 训练关'),
+}));
+export const levels = [...chapter('训练', tutorials), ...chapter('正式', missions)].map((level, index) => ({ ...level, index: index + 1 }));
+export const messageName = Object.fromEntries(Object.values(messages).map(([name, key]) => [key, name]));
+export const roleNames = { foot: '士兵', tank: '坦克', tank2: '坦克2', launcher: '导弹车' };
 
-export const level = {
-  title: '一条广播，两路出发',
-  board,
-  blocks: ['toy_move', 'toy_build', 'toy_broadcast', 'toy_cross'],
-  messageName: Object.fromEntries(messages.map(([name, key]) => [key, name])),
-  example: {
-    foot: chain(step('toy_start'), move(2), step('toy_build'), broadcast()),
-    tank: chain(receive(), step('toy_cross'), move(2)),
-    heli: chain(receive(), move(2), move(4)),
-  },
-  task: [
-    '士兵先前进 2 格，到架桥区修好桥，再广播「桥已修好」。',
-    '坦克和直升机都收到这条消息。坦克过桥后去对岸终点，直升机飞去观察点。',
-    '一次移动可以经过已有角色的格子，落点要空着。',
-    '点前进模块里的数字可改格数。拖住脚本最上面的一块，可以在自己的泳道内上下移动整段。',
-  ],
-  judge(world) {
-    if (world.error) return { ok: false, text: world.error };
-    if (!world.bridge) return { ok: false, text: '桥还没架好。看看士兵有没有先走到架桥区。' };
-    const tankReady = at(world.actors.tank, board.goals.tank);
-    const heliReady = at(world.actors.heli, board.goals.heli);
-    if (tankReady && heliReady) return { ok: true, text: '坦克到达对岸，直升机到达观察点。' };
-    if (!tankReady && !heliReady) return { ok: false, text: '两路都还没到。检查士兵有没有广播、接收模块下面有没有接上动作。' };
-    const waiting = tankReady ? '直升机还没到观察点。' : '坦克还没到对岸终点。';
-    return { ok: false, text: waiting };
-  },
-};
+export const definitions = Array.from(new Map(levels.flatMap((level) => definitionsFor(level).map((item) => {
+  const type = typeFor(level, item.type);
+  return [type, { ...item, type }];
+}))).values());

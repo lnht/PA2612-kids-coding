@@ -1,109 +1,138 @@
+import { NO_ACTION, NO_ACTION_MESSAGE } from '../../lesson-kit/src/no-action.js';
 import * as Blockly from 'blockly/core';
-import { registerBlocks, buildToolbox } from '../../U1-02-机器人厨房/prototype-duolingo-scratch/src/platform/blocks.js';
-import { createProgramWorkspace, bindProgramFilters, bindProgramDelete, selectProgramCategory } from '../../U1-02-机器人厨房/prototype-duolingo-scratch/src/platform/editor.js';
-import { blockKey, fingerprintOf } from '../../U1-02-机器人厨房/prototype-duolingo-scratch/src/platform/engine.js';
-import { createEventRunner } from '../../U1-02-机器人厨房/prototype-duolingo-scratch/src/platform/events.js';
-import { definitions, level, roles } from './level.js';
-import { applyAction, createWorld } from './world.js';
-import footArt from './assets/foot.webp';
-import tankArt from './assets/tank-v2.webp';
-import heliArt from './assets/heli.webp';
+import {
+  registerBlocks, buildToolbox, THEME, createProgramWorkspace, applyGreenCourseTheme, createGreenEditor,
+  bindProgramDelete, openCourseStorage, createProgramPreview, sizeProgramPreview, blockKey,
+  fingerprintOf, createEventRunner, icon, modal, openLessonPicker,
+  openLessonWin, renderLessonTopbar, updateLessonStars,
+} from '../../lesson-kit/index.js';
+import { definitions, levels, messageName, roleNames } from './level.js';
+import { currentRank } from './campaign.js';
+import { coordinateFields, scopedBlock, typeFor, upgradeCoordinates } from './levels/scripts.js';
+import { actorType, applyAction, canFireMissile, createWorld, directions, enemyNames, inspect,
+  missileLaneWarning, noteReport, questionName } from './world.js';
+import { judge } from './levels/judge.js';
+import { renderCourseMap, renderHelp, renderPickerLevels, renderTask } from './pages.js';
+import { mountRadioPractice } from './radio-practice.js';
 import { mountStage } from './stage.js';
+import { stageArt as art, rewardStar } from './stage-art.js';
+import courseWordmark from './assets/course-wordmark.webp';
 import stylesheet from './bridge.css';
+import taskStyles from './task.css';
+import typeStyles from './typography.css';
+import pickerStyles from './picker.css';
+import campaignStyles from './campaign.css';
 
 const $ = (selector) => document.querySelector(selector);
-const art = { foot: footArt, tank: tankArt, heli: heliArt };
-const label = Object.fromEntries(roles.map((role) => [role.id, role.name]));
+const platformHome = $('#platformHome');
+const renderRewardStar = () => '<span class="reward-star" aria-hidden="true"><img src="' + rewardStar +
+  '" alt="">' + icon('star') + '</span>';
 const describe = registerBlocks(definitions);
-const toolbox = buildToolbox(level.blocks, describe);
-const actionText = { build: '士兵架好了桥。', cross: '坦克过桥，开到了对岸。' };
+const scrollbarWidth = 19;
+Blockly.Scrollbar.scrollbarThickness = scrollbarWidth;
+const storage = openCourseStorage('toy-brigade-u1-03-v1');
+const progress = { drafts: {}, stars: {}, last: null, ...storage.read({}) };
+const save = () => storage.write(progress);
+function archiveDraft(id) {
+  if (!progress.drafts[id]) return;
+  progress.previousDrafts ??= {};
+  const backups = [progress.previousDrafts[id]].flat().filter(Boolean);
+  progress.previousDrafts[id] = [...backups, progress.drafts[id]];
+  delete progress.drafts[id];
+}
+delete progress.trials;
+if (progress.rulesVersion !== 1) {
+  for (const { id, roles } of levels) {
+    const roots = progress.drafts[id]?.blocks?.blocks;
+    const compatibleRadarDraft = id === 'two-receivers' && Array.isArray(roots) && roots.every((block) =>
+      roles.includes(block?.data) && knowsBlock(block, true));
+    if (id !== 'first-radio' && !compatibleRadarDraft) archiveDraft(id);
+  }
+  progress.rulesVersion = 1;
+  save();
+}
 const statuses = {
-  idle: '等待试跑', running: '运行中', step: '单步试跑', paused: '已暂停',
-  passed: '试跑通过', failed: '试跑未通过',
+  idle: '等待试跑', running: '运行中', step: '单步试跑', paused: '已暂停', passed: '试跑通过', failed: '试跑未通过',
 };
-const layout = { split: 250, inset: 11, startY: 16 };
-const exampleY = { foot: 48, tank: 164, heli: 194 };
-const compactEditor = matchMedia('(max-width: 1319px)');
-const events = [];
+const layout = { width: 250, inset: 8, top: 12 };
+const typographyPilot = 'stair-hill';
+// Blockly's theme uses points for SVG text. Scale its 16 pt labels to 14 CSS px.
+const pilotBlockScale = 14 / (THEME.fontStyle.size * (96 / 72));
+const blockGrowth = 1.2;
+const trace = [];
 const received = new Set();
-let stage;
-let workspace;
-let scripts;
-let world = createWorld(level.board);
-let category = 0;
-let paletteOpen = !compactEditor.matches;
+const previews = new Map();
+const radioPractices = new Map();
+let route, level, stage, world, workspace, active, blamed, verdict, runSignature, timer, helpDialog, pendingEffect;
+let starterBlock, aimingBlock;
+let awaitingFinish = false;
+let paletteOpen = false;
 let status = 'idle';
-let verdict;
-let runSignature;
-let timer;
 
-function setupPage() {
-  const style = document.createElement('style');
-  style.textContent = stylesheet;
-  document.head.append(style);
-  document.title = '玩具兵团 · 三角色并行样板';
-  document.body.classList.add('bridge-sample');
-  $('#topbar').innerHTML = '<div class="topbar-start"><span class="wordmark">玩具兵团</span></div><span class="sample-name">第 3 课 · 三角色并行样板</span>';
-  $('#codePage').hidden = false;
-  $('#wsHint').hidden = true;
-  $('.hint-toggle').hidden = true;
-  $('.stage-col').setAttribute('aria-label', '棋盘与运行结果');
-  $('#kitchenTitle').textContent = level.title;
-  $('#btnClear').textContent = '恢复示例';
-
-  const lanes = document.createElement('div');
-  lanes.className = 'lane-labels';
-  lanes.setAttribute('aria-label', '角色泳道');
-  lanes.innerHTML = roles.map(({ id, name }) => '<div data-actor="' + id + '"><img src="' +
-    art[id] + '" alt="">' + name + '</div>').join('');
-  $('.code-main').style.setProperty('--lanes', roles.length);
-  $('.editor-canvas').before(lanes);
-  $('.editor-canvas').insertAdjacentHTML('beforeend',
-    roles.slice(1).map(() => '<div class="lane-divider" aria-hidden="true"></div>').join(''));
-  stage = mountStage($('#stage'), level.board, roles, art);
-  const dialog = document.createElement('dialog');
-  dialog.className = 'dialog';
-  dialog.setAttribute('aria-labelledby', 'sampleTaskTitle');
-  dialog.innerHTML = '<h2 class="dlg-title" id="sampleTaskTitle">任务说明</h2><ol class="dlg-text">' +
-    level.task.map((item) => '<li>' + item + '</li>').join('') +
-    '</ol><form method="dialog" class="dlg-actions"><button class="button primary">回到编程</button></form>';
-  document.body.append(dialog);
-  $('#btnTaskHelp').onclick = () => {
-    if (status === 'running') pause();
-    dialog.showModal();
-  };
+applyGreenCourseTheme();
+const sheet = document.createElement('style');
+sheet.textContent = [stylesheet, taskStyles, typeStyles, pickerStyles, campaignStyles].join('\n');
+document.head.append(sheet);
+document.body.classList.add('bridge-sample');
+document.body.classList.toggle('platform-release', Boolean(platformHome));
+document.body.style.setProperty('--program-scrollbar-width', scrollbarWidth + 'px');
+document.title = '第 3 课 · 玩具兵团';
+$('.stage-col').setAttribute('aria-label', '棋盘与运行结果');
+$('#btnClear').textContent = '重置';
+const greenEditor = createGreenEditor();
+const { button: paletteButton, categories, laneLabels } = greenEditor;
+const laneX = (index) => layout.inset + layout.width * index;
+const nameOf = (actor) => level.roleNames?.[actor] ?? roleNames[actor];
+const artOf = (actor) => art.teams.green[actorType(level.board, actor)].src;
+const taskVisuals = { nameOf, artOf, hillImage: art.paint.mound, redTank: art.teams.red.tank.src };
+const namesForStage = () => Object.fromEntries(level.roles.map((actor) => [actor, nameOf(actor)]));
+// A nested condition with two icons must still fit a four-role lane on narrow screens.
+const baseMinScale = () => ({ 4: 0.30, 3: 0.40 }[level.roles.length] ?? 0.50);
+const actorAt = (x) => level.roles[Math.min(Math.max(Math.floor(x / layout.width), 0), level.roles.length - 1)];
+const isEventRoot = (block) => ['start', 'receive'].includes(describe(block.type)?.kind);
+const starterGuidance = () => level.starterActor
+  ? '把第一条指令接到' + nameOf(level.starterActor) + '的「开始」下面。'
+  : '从「事件」拖一个「开始」到你选的角色泳道，再接上它的第一条指令。';
+function sizeExample(host, preview) {
+  const followsTypeSpec = level.id === typographyPilot || host.closest('#taskPage');
+  const maxScale = followsTypeSpec ? pilotBlockScale : host.hasAttribute('data-example') ? 1.12 : 0.8;
+  sizeProgramPreview(host, preview, maxScale * blockGrowth);
 }
 
-function laneX(index) {
-  return layout.inset + layout.split * index;
+function programScripts() {
+  return workspace.getTopBlocks(false).filter((root) => isEventRoot(root) && (root !== starterBlock || root.getNextBlock()))
+    .map((root) => ({ root, actor: root.data }))
+    .sort((a, b) => level.roles.indexOf(a.actor) - level.roles.indexOf(b.actor));
 }
 
 function arrangeLanes() {
-  if (!scripts || workspace.isDragging()) return;
-  const anchors = scripts.map(({ root }) => root);
-  const occupied = scripts.map(() => []);
+  if (workspace.isDragging()) return;
+  const topBlocks = workspace.getTopBlocks(false);
+  for (const block of topBlocks) {
+    if (!level.roles.includes(block.data)) block.data = actorAt(block.getRelativeToSurfaceXY().x);
+    const wrongLane = !canFireMissile(level.board, block.data);
+    for (const module of block.getDescendants(false)) {
+      if (describe(module.type)?.key !== 'missile') continue;
+      const classes = module.getSvgRoot()?.classList;
+      if (!classes || classes.contains('missile-wrong-lane') === wrongLane) continue;
+      classes.toggle('missile-wrong-lane', wrongLane);
+      module.setWarningText(wrongLane ? missileLaneWarning : null, 'missile-lane');
+    }
+  }
   Blockly.Events.disable();
   try {
-    const place = (block, lane, top) => {
-      const position = block.getRelativeToSurfaceXY();
-      const x = laneX(lane);
-      if (x !== position.x || top !== position.y) block.moveBy(x - position.x, top - position.y);
-      occupied[lane].push({ top, bottom: top + block.getHeightWidth().height });
-    };
-
-    anchors.forEach((root, lane) => place(root, lane, Math.max(layout.startY, root.getRelativeToSurfaceXY().y)));
-    const loose = workspace.getTopBlocks(false).filter((block) => !anchors.includes(block));
-    for (const block of loose) {
-      const position = block.getRelativeToSurfaceXY();
-      const column = Math.floor((position.x + layout.inset) / layout.split);
-      const lane = Math.min(Math.max(column, 0), occupied.length - 1);
-      let top = Math.max(layout.startY, position.y);
-      const height = block.getHeightWidth().height;
-      for (const area of occupied[lane].sort((a, b) => a.top - b.top)) {
-        if (top < area.bottom + 12 && top + height + 12 > area.top) top = area.bottom + 12;
+    level.roles.forEach((actor, lane) => {
+      const topOf = (block) => block.getRelativeToSurfaceXY().y;
+      let bottom = layout.top - 14;
+      const blocks = topBlocks.filter((item) => item.data === actor)
+        .sort((a, b) => Number(b === starterBlock) - Number(a === starterBlock) || topOf(a) - topOf(b));
+      for (const block of blocks) {
+        const { x, y } = block.getRelativeToSurfaceXY();
+        const top = block === starterBlock ? layout.top : Math.max(y, bottom + 14);
+        if (x !== laneX(lane) || y !== top) block.moveBy(laneX(lane) - x, top - y);
+        bottom = top + block.getHeightWidth().height;
       }
-      place(block, lane, top);
-    }
+    });
   } finally {
     Blockly.Events.enable();
   }
@@ -111,142 +140,327 @@ function arrangeLanes() {
 }
 
 function resizeEditor() {
+  if (!workspace || $('#codePage').hidden) return;
   const canvas = $('.editor-canvas');
   Blockly.svgResize(workspace);
-  const paletteWidth = paletteOpen ? workspace.getToolbox().getFlyout().getWidth() : 0;
-  const usableWidth = Math.max(1, canvas.clientWidth - paletteWidth - 14);
-  const scale = Math.min(0.69, Math.max(0.5, usableWidth / (roles.length * 257)));
+  const paletteWidth = paletteOpen ? workspace.getToolbox().getFlyout().getWidth() ||
+    Number.parseFloat(getComputedStyle(canvas).getPropertyValue('--palette')) : 0;
+  const usableWidth = Math.max(1, canvas.clientWidth - paletteWidth - scrollbarWidth);
+  const rootsWidth = Math.max(0, ...workspace.getTopBlocks(false).map((root) => root.getHeightWidth().width + layout.inset));
+  const nominalWidth = Math.max(level.roles.length === 3 ? 300 : 236, rootsWidth + layout.inset);
+  const baseMaxScale = level.id === typographyPilot ? pilotBlockScale : matchMedia('(min-width: 1500px)').matches ? 0.94 : 0.69;
+  const basePalette = paletteOpen ? parseFloat(getComputedStyle($('#codePage')).getPropertyValue('--palette-base')) : 0;
+  const sharedRow = matchMedia('(min-width: 960px)').matches;
+  const stageWidth = sharedRow ? $('.stage-col').clientWidth : 0;
+  const reclaimed = stageWidth * 0.25;
+  const baseRoom = (usableWidth + paletteWidth - basePalette - reclaimed) / level.roles.length;
+  const preferred = Math.min(baseMaxScale, Math.max(baseMinScale(), baseRoom / nominalWidth)) * blockGrowth;
+  const laneRoom = usableWidth / level.roles.length;
+  const scale = rootsWidth ? Math.min(preferred, Math.max(1, laneRoom - 4) / rootsWidth) : preferred;
   if (Math.abs(workspace.scale - scale) > 0.001) workspace.setScale(scale);
-  layout.split = usableWidth / (roles.length * workspace.scale);
-  canvas.parentElement.style.setProperty('--lane-left', paletteWidth + 'px');
+  layout.width = usableWidth / (level.roles.length * workspace.scale);
+  greenEditor.alignPalette(paletteOpen, paletteWidth);
   canvas.querySelectorAll('.lane-divider').forEach((divider, index) => {
-    divider.style.setProperty('--lane-boundary', paletteWidth + (index + 1) * usableWidth / roles.length + 'px');
+    divider.style.setProperty('--lane-boundary', paletteWidth + (index + 1) * usableWidth / level.roles.length + 'px');
   });
   arrangeLanes();
   workspace.scroll(0, workspace.scrollY, false);
 }
 
-function selectCategory(index) {
-  category = index;
-  selectProgramCategory(workspace, $('.filters'), index);
-}
-
 function setPalette(open) {
   paletteOpen = open;
-  $('#codePage').classList.toggle('palette-visible', open);
-  $('.code-main').classList.toggle('palette-closed', !open);
-  $('#btnPalette').textContent = open ? '收起模块' : '展开模块';
-  $('#btnPalette').setAttribute('aria-expanded', String(open));
-  if (open) selectCategory(category);
-  else workspace.getToolbox().clearSelection();
+  greenEditor.setPalette(workspace, open);
   resizeEditor();
 }
 
-function signature() {
-  return JSON.stringify(scripts.map(({ root }) => [
-    blockKey(root, describe(root.type)), fingerprintOf(workspace, describe, root),
-  ]));
+function signature(scripts = programScripts()) {
+  return JSON.stringify(scripts.map(({ root, actor }) =>
+    [actor, root.isEnabled(), blockKey(root, describe(root.type)), JSON.parse(fingerprintOf(workspace, describe, root))]),
+  (key, value) => key === 'id' ? undefined : value);
 }
 
-function restoreExample() {
+function mountExamples(container) {
+  const practice = container.querySelector('[data-radio-practice]');
+  if (practice && !radioPractices.has(practice)) {
+    radioPractices.set(practice, mountRadioPractice(practice, level, describe, nameOf));
+  }
+  for (const host of container.querySelectorAll('[data-teaching]')) {
+    if (previews.has(host)) continue;
+    const { teaching, example } = host.dataset;
+    const blocks = level.teaching[Number(teaching)][2];
+    const visible = example === undefined ? blocks : [blocks[Number(example)]];
+    const preview = createProgramPreview(host, visible.map((block) => scopedBlock(level, block)));
+    previews.set(host, preview);
+    sizeExample(host, preview);
+  }
+}
+
+function removeExamples(container) {
+  const practice = container.querySelector('[data-radio-practice]');
+  if (radioPractices.has(practice)) {
+    radioPractices.get(practice)();
+    radioPractices.delete(practice);
+  }
+  for (const [host, preview] of previews) {
+    if (!container.contains(host)) continue;
+    preview.dispose();
+    previews.delete(host);
+  }
+}
+
+function knowsBlock(block, checkMessages = false) {
+  if (!block) return true;
+  const definition = describe(block.type);
+  if (!definition) return false;
+  const message = block.fields?.MESSAGE;
+  if (checkMessages && definition.messages && message !== undefined &&
+      !definition.messages.some(([, key]) => key === message)) return false;
+  return knowsBlock(block.next?.block, checkMessages) && Object.values(block.inputs ?? {}).every(({ block: child, shadow }) =>
+    knowsBlock(child, checkMessages) && knowsBlock(shadow, checkMessages));
+}
+
+function ensureStarter() {
+  for (const block of workspace.getTopBlocks(false)) {
+    if (block.type !== 'toy_start' || block.isMovable() || block.isDeletable()) continue;
+    if (block.data === level.starterActor && block.isEnabled()) continue;
+    // Retire empty automatic starts while preserving any saved program attached to one.
+    if (!block.getNextBlock()) block.dispose(false);
+    else {
+      block.setMovable(true);
+      block.setDeletable(true);
+      block.contextMenu = true;
+    }
+  }
+  if (!level.starterActor) {
+    starterBlock = undefined;
+    return;
+  }
+  const candidates = workspace.getTopBlocks(true).filter((block) =>
+    block.type === 'toy_start' && block.data === level.starterActor && block.isEnabled());
+  starterBlock = candidates.find((block) => !block.isMovable() && !block.isDeletable()) ?? candidates[0];
+  if (!starterBlock) {
+    starterBlock = workspace.newBlock('toy_start');
+    starterBlock.data = level.starterActor;
+    starterBlock.initSvg();
+    starterBlock.render();
+  }
+  starterBlock.setMovable(false);
+  starterBlock.setDeletable(false);
+  starterBlock.contextMenu = false;
+  starterBlock.getSvgRoot().classList.add('lesson-starter');
+}
+
+function loadProgram(draft) {
+  if (draft?.blocks?.blocks?.some((block) => !knowsBlock(block))) {
+    throw new Error('Saved program uses retired blocks');
+  }
   Blockly.Events.disable();
   try {
-    Blockly.serialization.workspaces.load({ blocks: {
-      languageVersion: 0,
-      blocks: roles.map(({ id }, i) => ({ ...level.example[id], id: 'script-' + id, x: laneX(i), y: exampleY[id] })),
-    } }, workspace);
-    scripts = roles.map((role) => {
-      const root = workspace.getBlockById('script-' + role.id);
-      root.setDeletable(false);
-      return { actor: role.id, root };
-    });
-    arrangeLanes();
+    const compatible = structuredClone(draft ?? {});
+    compatible.blocks?.blocks?.forEach(upgradeCoordinates);
+    Blockly.serialization.workspaces.load(compatible, workspace);
+    const previous = new Map(level.scripts.map(({ id, actor }) => [id, actor]));
+    for (const block of workspace.getTopBlocks(false)) {
+      if (level.roles.includes(block.data)) continue;
+      const id = block.id.startsWith('script-') ? block.id.slice(7) : '';
+      block.data = previous.get(id) ?? level.legacyOwners?.[id] ?? actorAt(block.getRelativeToSurfaceXY().x);
+    }
+    ensureStarter();
+    resizeEditor();
     workspace.scroll(0, 0, false);
+    workspace.clearUndo();
   } finally {
     Blockly.Events.enable();
   }
-  workspace.clearUndo();
-  resetRun();
+}
+
+function keepDraft() {
+  const draft = Blockly.serialization.workspaces.save(workspace);
+  if (level.draftVersion) draft.levelVersion = level.draftVersion;
+  progress.drafts[level.id] = draft;
+  save();
 }
 
 function record(kind, actor, text) {
-  events.push({ kind, actor, text });
+  trace.push({ kind, actor, text });
+}
+
+function actionDetail(actor, key, amount, target, result) {
+  const name = nameOf(actor);
+  if (Object.hasOwn(directions, key)) return name + '向' + directions[key].label + '移动 ' + amount + ' 格。';
+  if (key === 'build') return '士兵在架桥区架好桥。';
+  if (key === 'radar') return name + '呼叫雷达，' + questionName(world.board, target) + '是' + enemyNames[result.enemy] + '。';
+  if (key === 'shell' || key === 'strike') return name + '向' + directions[target].label + '打击，清除' + enemyNames[result.enemy] + '。';
+  if (key === 'missile') return name + '向 ' + target + ' 发射导弹，清除' + enemyNames[result.enemy] + '。导弹剩 ' + world.ammo + ' 枚。';
+  return '士兵抵达旗台并拿到旗子。';
+}
+
+function focusBlock(id) {
+  const block = workspace.getBlockById(id);
+  if (!block?.getSvgRoot()) return;
+  const bounds = block.getSvgRoot().getBoundingClientRect();
+  const canvas = $('#ws').getBoundingClientRect();
+  if (bounds.top < canvas.top || bounds.top > canvas.bottom - 50) {
+    const view = workspace.getMetricsManager().getViewMetrics();
+    const scroll = workspace.getMetricsManager().getScrollMetrics();
+    const next = workspace.scrollY - (bounds.top - canvas.top - 14);
+    workspace.scroll(0, Math.max(view.height - scroll.height, Math.min(0, next)), false);
+  }
+}
+
+function recordLoopMove(actor, id, path) {
+  const { tactics } = world.board;
+  if (actor !== tactics?.loopActor) return;
+  const checkpoints = path.slice(1).filter((cell) => tactics.loopCells.includes(cell));
+  if (!checkpoints.length) return;
+  let parent = workspace.getBlockById(id)?.getSurroundParent();
+  while (parent) {
+    if (describe(parent.type)?.kind === 'repeat' && parent.getFieldValue('N') >= 2) {
+      const stops = world.tactics.loopMoves.get(id) ?? new Set();
+      for (const cell of checkpoints) stops.add(cell);
+      world.tactics.loopMoves.set(id, stops);
+      return;
+    }
+    parent = parent.getSurroundParent();
+  }
 }
 
 const runner = createEventRunner({
   describe,
-  onExec(actor, key, amount) {
-    const result = applyAction(world, actor, key, amount);
-    if (!result.ok) return result;
-    if (result.path) stage.animate(actor, result.path);
-    let detail = key === 'move' ? label[actor] + '前进 ' + amount + ' 格。' : actionText[key];
-    if (key === 'cross' && result.path.slice(1, -1).some(({ row, col }) =>
-      row === world.actors.foot.row && col === world.actors.foot.col)) {
-      detail = '坦克经过士兵所在格，开到了对岸。';
+  onExec(actor, key, amount, id, target) {
+    active = actor;
+    if (key === NO_ACTION) {
+      record(key, actor, nameOf(actor) + '：' + NO_ACTION_MESSAGE);
+      return { ok: true, text: NO_ACTION_MESSAGE };
     }
-    record(key, actor, detail);
+    const result = applyAction(world, actor, key, amount, target);
+    if (result.ok) {
+      let motion, during;
+      if (result.path) {
+        recordLoopMove(actor, id, result.path);
+        motion = stage.animate(actor, result.path);
+        during = nameOf(actor) + '正在移动。';
+      } else if (key === 'radar') {
+        motion = stage.showRecon(result.target);
+        during = '侦察机正在飞往' + questionName(world.board, target) + '。';
+      } else if (['missile', 'shell', 'strike'].includes(key)) {
+        motion = stage.showShot(world.actors[actor].cell, result.target, key);
+        during = key === 'missile' ? '导弹正在飞向 ' + target + '。' : nameOf(actor) + '正在打击相邻目标。';
+      }
+      if (motion) pendingEffect = { motion, text: during };
+      record(key, actor, actionDetail(actor, key, amount, target, result));
+    }
     return result;
   },
-  onMessage(actor, key, targets) {
-    const signal = '「' + level.messageName[key] + '」';
-    record('send', actor, label[actor] + '广播' + signal + '。');
-    for (const target of targets) {
-      received.add(target);
-      record('receive', target, label[target] + '收到' + signal + '。');
-    }
+  onCond(actor, key, target, _id, value, event) {
+    active = actor;
+    const result = inspect(world, actor, key, target, value, event);
+    if (!result.ok) return result;
+    if (world.tactics && key === 'radarResult') world.tactics.usedRadarDecision = true;
+    const checked = key === 'tankAtExit' ? '查看坦克是否到达出口' :
+      key === 'lastReport' ? '查看「' + messageName[target] + '」是不是第二份回执' :
+      '判断' + questionName(world.board, target) + '是不是' + enemyNames[value];
+    record('check', actor, nameOf(actor) + checked + '，条件' + (result.pass ? '成立。' : '不成立。'));
+    return result.pass;
   },
-  onError(actor, message) {
-    const detail = label[actor] + '：' + message;
+  onDecision(actor, { op, count, target }) {
+    if (op !== 'repeat') return;
+    active = actor;
+    record('repeat', actor, nameOf(actor) + '开始第 ' + count + ' 次重复，共 ' + target + ' 次。');
+  },
+  onMessage(actor, key, receivers) {
+    active = actor;
+    const signal = '「' + messageName[key] + '」';
+    const report = noteReport(world, actor, key, receivers);
+    record('send', actor, nameOf(actor) + '广播' + signal + '。');
+    if (!report.ok) record('notice', actor, signal + (report.suppress ? '暂未送达。' : '暂不计入报到。') + report.message);
+    if (report.suppress) return false;
+    if (report.duplicate) {
+      record('notice', actor, signal + '已计入报到，重复发送仍算一路。');
+    }
+    for (const target of receivers) {
+      received.add(target);
+      record('receive', target, nameOf(target) + '收到' + signal + '。');
+    }
+    return report;
+  },
+  onError(actor, message, blockId) {
+    active = actor;
+    blamed = blockId;
+    const detail = nameOf(actor) + '：' + message;
     world.error ||= detail;
     record('blocked', actor, detail);
   },
   onHighlight(id) {
     workspace.highlightBlock(id);
-    const block = workspace.getBlockById(id);
-    if (!block) return;
-    const bounds = block.getSvgRoot().getBoundingClientRect();
-    const canvas = $('#ws').getBoundingClientRect();
-    if (bounds.top < canvas.top || bounds.bottom > canvas.bottom) {
-      workspace.scroll(0, workspace.scrollY - (bounds.top - canvas.top - 14), false);
-    }
+    focusBlock(id);
   },
 });
 
-function render() {
-  stage.render(world);
+function refreshTargetPicker() {
+  const block = !['running', 'step', 'paused'].includes(status) &&
+    aimingBlock && workspace.getBlockById(aimingBlock.id) === aimingBlock &&
+    canFireMissile(level.board, aimingBlock.getRootBlock().data) && aimingBlock;
+  stage.pickTarget(block ? block.getFieldValue('COORD_ROW') + block.getFieldValue('COORD_COLUMN') : null);
+}
+
+function renderControls() {
   document.querySelectorAll('.lane-labels [data-actor]').forEach((header) => {
-    header.dataset.received = String(received.has(header.dataset.actor));
+    const actor = header.dataset.actor;
+    header.dataset.active = String(active === actor);
+    header.dataset.received = String(received.has(actor));
   });
   $('#runStatus').dataset.state = status;
   $('#ptrLabel').textContent = statuses[status];
   const playing = status === 'running';
-  $('#ws').inert = playing;
-  $('#btnRun').textContent = playing ? '暂停' : status === 'paused' ? '继续' : '运行全部';
-  $('#btnStep').disabled = playing;
-  $('#btnClear').disabled = playing;
-  $('#btnPalette').disabled = playing;
-
-  const panel = $('#resultBody');
-  if (!events.length && !verdict) {
-    panel.innerHTML = '<div class="result-empty"><strong>等待试跑</strong><p>拖住最上面的一块，可以上下移动整段程序。用「执行一步」看两条接收程序怎样出发。</p></div>';
-    return;
-  }
-  panel.innerHTML = '<div class="feedback' + (verdict && !verdict.ok ? ' bad' : '') + '">' +
-    (verdict ? '<strong class="res-head">' + verdict.text + '</strong>' : '<strong>刚刚发生了什么</strong>') +
-    '<ol class="bridge-log" aria-label="运行记录">' +
-    events.map(({ kind, actor, text }) => '<li data-event="' + kind + '" data-actor="' + actor + '">' + text + '</li>').join('') +
-    '</ol></div>';
+  $('#ws').inert = playing || Boolean(pendingEffect);
+  $('#btnRun').innerHTML = playing ? icon('pause') + ' 暂停' : icon('play') + (status === 'paused' ? ' 继续' : ' 运行全部');
+  for (const id of ['btnStep', 'btnClear', 'btnPalette']) $('#' + id).disabled = playing || Boolean(pendingEffect);
 }
 
-function resetRun() {
+function render() {
+  renderControls();
+  if (pendingEffect) stage.markActive(active);
+  else stage.render(world, namesForStage(), active);
+  refreshTargetPicker();
+  const panel = $('#resultBody');
+  if (!trace.length && !verdict && !pendingEffect) {
+    const hasProgram = programScripts().some(({ root }) => root.getNextBlock());
+    const next = hasProgram
+      ? (level.readyText ?? '运行前先想一想，谁会先出发。') + '可以先点「执行一步」。'
+      : starterGuidance();
+    panel.innerHTML = '<div class="result-empty"><strong>等待试跑</strong><p>' + next + '</p></div>';
+    return;
+  }
+  const visibleTrace = pendingEffect ? trace.slice(0, -1) : trace;
+  const log = '<ol class="bridge-log" aria-label="运行记录">' + visibleTrace.map(({ kind, actor, text }) =>
+    '<li data-event="' + kind + '" data-actor="' + actor + '">' + text + '</li>').join('') + '</ol>';
+  const heading = pendingEffect?.text ?? verdict?.text ?? '运行记录';
+  const badge = verdict?.earned ? '<span class="res-stars" role="img" aria-label="本次获得 ' + verdict.earned +
+    ' 颗星">' + renderRewardStar().repeat(verdict.earned) + '</span>' : '';
+  const locate = blamed ? '<button type="button" class="res-where" id="locateProblem">定位出错模块</button>' : '';
+  const nextLevel = levels[level.index];
+  const advance = verdict?.earned ? '<a class="next-mission" href="#' + (nextLevel?.id ?? 'map') + '">' +
+    (nextLevel ? '去下一关 →' : '返回关卡地图') + '</a>' : '';
+  panel.innerHTML = '<div class="feedback' + (verdict && !verdict.ok ? ' bad' : '') + '">' +
+    '<strong class="res-head">' + heading + badge + '</strong>' + locate + advance + log + '</div>';
+  if (blamed) $('#locateProblem').onclick = () => {
+    workspace.highlightBlock(blamed);
+    focusBlock(blamed);
+  };
+  if (status === 'running' || status === 'step') panel.querySelector('.bridge-log').scrollTop = panel.querySelector('.bridge-log').scrollHeight;
+}
+
+function resetRun(scenario = level.scenarios[0]) {
   clearTimeout(timer);
   timer = undefined;
+  pendingEffect = undefined;
+  awaitingFinish = false;
   stage.reset();
-  world = createWorld(level.board);
+  world = createWorld(level.board, scenario);
   received.clear();
-  events.length = 0;
-  verdict = undefined;
-  runSignature = undefined;
+  trace.length = 0;
+  active = blamed = verdict = runSignature = undefined;
   workspace.highlightBlock(null);
   status = 'idle';
   render();
@@ -260,53 +474,338 @@ function pause() {
 }
 
 function prepareRun() {
-  const current = signature();
-  if (status === 'idle' || verdict || current !== runSignature) {
+  const scripts = programScripts();
+  const starting = scripts.filter(({ root }) => describe(root.type).kind === 'start' && root.getNextBlock());
+  const enabledStarts = starting.filter(({ root }) => root.isEnabled());
+  const extraStart = level.starterActor && enabledStarts.find(({ root }) => root !== starterBlock);
+  if (extraStart) {
     resetRun();
+    blamed = extraStart.root.id;
+    verdict = { ok: false, text: '请把首发程序接到' + nameOf(level.starterActor) +
+      '预放的「开始」下面。其他角色用「当收到」出发。' };
+    status = 'failed';
+    render();
+    return false;
+  }
+  if (!enabledStarts.length || (!level.starterActor && enabledStarts.length > 1)) {
+    resetRun();
+    const text = enabledStarts.length > 1 ? '这关选一位首发角色。其他角色可以用「当收到」接力。' :
+      starting.length ? '画布上的「开始」已停用。启用一块「开始」再试。' : starterGuidance();
+    verdict = { ok: false, text };
+    status = 'failed';
+    render();
+    return false;
+  }
+  const current = signature(scripts);
+  if (status === 'idle' || verdict || current !== runSignature) {
+    const index = level.scenarios.length > 1 ? Math.floor(Math.random() * level.scenarios.length) : 0;
+    resetRun(level.scenarios[index]);
     runner.load(workspace, scripts);
     runSignature = current;
   }
+  return true;
 }
 
-function step() {
-  if (runner.step() === 'end') {
-    verdict = level.judge(world);
-    status = verdict.ok ? 'passed' : 'failed';
-  }
-  render();
-}
-
-function runTick() {
-  step();
-  if (status === 'running') timer = setTimeout(runTick, 550);
-}
-
-setupPage();
-workspace = createProgramWorkspace('ws', toolbox, 0.69);
-bindProgramFilters($('.filters'), toolbox, selectCategory);
-bindProgramDelete(workspace, $('#toast'));
-setPalette(paletteOpen);
-restoreExample();
-workspace.addChangeListener((event) => {
-  if (!['create', 'delete', 'move', 'change'].includes(event.type)) return;
-  arrangeLanes();
-  if (runSignature !== undefined && signature() !== runSignature) resetRun();
-});
-window.addEventListener('resize', resizeEditor);
-compactEditor.addEventListener('change', (event) => setPalette(!event.matches));
-$('#btnPalette').onclick = () => setPalette(!paletteOpen);
-$('#btnClear').onclick = restoreExample;
-$('#btnStep').onclick = () => {
-  prepareRun();
-  status = 'step';
-  step();
-};
-$('#btnRun').onclick = () => {
-  if (status === 'running') {
-    pause();
+function finish() {
+  active = undefined;
+  verdict = judge(world, level);
+  status = verdict.ok ? 'passed' : 'failed';
+  if (!verdict.ok) {
+    if (world.flagTaken) verdict.text = '旗子已拿到。本次运行有规则错误。' + verdict.text;
     return;
   }
-  prepareRun();
-  status = 'running';
-  runTick();
+  const firstWin = !stars(level.id);
+  const previousRank = currentRank(levels, stars);
+  progress.stars[level.id] = level.stars;
+  const rank = currentRank(levels, stars);
+  verdict.earned = level.stars;
+  updateLessonStars(stars(level.id), level.stars, totalStars());
+  $('.campaign-rank').textContent = rank;
+  save();
+  const completed = verdict;
+  const currentHash = location.hash;
+  const next = levels[level.index];
+  openLessonWin({
+    stars: completed.earned, firstWin, hasNext: Boolean(next),
+    dishName: firstWin ? (rank !== previousRank ? '晋升 ' + rank : '本关授衔 ' + level.rank) : '当前军衔 ' + rank,
+    text: level.ending,
+    isCurrent: () => verdict === completed && location.hash === currentHash,
+    onNext: () => { location.hash = next?.id ?? 'map'; },
+  });
+}
+
+function stepRun() {
+  if (pendingEffect) {
+    render();
+    return;
+  }
+  if (awaitingFinish) {
+    awaitingFinish = false;
+    finish();
+    render();
+    return;
+  }
+  const started = performance.now();
+  const ended = runner.step() === 'end';
+  const advance = () => {
+    if (ended) {
+      awaitingFinish = status === 'paused';
+      if (!awaitingFinish) finish();
+    }
+    render();
+    if (status === 'running') timer = setTimeout(stepRun, Math.max(125, 475 - (performance.now() - started)));
+  };
+  const effect = pendingEffect;
+  if (effect) {
+    render();
+    effect.motion.then(() => {
+      if (pendingEffect !== effect) return;
+      pendingEffect = undefined;
+      advance();
+    });
+  } else advance();
+}
+
+function openCode() {
+  $('#stageTitle').textContent = level.title;
+  $('#codePage').style.setProperty('--lanes', level.roles.length);
+  $('#codePage').dataset.lanes = String(level.roles.length);
+  laneLabels.innerHTML = level.roles.map((id) => '<div data-actor="' + id + '"><img src="' +
+    artOf(id) + '" alt=""><span>' + nameOf(id) + '</span></div>').join('');
+  $('.editor-canvas').querySelectorAll('.lane-divider').forEach((node) => node.remove());
+  $('.editor-canvas').insertAdjacentHTML('beforeend', level.roles.slice(1).map(() => '<div class="lane-divider" aria-hidden="true"></div>').join(''));
+  const types = [...(level.starterActor ? [] : ['start']), 'receive', ...level.blocks]
+    .map((name) => typeFor(level, 'toy_' + name));
+  const toolbox = buildToolbox(types, describe, { eventRoots: true });
+  const onTarget = level.blocks.includes('missile') ? (cell) => {
+    if (!aimingBlock || ['running', 'step', 'paused'].includes(status)) return;
+    Blockly.DropDownDiv.hideWithoutAnimation();
+    const hadGroup = Blockly.Events.getGroup();
+    if (!hadGroup) Blockly.Events.setGroup(true);
+    try {
+      for (const [field, value] of Object.entries(coordinateFields(cell))) aimingBlock.setFieldValue(value, field);
+    } finally {
+      if (!hadGroup) Blockly.Events.setGroup(false);
+    }
+    refreshTargetPicker();
+  } : null;
+  stage = mountStage($('#stage'), level.board, level.roles, art, onTarget);
+  starterBlock = aimingBlock = undefined;
+  workspace = createProgramWorkspace('ws', toolbox, 0.69 * blockGrowth, { minScale: baseMinScale(), withGrid: false });
+  categories.mount(workspace, toolbox);
+  bindProgramDelete(workspace, $('#toast'));
+  setPalette(true);
+  if (level.draftVersion && progress.drafts[level.id]?.levelVersion !== level.draftVersion) {
+    archiveDraft(level.id);
+  }
+  try {
+    loadProgram(progress.drafts[level.id]);
+  } catch {
+    archiveDraft(level.id);
+    loadProgram();
+  }
+  keepDraft();
+  resetRun();
+  workspace.addChangeListener((event) => {
+    if (event.type === 'selected') {
+      const block = event.newElementId && workspace.getBlockById(event.newElementId);
+      if (block || !document.activeElement?.closest('.target-grid')) {
+        aimingBlock = block && describe(block.type)?.key === 'missile' ? block : undefined;
+      }
+      refreshTargetPicker();
+    }
+    if (!['create', 'delete', 'move', 'change', 'drag'].includes(event.type) || workspace.isDragging()) return;
+    if (event.type === 'move' && event.recordUndo && event.newCoordinate && event.reason?.includes('drag')) {
+      const block = workspace.getBlockById(event.blockId);
+      const newOwner = actorAt(event.newCoordinate.x);
+      if (block && !block.getParent() && block.data !== newOwner) {
+        const oldOwner = block.data;
+        block.data = newOwner;
+        if (level.roles.includes(oldOwner)) {
+          const editor = block.workspace;
+          const move = event.run.bind(event);
+          // Restore ownership by role ID, since undo coordinates may predate a resize.
+          event.run = (forward) => {
+            const moved = editor.getBlockById(event.blockId);
+            if (moved) moved.data = forward ? newOwner : oldOwner;
+            move(forward);
+          };
+        }
+      }
+    }
+    resizeEditor();
+    keepDraft();
+    if (runSignature !== undefined && signature() !== runSignature) resetRun();
+    else render();
+  });
+}
+
+const stars = (id) => progress.stars[id] ?? 0;
+const totalStars = () => levels.reduce((sum, item) => sum + stars(item.id), 0);
+
+function useLessonTopbar() {
+  $('#topbar').classList.toggle('topbar-with-mission', Boolean(level));
+  renderLessonTopbar($('#topbar'), {
+    title: '玩具兵团', brandWordmark: courseWordmark, renderStar: renderRewardStar, level, count: levels.length, page: route.view,
+    mapHref: '#map', homeHref: null, earned: level ? stars(level.id) : 0, total: totalStars(),
+    onPage: (view) => { location.hash = level.id + (view === 'code' ? '/code' : ''); },
+    onPicker: () => openLessonPicker({
+      levels, current: level, stars, mapHref: '#map', onSelect: (id) => { location.hash = id; },
+      dialogClass: 'grouped-picker', focusCurrent: true,
+      renderLevels: (options) => renderPickerLevels(options, renderRewardStar),
+    }),
+  });
+  if (level) {
+    const compactLevel = document.createElement('span');
+    compactLevel.className = 'compact-level';
+    compactLevel.setAttribute('aria-hidden', 'true');
+    compactLevel.textContent = level.chapter === '训练' ? '训练 ' + level.chapterIndex : '第 ' + level.chapterIndex + ' 关';
+    $('#crumbBtn .icon').before(compactLevel);
+  } else if (platformHome) {
+    const home = platformHome.content.firstElementChild.cloneNode(true);
+    const sharecode = new URLSearchParams(location.search).get('sharecode');
+    if (sharecode) home.setAttribute('href', 'index.html?' + new URLSearchParams({ sharecode }));
+    $('.topbar-start').append(home);
+  } else {
+    $('.topbar-start').insertAdjacentHTML('beforeend', '<span class="campaign-top-title" aria-hidden="true">关卡地图</span>');
+  }
+  $('.topbar-end').insertAdjacentHTML('afterbegin', '<span class="campaign-rank" aria-live="polite">' +
+    currentRank(levels, stars) + '</span>');
+}
+
+function showRoute() {
+  const [id, view] = location.hash.slice(1).split('/');
+  const nextLevel = levels.find((item) => item.id === id);
+  if (id === 'harbor') history.replaceState(null, '', '#map');
+  if (workspace && nextLevel !== level) {
+    clearTimeout(timer);
+    pendingEffect = undefined;
+    keepDraft();
+    stage.reset();
+    workspace.dispose();
+    workspace = undefined;
+  } else if (workspace && status === 'running') {
+    pause();
+  }
+  for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
+  if (helpDialog) removeExamples(helpDialog);
+  removeExamples($('#taskPage'));
+  level = nextLevel;
+  route = { view: !level ? 'map' : view === 'code' ? 'code' : 'task' };
+  document.body.classList.toggle('type-pilot', level?.id === typographyPilot);
+  document.body.classList.toggle('show-task', route.view === 'task');
+  document.body.classList.toggle('show-map', route.view === 'map');
+  for (const page of ['map', 'task', 'code']) $('#' + page + 'Page').hidden = page !== route.view;
+  useLessonTopbar();
+  if (level) {
+    progress.last = level.id;
+    save();
+  }
+  if (route.view === 'map') renderCourseMap($('#mapPage'), {
+    levels, recent: levels.find(({ id }) => id === progress.last), stars,
+  });
+  if (route.view === 'task') {
+    renderTask($('#taskPage'), level, taskVisuals);
+    mountExamples($('#taskPage'));
+    const preview = mountStage($('#taskStage'), level.board, level.roles, art);
+    preview.render(createWorld(level.board, level.scenarios[0]), namesForStage());
+  } else {
+    $('#taskPage').replaceChildren();
+  }
+  if (route.view === 'code') {
+    if (workspace) setPalette(true);
+    else openCode();
+  }
+  const heading = { map: '#mapTitle', task: '#taskTitle', code: '#programTitle' }[route.view];
+  $(heading)?.focus({ preventScroll: true });
+  window.scrollTo(0, 0);
+}
+
+function resetProgram() {
+  const sectionsToRemove = workspace.getTopBlocks(false)
+    .map((root) => root === starterBlock ? root.getNextBlock() : root)
+    .filter(Boolean);
+  if (!sectionsToRemove.length) {
+    applyProgramReset(sectionsToRemove);
+    return;
+  }
+  const currentWorkspace = workspace;
+  const dialog = modal({
+    title: '重置这关？',
+    body: '<p class="dlg-text">' + (level.starterActor
+      ? '保留「开始」，清除其余程序模块，并重新试跑。'
+      : '清空程序画布，重新选择第一个出发的角色。') + '</p>',
+    actions: '<button class="button" value="cancel" autofocus>再想想</button><button class="button danger" value="reset">重置</button>',
+    name: 'small reset-dialog',
+  });
+  dialog.addEventListener('close', () => {
+    if (dialog.returnValue === 'reset' && workspace === currentWorkspace && route.view === 'code') {
+      applyProgramReset(sectionsToRemove);
+    }
+  }, { once: true });
+}
+
+function applyProgramReset(sectionsToRemove) {
+  Blockly.Events.disable();
+  try {
+    for (const block of sectionsToRemove) block.dispose(false);
+    ensureStarter();
+  } finally {
+    Blockly.Events.enable();
+  }
+  workspace.clearUndo();
+  resizeEditor();
+  workspace.scroll(0, 0, false);
+  keepDraft();
+  resetRun();
+}
+
+window.addEventListener('resize', () => {
+  resizeEditor();
+  for (const [host, preview] of previews) sizeExample(host, preview);
+});
+window.addEventListener('hashchange', showRoute);
+$('#btnTaskHelp').onclick = () => {
+  if (status === 'running') pause();
+  const dialog = modal({
+    title: level.title,
+    body: renderHelp(level, taskVisuals),
+    actions: '<button class="button primary" autofocus>回到编程</button>',
+    name: 'mission-help',
+  });
+  helpDialog = dialog;
+  mountExamples(dialog);
+  dialog.addEventListener('close', () => {
+    removeExamples(dialog);
+    if (helpDialog === dialog) helpDialog = undefined;
+  }, { once: true });
 };
+$('#btnPalette').onclick = () => setPalette(!paletteOpen);
+$('#btnClear').onclick = resetProgram;
+$('#btnStep').onclick = () => {
+  if (!prepareRun()) return;
+  status = 'step';
+  stepRun();
+};
+$('#btnRun').onclick = () => {
+  if (status === 'running') return pause();
+  if (!prepareRun()) return;
+  status = 'running';
+  stepRun();
+};
+window.render_game_to_text = () => {
+  const inCode = route?.view === 'code' && world;
+  return JSON.stringify({
+    page: route?.view,
+    rank: currentRank(levels, stars),
+    mission: level && { id: level.id, title: level.title, award: level.rank },
+    progress: { stars: totalStars(), cleared: levels.filter((item) => stars(item.id)).length, total: levels.length },
+    ...(inCode ? {
+      status, actors: world.actors, ammo: world.ammo, flag: world.board.flag, flagTaken: world.flagTaken,
+      contacts: Object.fromEntries(Object.entries(world.enemies).map(([cell, type]) =>
+        [cell, world.board.hides?.includes(cell) && !world.radar.has(cell) ? '?' : type])),
+      reports: [...world.reports], stationsReached: world.relay?.acknowledged,
+    } : {}),
+  });
+};
+showRoute();

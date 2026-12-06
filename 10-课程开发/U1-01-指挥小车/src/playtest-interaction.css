@@ -1,0 +1,14 @@
+.car-move-menu { position: fixed; z-index: 80; border: 1px solid #b9d3ec; border-radius: 10px; background: white;
+  min-height: 44px; padding: 0 12px; font: inherit; font-weight: 750; color: #234f77; box-shadow: 0 4px 16px #28425f38; }
+.tok.car-move-selected { outline: 3px solid #2f80ed; outline-offset: 1px; touch-action: none; }
+.tok.car-before { box-shadow: -4px 0 #2f80ed; }
+.tok.car-after { box-shadow: 4px 0 #2f80ed; }
+.car-dialog-header { position: relative; flex: none; display: grid; align-items: center; width: 100%; min-height: 48px; padding: 4px 52px; }
+.car-dialog-close, #lvclose.car-dialog-close { position: absolute; top: 2px; right: 2px; width: 44px; height: 44px; padding: 0;
+  border: 1px solid #c4d7e8; border-radius: 50%; background: #fff; color: #26323f; font-size: 24px; line-height: 1; cursor: pointer; }
+#pop { max-height: 100%; min-height: 0; overflow: hidden; }
+.car-dialog-content { width: 100%; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  scrollbar-width: thin; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.car-dialog-content > * { flex: none; }
+.lvbox { overflow: hidden; }
+.lvbox .lvgrid { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }

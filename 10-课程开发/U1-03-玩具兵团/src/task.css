@@ -1,0 +1,94 @@
+.bridge-sample .task-board { margin: 4px 0 0; }
+.bridge-sample .task-board .board-frame {
+  grid-template: minmax(20px, auto) auto / clamp(16px, 1.7vw, 26px) minmax(0, 1fr);
+  color: var(--title-ink);
+}
+.bridge-sample .task-board .bridge-board { margin-top: 4px; }
+.bridge-sample .task-board :is(.board-status, .heading) { display: none; }
+.bridge-sample .radio-practice { font: var(--type-body); }
+.bridge-sample .radio-practice > h3 { font: var(--type-section); }
+.radio-practice-roles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-block: 10px; }
+.radio-practice-role {
+  display: grid; justify-items: center; align-content: start; gap: 4px; padding: 8px 5px;
+  border: 1px solid var(--panel-line); border-radius: 12px; background: #fffdf8; text-align: center;
+  color: var(--title-ink); font: var(--type-secondary);
+}
+.radio-practice-role img { width: 46px; height: 38px; object-fit: contain; }
+.radio-practice-role[data-state="sent"] { background: var(--cream-face); }
+.radio-practice-role:is([data-state="received"], [data-state="acted"]) {
+  background: #edf5e6; border-color: var(--green); color: #284d20;
+}
+.radio-practice fieldset { display: flex; flex-wrap: wrap; gap: 4px 8px; border: 0; padding: 0; margin: 0 0 8px; }
+.radio-practice legend { font: var(--type-control); }
+.radio-practice fieldset label {
+  display: inline-flex; align-items: center; gap: 5px; min-height: 44px; padding-inline: 7px;
+  border: 1px solid var(--panel-line); border-radius: 8px; background: #fffdf8;
+}
+.radio-practice input { accent-color: var(--green); margin: 0; }
+.radio-practice-controls { display: flex; flex-wrap: wrap; gap: 8px; }
+.radio-practice-controls .button { min-height: 44px; font: var(--type-control); }
+.bridge-sample .radio-practice [data-radio-feedback] { margin-top: 10px; }
+.radio-practice [data-radio-log] { margin: 4px 0 0; padding-inline-start: 1.5em; font: var(--type-secondary); }
+.bridge-sample .surround-example {
+  display: flex; gap: 8px; align-items: center; margin: .65em 0 0; font-size: 14px;
+}
+.bridge-sample .surround-example > div {
+  flex: 0 0 60px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px;
+}
+.bridge-sample .surround-example > div span {
+  aspect-ratio: 1; display: grid; place-items: center; border-radius: 3px; background: #dddbd4;
+}
+.bridge-sample .surround-example img { width: 100%; height: 100%; object-fit: contain; }
+.bridge-sample .task-reading-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(10px, 1.25vw, 19px); }
+.bridge-sample :is(.task-program-examples, .task-signal-pair) { display: grid; gap: clamp(8px, .83vw, 13px); margin-top: .52em; align-items: start; }
+.bridge-sample .task-program-examples { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.bridge-sample .task-program-examples figure { margin: 0; min-width: 0; }
+.bridge-sample .task-program-examples figcaption { margin-bottom: .25em; color: var(--title-ink); font-size: .87em; font-weight: 760; }
+.bridge-sample .task-signal-pair { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: stretch; }
+.bridge-sample .task-signal-pair > .icon { align-self: center; width: clamp(19px, 2.7vw, 42px); height: auto; color: var(--icon-ink); }
+.bridge-sample .task-signal-card {
+  display: grid; grid-template-columns: clamp(40px, 6.1vw, 94px) minmax(0, 1fr); align-items: center; gap: clamp(2px, .5vw, 8px);
+  padding: clamp(6px, .8vw, 12px); border: 1px solid #ead7b9; border-radius: clamp(10px, 1.05vw, 16px);
+  background: #fffdf8; box-shadow: 0 2px 0 #e0d2bc;
+}
+.bridge-sample .task-signal-role { display: grid; justify-items: center; }
+.bridge-sample .task-signal-role img { display: block; object-fit: contain; width: 100%; height: clamp(33px, 5.15vw, 79px); }
+.bridge-sample .task-signal-role span {
+  padding: 0 .68em; border: 1px solid var(--panel-line); border-radius: 99px; background: var(--cream-face);
+  box-shadow: 0 2px 0 var(--edge-depth); color: var(--title-ink); font-weight: 850; white-space: nowrap;
+}
+.bridge-sample .task-section .concept-preview { border-color: #ead7b9; background-color: #fffdf8; }
+.bridge-sample .task-signal-card .concept-preview { border: 0; background: transparent; }
+.bridge-sample .task-signal-card .blocklySvg { background-color: transparent !important; }
+.bridge-sample .task-signal-card .blocklyMainBackground { fill: transparent; }
+.bridge-sample .task-reference { padding-block: 0; }
+.bridge-sample .task-reference summary { min-height: 44px; padding-block: .36em; cursor: pointer; color: var(--title-ink); font-weight: 850; }
+.bridge-sample .task-reference[open] { padding-bottom: .7em; }
+.bridge-sample .task-reference ol { margin: .15em 0 .7em; padding-inline-start: 1.6em; }
+.bridge-sample .task-reference li + li { margin-top: .3em; }
+.bridge-sample .task-flow {
+  margin: .6em 0 0; padding: .65em; border: 1px solid var(--panel-line); border-radius: 12px; background: #fffdf8;
+}
+.bridge-sample .task-flow figcaption { color: var(--title-ink); font-weight: 850; }
+.bridge-sample .task-flow > .task-flow-question {
+  margin: .4em auto 0; padding: .25em .6em; width: fit-content; border-radius: 8px; background: var(--cream-face);
+  text-align: center; color: var(--title-ink); font-weight: 800;
+}
+.bridge-sample .task-flow-paths {
+  position: relative; padding-top: .5em; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); text-align: center;
+}
+.bridge-sample .task-flow-paths::before {
+  content: ''; position: absolute; inset: 0 auto auto 50%; width: 2px; height: .5em; background: #e3d1b2;
+}
+.bridge-sample .task-flow-paths::after {
+  content: ''; position: absolute; inset: .5em 25% auto; border-top: 2px solid #e3d1b2;
+}
+.bridge-sample .task-flow-paths > div { padding: .2em .35em; }
+.bridge-sample .task-flow-paths strong { display: block; margin-bottom: .12em; color: var(--title-ink); }
+.mission-help .dlg-text { margin-bottom: 10px; }
+.mission-help .task-section, .mission-help .task-reading-pair { margin: 0 0 10px; }
+.mission-help .task-reading-pair .task-section { margin: 0; }
+@media (max-width: 730px) {
+  .bridge-sample :is(.task-reading-pair, .task-program-examples, .task-signal-pair) { grid-template-columns: minmax(0, 1fr); }
+  .bridge-sample .task-signal-pair > .icon { justify-self: center; transform: rotate(90deg); }
+}

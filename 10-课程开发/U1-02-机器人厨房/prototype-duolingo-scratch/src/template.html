@@ -375,17 +375,11 @@ a.wordmark { min-height: 44px; }
 .kc-blamed > .blocklyPath { fill: #c03446 !important; stroke: #901d2d !important; }
 .blocklySelected > .blocklyPath { stroke: #5b3aa7 !important; stroke-width: 3px !important; }
 
-.dialog { color: var(--ink); background: white; border: 1px solid var(--line); padding: 22px; width: min(calc(100% - 36px), 474px); border-radius: 18px; box-shadow: 0 7px #263d472a; }
-.dialog::backdrop { background: #25354f64; }
-.dlg-title { font-size: 23px; font-weight: 820; margin-bottom: 10px; }
-.dlg-text { color: var(--muted); line-height: 1.6; }
-.dlg-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 15px; }
-.win-dialog { text-align: center; padding: 24px; }
+.win-dialog { text-align: center; --dlg-action-align: center; }
 .win-stars { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 12px 0 6px; min-height: 65px; }
 .win-stars .icon { width: 47px; height: 47px; color: #ffbd32; filter: drop-shadow(0 3px 0 #dd8c18); }
 .win-stars .icon:nth-child(2) { width: 60px; height: 60px; }
 .win-gain { margin: 4px 0 7px; color: #875405; font-weight: 800; font-size: 18px; }
-.win-dialog .dlg-actions { justify-content: center; }
 .task-help h3 { margin: 12px 0 3px; font-size: 16px; }
 .task-help ol { margin: 0; }
 .dialog ol { padding-left: 23px; line-height: 1.7; }
@@ -401,6 +395,10 @@ a.wordmark { min-height: 44px; }
 .lv-name { font-size: 11px; color: var(--muted); }
 #toast { position: fixed; inset: auto auto 24px 50%; z-index: 25; transform: translateX(-50%); color: white; background: #273c4e; border-radius: 11px; padding: 9px 15px; width: max-content; max-width: calc(100vw - 35px); opacity: 0; pointer-events: none; }
 #toast.on { opacity: 1; }
+.lesson-undo-move {
+  position: fixed; z-index: 26; bottom: max(24px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+  min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px; background: #273c4e; color: white; font: inherit;
+}
 @media (min-width: 651px) and (max-width: 900px) {
   .task-page { grid-template-columns: minmax(200px, 29%) minmax(0, 1fr); gap: 22px; }
   .design-grid { grid-template-columns: 1fr; }
@@ -628,7 +626,9 @@ a.course-card:active { transform: translateY(2px); box-shadow: 0 1px 0 #d2e4da; 
 }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001ms !important; } }
+.single-move-armed > .blocklyPath { stroke: #5b3aa7 !important; stroke-width: 4px !important; stroke-dasharray: 5 3; }
 </style>
+<!--LESSON_DIALOG_STYLE-->
 </head>
 <body>
 <header class="topbar" id="topbar"></header>
