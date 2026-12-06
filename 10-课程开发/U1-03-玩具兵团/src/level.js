@@ -85,7 +85,7 @@ function definitionsFor(level) {
 }
 
 const tutorials = [firstRadio, parallelRadio, radarRelay];
-const missions = [twoRoutes, twoOrders, hill, stairHill, ridgePass, canyonRelay, summit, finalFlag];
+const missions = [twoRoutes, twoOrders, stairHill, ridgePass, canyonRelay, summit, hill, finalFlag];
 const movementBlocks = Object.keys(directions).map((direction) => 'go_' + direction);
 const chapter = (name, items) => items.map((level, index) => ({
   ...level, ...campaign[level.id], blocks: [...movementBlocks, ...level.blocks, ...(level.blocks.some((key) => key === 'if' || key === 'if_else') ? ['no_action'] : [])], chapter: name, chapterIndex: index + 1,

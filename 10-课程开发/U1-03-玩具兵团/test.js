@@ -19,11 +19,11 @@ const lessonData = {
   'two-receivers': ['split', 'radarRelay'],
   'two-routes': ['split', 'twoRoutes'],
   'two-orders': ['extensions', 'twoOrders'],
-  hill: ['hill', 'hill'],
   'stair-hill': ['stair-hill', 'stairHill'],
   'ridge-pass': ['extensions', 'ridgePass'],
   'canyon-relay': ['extensions', 'canyonRelay'],
   summit: ['summit', 'summit'],
+  hill: ['hill', 'hill'],
   'final-flag': ['extensions', 'finalFlag'],
 };
 
@@ -59,12 +59,16 @@ async function loadSavedFixture(page, id, edit = () => {}, legacy = false) {
 }
 
 async function verifyRules() {
+  const { campaign, currentRank } = await import('./src/campaign.js');
   const { applyAction, createWorld, inspect, noteReport, boardCells } = await import('./src/world.js');
   const { harbor } = await import('./src/levels/harbor.js');
   const { hill } = await import('./src/levels/hill.js');
   const { ridgePass } = await import('./src/levels/extensions.js');
   const { summit } = await import('./src/levels/summit.js');
   const { judge } = await import('./src/levels/judge.js');
+  const movedRanks = ['summit', 'hill'].map((id) => ({ id, rank: campaign[id].rank }));
+  assert.equal(currentRank(movedRanks, () => 2), '大校');
+  assert.equal(currentRank(movedRanks, (id) => id === 'hill' ? 2 : 0), '上尉');
   const run = (world, actor, action, target) => applyAction(world, actor, action, undefined, target);
   const go = (world, actor, heading, amount) => applyAction(world, actor, heading, amount);
   const canyon = createWorld(ridgePass.board, ridgePass.scenarios[0]);
@@ -710,13 +714,19 @@ async function verifyPlayableLevels(page) {
   assert.equal((await page.$$('.camp-card')).length, 3);
   assert.equal((await page.$$('.battle-card')).length, 8);
   const { campaign } = await import('./src/campaign.js');
-  assert.deepEqual(await page.$$eval('.campaign-card', (cards) => cards.map((card) => card.dataset.level)), Object.keys(lessonData));
+  const order = Object.keys(lessonData);
+  assert.deepEqual(await page.$$eval('.campaign-card', (cards) => cards.map((card) => card.dataset.level)), order);
+  assert.deepEqual(await page.$$eval('.campaign-position', (slots) => slots.map(({ style }) =>
+    [style.getPropertyValue('--stop-x'), style.getPropertyValue('--stop-y')])), [
+    ['24%', '62%'], ['51%', '62%'], ['77%', '62%'], ['79%', '42%'],
+    ['52%', '42%'], ['25%', '42%'], ['38%', '21%'], ['68%', '19%'],
+  ]);
   for (const [id, [file, name]] of Object.entries(lessonData)) {
     const { [name]: level } = await import('./src/levels/' + file + '.js');
     assert.ok(level.scenarios.every(({ enemies }) =>
       (level.board.hides ?? []).every((cell) => ['tank', 'plane'].includes(enemies[cell]))));
     await openMission(page, id, campaign[id].title);
-    const position = Object.keys(lessonData).indexOf(id);
+    const position = order.indexOf(id);
     assert.equal(await page.$eval('#crumbBtn span', (node) => node.textContent),
       position < 3 ? '第 ' + (position + 1) + '/3 训练关' : '第 ' + (position - 2) + '/8 关');
     await loadSavedFixture(page, id);
@@ -734,11 +744,14 @@ async function verifyPlayableLevels(page) {
       const reward = await stepToEnd(page, 'passed');
       assert.equal(reward.gain, (index === 0 ? '获得 ' : '本关已获 ') + level.stars + ' 颗星');
       assert.equal(reward.advance, id === 'final-flag' ? '返回地图' : '下一关');
-      assert.equal(reward.rank, (index === 0 ? '晋升 ' : '当前军衔 ') + campaign[id].rank);
+      const currentRank = id === 'hill' ? '大校' : campaign[id].rank;
+      const firstAward = id === 'hill' ? '本关授衔 上尉' : '晋升 ' + currentRank;
+      assert.equal(reward.rank, index === 0 ? firstAward : '当前军衔 ' + currentRank);
+      assert.equal(await page.$eval('.campaign-rank', (node) => node.textContent), currentRank);
       assert.equal(await hasFlag(page), true);
       assert.equal(await actor(page, 'foot'), level.board.flag);
       assert.equal((await page.$$('#stage [data-contact="unknown"]')).length, 0);
-      assert.ok(await page.$('.next-mission'), id + ' 一次通过就授星');
+      assert.equal(await page.$eval('.next-mission', (node) => node.getAttribute('href')), '#' + (order[position + 1] ?? 'map'));
       assert.doesNotMatch(await summary(page), /布置 [AB]/);
       if (level.blocks.includes('receive_all')) {
         const replies = await readEventNames(page, 'receive-all');
@@ -1548,7 +1561,7 @@ async function verifyMissilePickerAndRun(page) {
   await page.click('.dialog[open] .dlg-close');
   const runTrace = await trace(page);
   assert.equal((await checkReward(page, 'next')).gain, '本关已获 2 颗星');
-  await page.waitForSelector('#taskPage:not([hidden]) #startCode[href="#stair-hill/code"]');
+  await page.waitForSelector('#taskPage:not([hidden]) #startCode[href="#final-flag/code"]');
   await page.goto(candidate + '#hill/code');
   await page.reload();
   await page.waitForSelector('#codePage:not([hidden]) ' + root('launcher-1'));
@@ -1671,7 +1684,7 @@ async function verifyReplacedSixth(page) {
   await page.waitForSelector('.campaign-card[data-level="canyon-relay"][data-earned="true"]');
   await page.evaluate((previous) => localStorage.setItem('toy-brigade-u1-03-v1', previous), previous);
   await page.reload();
-  console.log('PASS 旧第 6 关从地图移除且草稿归档，旧星和军衔保留，新关独立通关、奖励只计一次');
+  console.log('PASS 旧突击双卡岗草稿归档，旧星和军衔保留，峡谷接力独立通关、奖励只计一次');
 }
 
 async function verifyRetiredMission(page) {
@@ -1707,8 +1720,8 @@ async function verifyRetiredMission(page) {
   assert.equal(await page.$(picker + ' [data-level="harbor"]'), null);
   assert.deepEqual(await page.$$eval(picker + ' [data-chapter="mission"] [data-level]', (cards) =>
     cards.map((card) => [card.dataset.level, card.querySelector('.picker-level-order').textContent])), [
-    ['two-routes', '第 1 关'], ['two-orders', '第 2 关'], ['hill', '第 3 关'], ['stair-hill', '第 4 关'],
-    ['ridge-pass', '第 5 关'], ['canyon-relay', '第 6 关'], ['summit', '第 7 关'], ['final-flag', '第 8 关'],
+    ['two-routes', '第 1 关'], ['two-orders', '第 2 关'], ['stair-hill', '第 3 关'], ['ridge-pass', '第 4 关'],
+    ['canyon-relay', '第 5 关'], ['summit', '第 6 关'], ['hill', '第 7 关'], ['final-flag', '第 8 关'],
   ]);
   console.log('PASS 打通渡口旧链接回到地图，选关已移除并重新编号，旧星星和草稿保留在存档');
 }

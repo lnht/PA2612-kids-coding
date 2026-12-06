@@ -26,27 +26,27 @@ export const campaign = {
     ending: '两车各听清了自己的口令。过了直路，丘壁开始合拢。导弹车晃了晃盒子，里面只响了一声。',
   },
   hill: {
-    title: '环丘攻坚', rank: '上尉', opposition: '环丘守备队', site: '环丘石窝', position: [77, 62],
+    title: '环丘攻坚', rank: '上尉', opposition: '环丘守备队', site: '环丘石窝', position: [38, 21],
     story: '开阔地和山丘间各有一张问号卡。坦克看见南侧有一条路。「两个地方我都能到旁边。先探明敌人，再决定那枚导弹留给谁。」',
     ending: '两处都已清通。坦克望着前面的坡数起来。「一阶、两阶、三阶、四阶。每一级的走法都一样吗？」',
   },
   'stair-hill': {
-    title: '突破台阶坡', rank: '少校', opposition: '坡顶哨队', site: '台阶坡', position: [79, 42],
+    title: '突破台阶坡', rank: '少校', opposition: '坡顶哨队', site: '台阶坡', position: [77, 62],
     story: '坡顶有一辆红坦守着。坦克停在坡脚，朝四个停靠点看了看。「找出一级的走法，就能一路走到坡顶。」',
     ending: '坡顶打通了。下一段丘壁越靠越紧，坦克回头喊了一声。「接下来我开路。等我回报安全，你就跟上。」',
   },
   'ridge-pass': {
-    title: '冲出窄口', rank: '中校', opposition: '阶梯峡谷', site: '山谷窄口', position: [52, 42],
+    title: '冲出窄口', rank: '中校', opposition: '阶梯峡谷', site: '山谷窄口', position: [79, 42],
     story: '峡谷又窄又陡。士兵说：「你先探一级，我听到安全就跟上。」坦克发动了，峡谷里响起一声回音。',
     ending: '坦克和士兵都走出了峡谷。士兵收起旗子，问：「下一个窄口，换我来发口令怎么样？」',
   },
   'canyon-relay': {
-    title: '峡谷接力', rank: '上校', opposition: '阶梯峡谷', site: '山谷接力点', position: [25, 42],
+    title: '峡谷接力', rank: '上校', opposition: '阶梯峡谷', site: '山谷接力点', position: [52, 42],
     story: '又到了一个窄口。士兵说：「我先发令。等你回报安全，我跟上，再告诉你什么时候继续。」',
     ending: '两人一段段接力，走出了峡谷。前面还要过北坡和南坡，两边各有一辆红坦克。',
   },
   summit: {
-    title: '攻克山脊', rank: '大校', opposition: '山脊守备队', site: '山顶哨口', position: [38, 21],
+    title: '攻克山脊', rank: '大校', opposition: '山脊守备队', site: '山顶哨口', position: [25, 42],
     story: '北坡、南坡各有一辆红坦克，更高处的问号卡被小丘围住。导弹车把手放在发射键上。「谁先报都行。两条坡道全通了，我再发射。」',
     ending: '两路的回话齐了，导弹车发射一次，哨口已经打开。翻过山脊，河水在总旗台下绕过两道防线。南坡还有两张问号卡。',
   },
@@ -57,6 +57,10 @@ export const campaign = {
   },
 };
 
+const ranks = ['新兵', '列兵', '上等兵', '下士', '少尉', '中尉', '上尉', '少校', '中校', '上校', '大校', '少将'];
+
 export function currentRank(levels, stars) {
-  return levels.reduce((rank, level) => stars(level.id) > 0 ? level.rank : rank, '新兵');
+  const highest = levels.reduce((rank, level) =>
+    stars(level.id) > 0 ? Math.max(rank, ranks.indexOf(level.rank)) : rank, 0);
+  return ranks[highest];
 }
