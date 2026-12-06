@@ -1,3 +1,4 @@
+import { noActionBlock } from '../../lesson-kit/src/no-action.js';
 import { startIcon, repeatIcon, choiceIcon } from '../../program-modules/common-icons.js';
 import { broadcastIcon, receiveIcon, directionIcons, bridgeIcon, tankIcon, launcherIcon, flagIcon,
   soldierIcon, radarIcon, lastReportIcon } from '../../program-modules/toy-icons.js';
@@ -65,6 +66,7 @@ function definitionsFor(level) {
     { type: 'toy_receive', text: '当收到', icon: receiveIcon, kind: 'receive', cat: 'start', messages: signals },
     { type: 'toy_if', text: '如果', icon: choiceIcon, compact: true, kind: 'if', cat: 'ctrl', singleBranch: true },
     { type: 'toy_if_else', text: '如果', icon: choiceIcon, compact: true, kind: 'if', cat: 'ctrl', conditionOnNextLine: true },
+    noActionBlock('toy_no_action'),
     { type: 'toy_repeat', text: '重复', icon: repeatIcon, kind: 'repeat', cat: 'ctrl' },
     { type: 'toy_last_report', text: '最后报到', icon: lastReportIcon, kind: 'condition', cat: 'cond', key: 'lastReport',
       targets: [['坦克1', 'northReady'], ['坦克2', 'southReady']] },
@@ -76,7 +78,7 @@ const tutorials = [firstRadio, parallelRadio, radarRelay];
 const missions = [twoRoutes, twoOrders, hill, stairHill, ridgePass, switchedTargets, summit, finalFlag];
 const movementBlocks = Object.keys(directions).map((direction) => 'go_' + direction);
 const chapter = (name, items) => items.map((level, index) => ({
-  ...level, ...campaign[level.id], blocks: [...movementBlocks, ...level.blocks], chapter: name, chapterIndex: index + 1,
+  ...level, ...campaign[level.id], blocks: [...movementBlocks, ...level.blocks, ...(level.blocks.some((key) => key === 'if' || key === 'if_else') ? ['no_action'] : [])], chapter: name, chapterIndex: index + 1,
   positionLabel: '第 ' + (index + 1) + '/' + items.length + (name === '正式' ? ' 关' : ' 训练关'),
 }));
 export const levels = [...chapter('训练', tutorials), ...chapter('正式', missions)].map((level, index) => ({ ...level, index: index + 1 }));

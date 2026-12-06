@@ -115,3 +115,10 @@
   background-color: color-mix(in srgb, var(--category) 22%, white);
 }
 .lesson-compact-editor .filter:active { transform: translateY(1px); }
+
+.single-move-armed > .blocklyPath { stroke: #5b3aa7 !important; stroke-width: 4px !important; stroke-dasharray: 5 3; }
+
+.lesson-undo-move {
+  position: fixed; z-index: 26; bottom: max(24px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+  min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px; background: #273c4e; color: white; font: inherit;
+}

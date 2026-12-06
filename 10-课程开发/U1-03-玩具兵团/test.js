@@ -853,6 +853,14 @@ async function verifyCampaignRules(page) {
   await stepToEnd(page, 'passed');
   assert.equal(await actor(page, 'tank'), 'C6');
   assert.equal(await actor(page, 'foot'), 'D8');
+  await visit('ridge-pass', (blocks) => {
+    const first = script(blocks, 'pass-start');
+    first.next = { block: { type: 'toy_no_action', next: first.next } };
+  });
+  await stepToEnd(page, 'passed');
+  assert.equal(await actor(page, 'tank'), 'C6');
+  assert.equal(await actor(page, 'foot'), 'D8');
+  assert.equal((await readEventNames(page, 'no_action')).length, 1);
 
   await visit('switched-targets', (blocks) => {
     setTail(blocks, 'switch-north-tank', go('east', 1), go('north', 1), go('east', 3), target('shell', 'south'),

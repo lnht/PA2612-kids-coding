@@ -1,3 +1,4 @@
+import { programInteraction } from './program-interaction.js';
 import * as Blockly from 'blockly/core';
 import 'blockly/blocks';
 import * as ZhHans from 'blockly/msg/zh-hans';
@@ -64,18 +65,7 @@ class FixedPalette extends Blockly.VerticalFlyout {
   }
 }
 
-class ProgramMetrics extends Blockly.MetricsManager {
-  getScrollMetrics(inWorkspaceUnits, view = this.getViewMetrics(), content = this.getContentMetrics()) {
-    // 固定左上原点，只向下扩展到程序末尾。
-    const scale = inWorkspaceUnits ? this.workspace_.scale : 1;
-    return {
-      left: 0,
-      top: 0,
-      width: Math.max(0, view.width) / scale,
-      height: Math.max(view.height, content.top + content.height + START_INSET) / scale,
-    };
-  }
-}
+const interaction = programInteraction(Blockly, START_INSET);
 
 export function createProgramWorkspace(host, toolbox, scale, { minScale = 0.5, withGrid = true } = {}) {
   return Blockly.inject(host, {
@@ -85,7 +75,7 @@ export function createProgramWorkspace(host, toolbox, scale, { minScale = 0.5, w
     media: __MEDIA_BASE__,
     sounds: false,
     trashcan: false,
-    plugins: { flyoutsVerticalToolbox: FixedPalette, metricsManager: ProgramMetrics },
+    plugins: { flyoutsVerticalToolbox: FixedPalette, ...interaction.plugins },
     zoom: { controls: false, wheel: false, startScale: scale, maxScale: 1.4, minScale },
     move: { scrollbars: { horizontal: false, vertical: true }, drag: true, wheel: true },
     grid: withGrid ? { spacing: 19, length: 2, colour: '#cbd9e4', snap: false } : undefined,
@@ -113,6 +103,7 @@ export function bindProgramFilters(filters, toolboxConfig, onSelect) {
 }
 
 export function bindProgramDelete(workspace, toast) {
+  interaction.bind(workspace, toast);
   let toastTimer;
   workspace.getParentSvg().addEventListener('dblclick', (event) => {
     const node = event.target.closest('g.blocklyDraggable');

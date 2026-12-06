@@ -1,3 +1,4 @@
+import { NO_ACTION, NO_ACTION_MESSAGE } from '../../lesson-kit/src/no-action.js';
 import * as Blockly from 'blockly/core';
 import {
   registerBlocks, buildToolbox, THEME, createProgramWorkspace, applyGreenCourseTheme, createGreenEditor,
@@ -328,6 +329,10 @@ const runner = createEventRunner({
   describe,
   onExec(actor, key, amount, id, target) {
     active = actor;
+    if (key === NO_ACTION) {
+      record(key, actor, nameOf(actor) + '：' + NO_ACTION_MESSAGE);
+      return { ok: true, text: NO_ACTION_MESSAGE };
+    }
     const result = applyAction(world, actor, key, amount, target);
     if (result.ok) {
       let motion, during;

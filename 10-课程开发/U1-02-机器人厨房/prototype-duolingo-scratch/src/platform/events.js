@@ -1,1 +1,58 @@
-export * from '../../../../lesson-kit/src/events.js';
+import { blockKey, createRunner } from './engine.js';
+
+/** Route messages to script roots by event key. Canvas coordinates belong to the editor. */
+export function createEventRunner({ describe, onExec, onMessage, onHighlight, onError }) {
+  let queue = [];
+  let receivers = new Map();
+  let workspace;
+
+  function activate(script) {
+    const { actor, root } = script;
+    const runner = createRunner({
+      describe,
+      onExec: (key, id, amount) => onExec(actor, key, amount, id),
+      onHighlight: (id) => { if (id) onHighlight?.(id); },
+      onBroadcast: (message, id) => {
+        const targets = (receivers.get(message) ?? []).filter((entry) => !entry.active);
+        onMessage?.(actor, message, targets.map((entry) => entry.actor), id);
+        targets.forEach(activate);
+      },
+      onEnd(result) {
+        if (result.ok) return;
+        onError?.(actor, result.message);
+      },
+    });
+    runner.load(workspace, root);
+    script.active = true;
+    queue.push({ script, runner });
+  }
+
+  function load(editorWorkspace, scripts) {
+    workspace = editorWorkspace;
+    queue = [];
+    receivers = new Map();
+    for (const entry of scripts) {
+      if (!entry.root.isEnabled()) continue;
+      const definition = describe(entry.root.type);
+      const kind = definition?.kind;
+      const script = { ...entry, active: false };
+      if (kind === 'start') activate(script);
+      if (kind === 'receive') {
+        const key = blockKey(entry.root, definition);
+        if (!receivers.has(key)) receivers.set(key, []);
+        receivers.get(key).push(script);
+      }
+    }
+  }
+
+  function step() {
+    const job = queue.shift();
+    if (!job) return 'end';
+    const status = job.runner.step();
+    if (status === 'continue') queue.push(job);
+    else job.script.active = false;
+    return queue.length ? 'continue' : 'end';
+  }
+
+  return { load, step };
+}

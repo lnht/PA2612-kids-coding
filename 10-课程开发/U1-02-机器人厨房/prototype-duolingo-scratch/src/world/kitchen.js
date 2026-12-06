@@ -173,7 +173,7 @@ function changeWorld(w, type) {
         return stopped;
       }
       shine(w, 'stir');
-      say(w, '翻炒了一下锅里的食材');
+      say(w, '翻炒了一次锅里的食材');
       return { ok: true };
     }
 
@@ -198,9 +198,9 @@ function changeWorld(w, type) {
       return { ok: true };
 
     case 'simmer_creative': {
-      if (!w.water) return { ok: false, message: '先加一勺水，再焖一下。' };
+      if (!w.water) return { ok: false, message: '先加一勺水，再焖一轮。' };
       const result = changeWorld(w, 'stir_creative');
-      if (result.ok) say(w, '焖了一下锅里的食材');
+      if (result.ok) say(w, '把锅里的食材焖了一轮');
       return result;
     }
 
@@ -416,7 +416,7 @@ function currentStatus(w, egg, tomato) {
     const chosen = creativeIngredients(w).filter(({ present }) => present);
     const flavors = [...new Set(w.seasonings)].map((key) => key === 'add_sugar' ? '加了糖' : '加了盐');
     return [w.served ? '已装盘' : chosen.length ? `锅里有 ${chosen.length} 种食材` : w.oil ? '可以选食材了' : '台面备有六种食材',
-      w.water && '已加水', w.mixed && '已拌匀', ...flavors].filter(Boolean).join(' · ');
+      w.water && '已加水', w.mixed && '已拌匀', w.order && `客人点了${flavorText[w.order]}`, ...flavors].filter(Boolean).join(' · ');
   }
   if (w.kind === 'orders') {
     const additions = w.seasonings.map((key) => key === 'add_sugar' ? '糖' : '盐').join('、');
