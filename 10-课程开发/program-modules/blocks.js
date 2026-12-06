@@ -62,6 +62,13 @@ export function registerBlocks(definitions) {
     if (kind === 'condition' && targets && !values) fields.push(addField(targetField(targets, alwaysChooseTarget)));
     fields.push(addField(textField));
     if (messages) fields.push(addField({ type: 'field_dropdown', name: 'MESSAGE', options: messages }));
+    if (kind === 'receiveAll') return {
+      type, style: cat, nextStatement: null, hat: 'cap', inputsInline: false,
+      message0: fields.join(' '), args0,
+      message1: '和 %1', args1: [{
+        type: 'field_dropdown', name: 'MESSAGE2', options: [...messages.slice(1), messages[0]],
+      }],
+    };
     if (amount) {
       const { unit, ...bounds } = amount;
       fields.push(addField({ type: 'field_number', name: 'AMOUNT', ...bounds, precision: 1 }), unit);

@@ -2,6 +2,7 @@ export const step = (name, fields) => ({ type: 'toy_' + name, fields });
 export const go = (direction, count) => step('go_' + direction, { AMOUNT: count });
 export const start = () => step('start');
 export const receive = (message) => step('receive', { MESSAGE: message });
+export const receiveAll = (first, second) => step('receive_all', { MESSAGE: first, MESSAGE2: second });
 export const broadcast = (message) => step('broadcast', { MESSAGE: message });
 export const coordinateFields = (cell) => ({ COORD_ROW: cell[0], COORD_COLUMN: cell.slice(1) });
 export const target = (name, cell) => step(name, name === 'missile' ? coordinateFields(cell) : { TARGET: cell });
@@ -32,10 +33,14 @@ export function branch(withElse, condition, yes, no) {
 
 export const repeat = (count, body) => ({ ...step('repeat', { N: count }), inputs: { DO: { block: body } } });
 
-const scoped = new Set(['toy_broadcast', 'toy_receive', 'toy_radar', 'toy_radar_result']);
-export const typeFor = (level, type) => {
+const messageBlocks = ['toy_broadcast', 'toy_receive', 'toy_receive_all'];
+const scoped = new Set([...messageBlocks, 'toy_radar', 'toy_radar_result']);
+export const typeFor = (level, type, legacy = false) => {
   const largerMapMissile = type === 'toy_missile' && (level.board?.rows > 4 || level.board?.columns > 8);
-  return scoped.has(type) || largerMapMissile ? type + '_' + level.id : type;
+  if (!scoped.has(type) && !largerMapMissile) return type;
+  // Older saved message blocks can still reopen with the retired option.
+  const version = !legacy && level.retiredSignals?.length && messageBlocks.includes(type) ? '_v2' : '';
+  return type + '_' + level.id + version;
 };
 
 export function scopedBlock(level, block) {

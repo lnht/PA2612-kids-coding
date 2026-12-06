@@ -31,6 +31,7 @@ export function createWorld(board, scenario) {
     clearedBy: new Map(),
     reports: new Set(),
     departures: new Set(),
+    blockedOrders: board.orders || board.airSupport ? new Map() : null,
     relay: board.handoff ? { issued: 0, acknowledged: 0 } : null,
     tactics: board.tactics ? { loopMoves: new Map(), usedRadarDecision: false, issues: new Map() } : null,
     ammo: board.ammo ?? (Object.keys(board.starts).some((id) => actorType(board, id) === 'launcher') ? 1 : 0),
@@ -41,31 +42,35 @@ export function createWorld(board, scenario) {
 }
 
 export function noteReport(world, actor, signal, receivers = []) {
+  const blockOrder = (message) => {
+    world.blockedOrders?.set(signal, message);
+    return { ...fail(message), suppress: true };
+  };
   const order = world.board.orders?.[signal];
   if (order) {
-    const reject = (message) => ({ ...fail(message), suppress: true });
-    if (actor !== 'foot') return reject('请让士兵下达出发口令。');
-    if (order.after && !world.reports.has(order.after)) return reject('等北路清除守卫并有效回报后，再让南路出发。');
+    if (actor !== 'foot') return blockOrder('坦克之间的直通电台坏了。请让士兵发送执行口令。');
+    if (order.after && !world.reports.has(order.after)) return blockOrder('请让士兵先收到「任务1完成」，再广播「执行任务2」。');
     if (receivers.length !== 1 || receivers[0] !== order.owner) {
-      return reject('这条出发口令只交给' + order.label + '接收一次。检查两辆坦克的「当收到」。');
+      return blockOrder('这条执行口令只交给' + order.label + '接收一次。检查两辆坦克的「当收到」。');
     }
+    world.blockedOrders.delete(signal);
     world.departures.add(signal);
     return success;
   }
   const handoff = world.board.handoff;
   if (handoff && signal === 'advance') {
     const reject = (message) => ({ ...fail(message), suppress: true });
-    if (actor !== 'foot') return reject('请让士兵发送「前进一段」。');
-    if (world.relay.issued !== world.relay.acknowledged) return reject('先等坦克回报「已到位」，再发下一次口令。');
+    if (actor !== 'foot') return reject('请让士兵发送「执行任务1」。');
+    if (world.relay.issued !== world.relay.acknowledged) return reject('先等坦克回报「任务1完成」，再发下一次口令。');
     if (world.relay.issued >= handoff.length) return reject('坦克已经到出口了。');
-    if (receivers.length !== 1 || receivers[0] !== 'tank') return reject('请让坦克的一个接收程序等待「前进一段」。');
+    if (receivers.length !== 1 || receivers[0] !== 'tank') return reject('请让坦克的一个接收程序等待「执行任务1」。');
     world.relay.issued++;
     return success;
   }
   if (handoff && signal === 'atPosition') {
     const expected = handoff[world.relay.acknowledged];
     if (actor !== 'tank' || !expected || world.relay.issued <= world.relay.acknowledged || world.actors.tank.cell !== expected) {
-      return { ...fail('让坦克到本段停靠点，再回报「已到位」。'), suppress: true };
+      return { ...fail('让坦克到本段停靠点，再回报「任务1完成」。'), suppress: true };
     }
     if (receivers.length !== 1 || receivers[0] !== 'foot') {
       return { ...fail('在坦克这段程序的最后回报，由士兵的接收程序接棒。'), suppress: true };
@@ -75,20 +80,33 @@ export function noteReport(world, actor, signal, receivers = []) {
   }
   const checkpoint = world.board.checkpoints?.[signal];
   if (!checkpoint) return success;
+  if (checkpoint.reportByAttacker && world.clearedBy.get(checkpoint.cell) !== actor) {
+    const name = questionName(world.board, checkpoint.cell);
+    return blockOrder(world.cleared.has(checkpoint.cell) ? '请让清除' + name + '的角色回报。' :
+      '先清除' + name + '，再发这条完成消息。');
+  }
   const hasTactics = checkpoint.requireRouteLoop || checkpoint.requireRadarDecision;
   const invalid = (message) => ({ ...fail(message), suppress: Boolean(checkpoint.order || hasTactics) });
-  if (actor !== checkpoint.owner) return invalid('请让负责这条路线的坦克报告。');
+  if (checkpoint.owner && actor !== checkpoint.owner) return invalid('请让负责这项任务的角色报告。');
   const cells = checkpoint.cells ?? [checkpoint.cell];
-  if (!cells.every((cell) => world.cleared.has(cell))) {
+  const completed = checkpoint.anyClearedByOwner
+    ? cells.some((cell) => world.clearedBy.get(cell) === actor)
+    : cells.every((cell) => world.cleared.has(cell));
+  if (!completed) {
     return invalid(checkpoint.requireRadarDecision
-      ? '南路还有守卫。若已呼叫导弹车，等收到「南路目标已清除」再回报。'
+      ? '南路还有守卫。若已呼叫导弹车，等收到「任务3完成」再回报。'
       : '先清除这条路上的守卫，再广播畅通消息。');
   }
   if (checkpoint.order && (!world.departures.has(checkpoint.order) || world.clearedBy.get(checkpoint.cell) !== actor)) {
-    return invalid('这一路要由收到本路口令的坦克清除守卫。');
+    return invalid('这项任务要由收到士兵口令的坦克完成后回报。');
   }
-  if (checkpoint.requireRouteLoop && ![...world.tactics.loopMoves.values()].some((stops) => stops.size >= 2)) {
-    const message = '让坦克1用「重复」里的同一条移动指令走过北1和北2，再回报。';
+  if (checkpoint.receiver && (!receivers.includes(checkpoint.receiver) ||
+      receivers.some((receiver) => receiver !== checkpoint.receiver))) {
+    return blockOrder('坦克之间的直通电台坏了。任务完成回报只交给士兵，下一条执行口令也由士兵发送。');
+  }
+  if (checkpoint.requireRouteLoop && ![...world.tactics.loopMoves.values()].some((stops) =>
+    world.board.tactics.loopCells.every((cell) => stops.has(cell)))) {
+    const message = world.board.tactics.loopHint ?? '让坦克1用「重复」里的同一条移动指令走过北1和北2，再回报。';
     world.tactics.issues.set(signal, message);
     return invalid(message);
   }
@@ -98,6 +116,7 @@ export function noteReport(world, actor, signal, receivers = []) {
     return invalid(message);
   }
   world.tactics?.issues.delete(signal);
+  world.blockedOrders?.delete(signal);
   if (world.reports.has(signal)) return { ok: true, duplicate: true };
   world.reports.add(signal);
   return { ok: true, lastReport: world.reports.size === Object.keys(world.board.checkpoints).length ? signal : undefined };
@@ -142,7 +161,7 @@ function travel(world, actor, route) {
   }
   const end = route.at(-1);
   if (board.handoff && actor === 'tank') {
-    if (world.relay.issued === world.relay.acknowledged) return fail('坦克要先收到下一条「前进一段」。');
+    if (world.relay.issued === world.relay.acknowledged) return fail('坦克要先收到下一条「执行任务1」。');
     const place = board.handoff[world.relay.issued - 1];
     if (route.some((cell) => rowOf(cell) !== rowOf(place) || colOf(cell) > colOf(place))) {
       return fail('本段先停在 ' + place + '，回报后才能继续。');
@@ -245,7 +264,7 @@ export function applyAction(world, actor, action, amount, target) {
       return fail('坦克还没有到达对岸。让坦克收到「桥已修好」并过桥后，再夺旗。');
     }
     if (board.flagNeedsReports && world.reports.size < Object.keys(board.checkpoints).length) {
-      return fail('还没收到两路有效回报。等两路都报到，再夺旗。');
+      return fail(board.flagReportHint ?? '还没收到两路有效回报。等两路都报到，再夺旗。');
     }
     if (board.handoff && world.relay.acknowledged < board.handoff.length) {
       return fail('还没收到两个停靠点的有效回报。');

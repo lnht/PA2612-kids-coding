@@ -5,6 +5,7 @@ export function topBlockOf(workspace, describe) {
 }
 
 export function blockKey(block, definition) {
+  if (definition?.kind === 'receiveAll') return [block.getFieldValue('MESSAGE'), block.getFieldValue('MESSAGE2')];
   return definition?.messages ? block.getFieldValue('MESSAGE') : definition?.key;
 }
 

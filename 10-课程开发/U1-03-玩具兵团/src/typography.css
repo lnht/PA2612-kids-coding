@@ -21,10 +21,6 @@
   font: var(--type-caption); font-variant-numeric: tabular-nums;
 }
 .bridge-sample .task-board .board-marker.build { font-size: clamp(9px, 3.8cqi, .75rem); }
-.bridge-sample .task-board .board-contact[data-contact="unknown"] strong,
-.bridge-sample.type-pilot .stage-card .board-contact[data-contact="unknown"] strong {
-  font: var(--type-section);
-}
 
 /* Additional typography and layout still piloted on formal level 4. */
 .bridge-sample.type-pilot :is(.board-status, .run-status) {

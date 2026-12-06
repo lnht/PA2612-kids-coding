@@ -82,13 +82,13 @@ export function mountStage(container, board, roles, art, onTarget) {
       const hidden = number && !world.radar.has(cell);
       const enemy = world.enemies[cell];
       const state = hidden ? 'unknown' : enemy ?? 'cleared';
-      const caption = hidden ? '未探明' : enemyNames[enemy] ?? '已清除';
+      const caption = hidden ? '未探明（飞机或坦克）' : enemyNames[enemy] ?? '已清除';
       intel.push((number ? questionName(board, cell) + ' ' : '') + caption);
       const data = ' data-cell="' + cell + '" data-contact="' + state + '" aria-hidden="true"';
       const badge = number ? '<span class="question-number">' + number + '</span>' : '';
       if (hidden) {
         return '<div class="opponent board-contact"' + data + ' style="' + cellStyle(cell) + '">' +
-          '<strong>?</strong>' + badge + '</div>';
+          '<img class="mystery-card" src="' + art.mysteryCard + '" alt="">' + badge + '</div>';
       }
       if (!enemy) return number ? '<div class="board-contact"' + data + ' style="' + cellStyle(cell) + '">' + badge + '</div>' : '';
       const { left, top } = point(cell);

@@ -12,7 +12,14 @@ export function judge(world, level) {
   }
   const tacticalIssue = world.tactics?.issues.values().next().value;
   if (tacticalIssue) return failed(tacticalIssue);
+  const blockedOrder = world.blockedOrders?.values().next().value;
+  if (!world.flagTaken && blockedOrder) return failed(blockedOrder);
   if (Object.keys(world.enemies).length) return failed('还有红方棋子在棋盘上。清除后再夺旗。');
+  if (world.board?.airSupport && !world.flagTaken) {
+    const pending = Object.keys(world.board.checkpoints).filter((key) => !world.reports.has(key));
+    if (pending.length) return failed('两个目标都已清除。请让完成任务的角色广播' +
+      pending.map((key) => '「' + level.messageLabels[key] + '」').join('和') + '。');
+  }
   if (!world.flagTaken) return failed('让士兵到旗台格，执行「夺旗」。');
   return { ok: true, text: '任务完成，士兵已夺旗！' };
 }

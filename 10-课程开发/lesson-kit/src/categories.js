@@ -5,19 +5,32 @@ export function createResponsiveCategories(filters) {
   const element = Object.assign(document.createElement('div'), {
     className: 'module-categories', id: 'moduleCategories',
   });
-  const dropdown = Object.assign(document.createElement('select'), { id: 'moduleCategorySelect', hidden: true });
-  dropdown.setAttribute('aria-label', '程序模块分类');
-  element.append(filters, dropdown);
+  element.append(filters);
   let editor;
   let selected = 0;
 
-  function select(index = selected) {
-    selected = index;
-    dropdown.value = String(index);
-    selectProgramCategory(editor, filters, index);
+  function revealSelected() {
+    const button = filters.querySelector('[aria-pressed="true"]');
+    if (!button || !filters.clientWidth) return;
+    const row = filters.getBoundingClientRect();
+    const item = button.getBoundingClientRect();
+    if (item.left < row.left) filters.scrollLeft += item.left - row.left;
+    else if (item.right > row.right) filters.scrollLeft += item.right - row.right;
   }
 
-  dropdown.onchange = () => select(Number(dropdown.value));
+  function select(index = selected) {
+    selected = index;
+    selectProgramCategory(editor, filters, index);
+    revealSelected();
+  }
+
+  filters.addEventListener('wheel', (event) => {
+    if (event.deltaX || event.ctrlKey || event.shiftKey) return;
+    const before = filters.scrollLeft;
+    const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? filters.clientWidth : 1;
+    filters.scrollLeft += event.deltaY * unit;
+    if (filters.scrollLeft !== before) event.preventDefault();
+  }, { passive: false });
 
   return {
     element, select,
@@ -25,23 +38,8 @@ export function createResponsiveCategories(filters) {
       editor = workspace;
       selected = 0;
       bindProgramFilters(filters, toolbox, select);
-      dropdown.replaceChildren(...toolbox.contents.map(({ name }, index) => new Option(name, String(index))));
       filters.style.setProperty('--category-count', toolbox.contents.length);
     },
-    resize() {
-      const styles = getComputedStyle(element);
-      const count = dropdown.options.length;
-      const buttonWidth = Number.parseFloat(styles.getPropertyValue('--category-button-width'));
-      const gap = Number.parseFloat(styles.getPropertyValue('--category-gap'));
-      const compact = element.getBoundingClientRect().width < count * buttonWidth + (count - 1) * gap;
-      if (compact === filters.hidden) return;
-      const focused = element.contains(document.activeElement);
-      filters.hidden = compact;
-      dropdown.hidden = !compact;
-      if (focused) {
-        const next = compact ? dropdown : filters.querySelector('[aria-pressed="true"]');
-        next?.focus({ preventScroll: true });
-      }
-    },
+    resize: revealSelected,
   };
 }

@@ -92,3 +92,10 @@
   .bridge-sample :is(.task-reading-pair, .task-program-examples, .task-signal-pair) { grid-template-columns: minmax(0, 1fr); }
   .bridge-sample .task-signal-pair > .icon { justify-self: center; transform: rotate(90deg); }
 }
+.task-warning {
+  display: flex; align-items: flex-start; gap: 9px; margin: 0 0 12px; padding: 10px 12px;
+  border: 1px solid #db9b8c; border-radius: 10px; background: #fff3ed; color: #762c22;
+  font: var(--type-body);
+}
+.task-warning img { flex: none; margin-top: 1px; }
+.task-warning p { margin: 3px 0 0; }

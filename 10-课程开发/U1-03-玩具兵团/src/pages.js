@@ -3,6 +3,7 @@ import {
 } from '../../lesson-kit/index.js';
 import { renderRadioPractice } from './radio-practice.js';
 import courseMap from './assets/course-map.webp';
+import taskWarning from './assets/task-warning.webp';
 import { stageArt } from './stage-art.js';
 
 const preview = (attributes) => '<div class="concept-preview" ' + attributes + ' aria-hidden="true" inert></div>';
@@ -19,15 +20,17 @@ function surroundDiagram({ hillImage, redTank }) {
 }
 
 function examples(level, { nameOf, artOf }) {
+  const figures = level.teaching.map(([title], index) =>
+    '<figure><figcaption>' + title + '</figcaption>' + preview('data-teaching="' + index + '"') + '</figure>'
+  ).slice(level.exampleActors ? 1 : 0);
+  const examples = figures.length ? '<div class="task-program-examples">' + figures.join('') + '</div>' : '';
   if (level.exampleActors) {
     return '<div class="task-signal-pair">' + level.exampleActors.map((actor, index) =>
       '<div class="task-signal-card"><div class="task-signal-role"><img src="' + artOf(actor) + '" alt=""><span>' +
       nameOf(actor) + '</span></div>' + preview('data-teaching="0" data-example="' + index + '"') + '</div>'
-    ).join(icon('arrow')) + '</div>';
+    ).join(icon('arrow')) + '</div>' + examples;
   }
-  return '<div class="task-program-examples">' + level.teaching.map(([title], index) =>
-    '<figure><figcaption>' + title + '</figcaption>' + preview('data-teaching="' + index + '"') + '</figure>'
-  ).join('') + '</div>';
+  return examples;
 }
 
 function rulesFor(level) {
@@ -61,7 +64,11 @@ function taskSections(level, visuals) {
     : '';
   const reference = '<details class="task-section task-reference"><summary>参考做法</summary>' +
     '<ol>' + level.hints.map((hint) => '<li>' + hint + '</li>').join('') + '</ol>' + loop + condition + '</details>';
-  return section(level.exampleActors ? '认识广播' : '这关的新本领', lines(concepts)) +
+  const warning = level.routeBlockLimit ? '<aside class="task-warning">' +
+    '<img src="' + taskWarning + '" alt="" width="22" height="22"><div><strong>坦克的行进积木最多 ' +
+    level.routeBlockLimit + ' 个，超出即判本次试跑失败。</strong>' +
+    '<p>每个接进程序且启用的移动或「重复」积木都算 1 个，循环里的积木也算。开炮、广播和士兵的积木可照常使用。</p></div></aside>' : '';
+  return warning + section(level.exampleActors ? '认识广播' : '这关的新本领', lines(concepts)) +
     renderRadioPractice(level, visuals) +
     section('用哪些程序模块', examples(level, visuals)) +
     '<div class="task-reading-pair">' + section('棋盘约定', lines(rulesFor(level)) +

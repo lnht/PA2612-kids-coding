@@ -1,7 +1,7 @@
 import { blockKey, createRunner } from './engine.js';
 
 /** Route messages to script roots by event key. Canvas coordinates belong to the editor. */
-export function createEventRunner({ describe, onExec, onCond, onMessage, onDecision, onHighlight, onError, onScriptEnd }) {
+export function createEventRunner({ describe, onExec, onCond, onMessage, onReceiveAll, onDecision, onHighlight, onError, onScriptEnd }) {
   let queue = [];
   let receivers = new Map();
   let workspace;
@@ -16,8 +16,16 @@ export function createEventRunner({ describe, onExec, onCond, onMessage, onDecis
       onHighlight: (id) => { if (id) onHighlight?.(id); },
       onBroadcast: (message, id) => {
         const targets = (receivers.get(message) ?? []).filter((entry) => !entry.active);
-        const dispatch = onMessage?.(actor, message, targets.map((entry) => entry.actor), id);
-        if (dispatch !== false) targets.forEach((target) => activate(target, dispatch));
+        const dispatch = onMessage?.(actor, message, targets.filter((entry) => !entry.pending).map((entry) => entry.actor), id);
+        if (dispatch === false) return;
+        for (const target of targets) {
+          if (!target.pending) {
+            activate(target, dispatch);
+          } else if (dispatch?.ok !== false && target.pending.delete(message)) {
+            onReceiveAll?.(target.actor, message, [...target.pending]);
+            if (!target.pending.size) activate(target, dispatch);
+          }
+        }
       },
       onEnd(result, trace) {
         if (result.ok) onScriptEnd?.(actor, trace, root);
@@ -39,8 +47,13 @@ export function createEventRunner({ describe, onExec, onCond, onMessage, onDecis
       const kind = definition?.kind;
       const script = { ...entry, active: false };
       if (kind === 'start') activate(script);
-      if (kind === 'receive') {
-        const key = blockKey(entry.root, definition);
+      if (kind !== 'receive' && kind !== 'receiveAll') continue;
+      const keys = kind === 'receiveAll' ? blockKey(entry.root, definition) : [blockKey(entry.root, definition)];
+      if (kind === 'receiveAll') {
+        if (!keys[0] || !keys[1] || keys[0] === keys[1] || !entry.root.getNextBlock()) continue;
+        script.pending = new Set(keys);
+      }
+      for (const key of keys) {
         if (!receivers.has(key)) receivers.set(key, []);
         receivers.get(key).push(script);
       }
