@@ -32,6 +32,9 @@ export function branch(withElse, condition, yes, no) {
 }
 
 export const repeat = (count, body) => ({ ...step('repeat', { N: count }), inputs: { DO: { block: body } } });
+export const repeatUntil = (condition, body) => ({
+  ...step('repeat_until'), inputs: { COND: { block: condition }, ...(body ? { DO: { block: body } } : {}) },
+});
 
 const messageBlocks = ['toy_broadcast', 'toy_receive', 'toy_receive_all'];
 const scoped = new Set([...messageBlocks, 'toy_radar', 'toy_radar_result']);

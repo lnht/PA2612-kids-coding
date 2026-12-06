@@ -79,7 +79,11 @@ function definitionsFor(level) {
     { type: 'toy_repeat', text: '重复', icon: repeatIcon, kind: 'repeat', cat: 'ctrl' },
     { type: 'toy_last_report', text: '最后报到', icon: lastReportIcon, kind: 'condition', cat: 'cond', key: 'lastReport',
       targets: [['坦克1', 'northReady'], ['坦克2', 'southReady']] },
-    { type: 'toy_tank_at_exit', text: '坦克已到出口', icon: tankIcon, kind: 'condition', cat: 'cond', key: 'tankAtExit' },
+    { type: 'toy_repeat_until', text: '重复到', icon: repeatIcon, kind: 'until', cat: 'ctrl' },
+    { type: 'toy_foot_at_exit', text: '士兵已出峡谷', icon: soldierIcon, kind: 'condition', cat: 'cond', key: 'footAtExit' },
+    ...(level.blocks.includes('report_received') ? [{
+      type: 'toy_report_received', text: '本轮已收到「安全」', icon: receiveIcon, kind: 'condition', cat: 'cond', key: 'reportReceived',
+    }] : []),
   ];
 }
 

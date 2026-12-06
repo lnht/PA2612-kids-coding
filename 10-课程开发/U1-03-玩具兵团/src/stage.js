@@ -25,7 +25,7 @@ export function mountStage(container, board, roles, art, onTarget) {
     const col = colOf(cell);
     const row = rowOf(cell);
     const terrain = col === board.river ? 'river' : board.hills?.includes(cell) ? 'hill' :
-      (row + col) % 2 ? 'gravel alt' : 'gravel';
+      board.canyon?.path.includes(cell) ? 'canyon' : (row + col) % 2 ? 'gravel alt' : 'gravel';
     return '<div class="bridge-cell ' + terrain + '" data-cell="' + cell + '"></div>';
   });
   const marks = [

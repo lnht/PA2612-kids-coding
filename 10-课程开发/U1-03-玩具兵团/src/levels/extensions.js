@@ -1,4 +1,4 @@
-import { branch, broadcast, chain, go, receive, receiveAll, repeat, result, start, step, target } from './scripts.js';
+import { branch, broadcast, chain, go, receive, receiveAll, repeat, repeatUntil, result, start, step, target } from './scripts.js';
 
 const area = { rows: 4, columns: 8, flag: 'D8' };
 const twoTanks = { roleNames: { tank: '坦克1', tank2: '坦克2' } };
@@ -44,35 +44,43 @@ export const twoOrders = {
   ],
 };
 
+const canyonPath = ['E1', 'E2', 'D2', 'D3', 'C3', 'C4', 'B4', 'B5', 'A5'];
+const canyonFlag = 'A6';
+const canyonOpenCells = new Set([...canyonPath, 'B6', canyonFlag]);
+const followStep = () => [go('east', 1), go('north', 1)];
+
 export const ridgePass = {
-  id: 'ridge-pass', starterActor: 'foot', roles: ['foot', 'tank'], stars: 2,
+  id: 'ridge-pass', draftVersion: 2, starterActor: 'foot', roles: ['foot', 'tank'], stars: 2,
   signals: ['advance', 'atPosition'],
-  messageLabels: { advance: '执行任务1', atPosition: '任务1完成' },
+  messageLabels: { advance: '前进两格', atPosition: '安全' },
   board: {
-    ...area, starts: { foot: ['D1'], tank: ['C2'] }, hills: ['A4', 'A5', 'B4', 'B5', 'D4', 'D5'],
-    stations: { C4: '第一站', C6: '出口' }, handoff: ['C4', 'C6'],
+    rows: 5, columns: 6, flag: canyonFlag, starts: { foot: ['E1'], tank: ['D2'] },
+    hills: [...'ABCDE'].flatMap((row) => [1, 2, 3, 4, 5, 6].map((column) => row + column))
+      .filter((cell) => !canyonOpenCells.has(cell)),
+    stations: { B4: '出口', A5: '停车' }, canyon: { path: canyonPath, exit: 'B4' },
   },
-  scenarios: [{ id: 'A', enemies: { D7: 'foot' } }],
-  blocks: ['broadcast', 'strike', 'flag', 'if_else', 'tank_at_exit'],
-  goal: '坦克接到同一条口令后分两段通过窄口。每到一个停靠点先回报，士兵等它出谷后开路夺旗。',
-  taskRules: ['坦克先到第一站，再到出口。每次收到「执行任务1」只通过一段，到站广播「任务1完成」。',
-    '山丘挡住了上下两边，坦克和士兵沿中间通道行动。',
-    '把坦克的回报接在这段程序最后。士兵收到回报时，检查坦克是否已到出口。',
-    '坦克完成两次回报后，士兵经过窄口，打击出口外相邻的红方士兵，再夺旗。可以经过友军，占着的格子不能停。'],
+  scenarios: [{ id: 'A', enemies: {} }],
+  blocks: ['broadcast', 'repeat_until', 'foot_at_exit', 'report_received', 'no_action', 'flag'],
+  goal: '让坦克先探路，士兵听到「安全」才跟上。士兵到达 B4 出口后，去 A6 夺旗。',
+  taskRules: ['每轮坦克只能走两格：先向右 1 格，再向上 1 格，走完才回报「安全」。',
+    '士兵收到「安全」才走同样的两格，走完再发下一轮口令。'],
   teaching: [
-    ['同一段程序可以再次启动', '第一次走完再回报，士兵收到回报才发下一次口令。', [receive('advance'), broadcast('atPosition')]],
-    ['根据回报决定下一步', '用「坦克已到出口」判断还要不要再叫坦克向前。', [step('tank_at_exit')]],
+    ['一轮没收到「安全」，就继续检查', '广播后，用「重复到」检查本轮回报。回报到达前，循环里放「什么也不做」，士兵留在原地。',
+      [repeatUntil(step('report_received'), step('no_action'))]],
+    ['出峡谷就结束接力', '用另一个「重复到」重复发令、等回报和跟上。士兵到出口才离开这个循环。',
+      [repeatUntil(step('foot_at_exit'))]],
   ],
-  questions: ['两次口令可以挨着发吗？', '第一次听到「任务1完成」，坦克还在哪里？'],
-  hints: ['让坦克每听一次相同口令，就向前两格并回报。两格也可以拆开走。',
-    '士兵收到回报后先判断。已经出谷，就清除红方守卫去夺旗；否则再发同一条口令。'],
+  questions: ['谁说了「安全」，士兵才能跟上？'],
+  hints: ['坦克只写一段「当收到 前进两格」的程序。走完一级台阶，广播「安全」。',
+    '士兵用「重复到 士兵已出峡谷」。每轮先广播「前进两格」，然后反复检查本轮是否收到了「安全」，收到才走两步。',
+    '士兵走出峡谷后向右两格、向上一格，到旗台夺旗。'],
   scripts: [
-    { id: 'pass-start', actor: 'foot', y: 20, body: () => chain(start(), broadcast('advance')) },
-    { id: 'pass-answer', actor: 'foot', y: 130, body: () => chain(receive('atPosition'),
-      branch(true, step('tank_at_exit'), chain(go('north', 1), go('east', 6), target('strike', 'south'),
-        go('south', 1), go('east', 1), step('flag')), broadcast('advance'))) },
+    { id: 'pass-start', actor: 'foot', y: 20, body: () => chain(start(),
+      repeatUntil(step('foot_at_exit'), chain(broadcast('advance'),
+        repeatUntil(step('report_received'), step('no_action')), ...followStep())),
+      go('east', 2), go('north', 1), step('flag')) },
     { id: 'pass-tank', actor: 'tank', y: 62, body: () =>
-      chain(receive('advance'), go('east', 2), broadcast('atPosition')) },
+      chain(receive('advance'), ...followStep(), broadcast('atPosition')) },
   ],
 };
 

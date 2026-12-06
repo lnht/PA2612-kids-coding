@@ -34,6 +34,7 @@ function examples(level, { nameOf, artOf }) {
 }
 
 function rulesFor(level) {
+  if (level.board.canyon) return level.taskRules;
   const rules = ['合法清除地图上的敌人后，由士兵在旗台格执行「夺旗」即可通关。'];
   if (level.taskRules) return [...rules, ...level.taskRules];
   rules.push('可以经过友军所在的格子，停下的格子要空着。');
@@ -61,7 +62,9 @@ function taskSections(level, visuals) {
     : '';
   const loop = level.blocks.includes('repeat')
     ? ideaFlow('循环怎么走', '还有次数没做完吗？', '做一轮动作，再回去检查次数', '继续做循环后面的事')
-    : '';
+    : level.blocks.includes('repeat_until')
+      ? ideaFlow('循环怎么走', '士兵已经出峡谷了吗？', '去旗台夺旗', '发出口令，等「安全」再跟上，接着检查是否到出口')
+      : '';
   const reference = '<details class="task-section task-reference"><summary>参考做法</summary>' +
     '<ol>' + level.hints.map((hint) => '<li>' + hint + '</li>').join('') + '</ol>' + loop + condition + '</details>';
   const warning = level.routeBlockLimit ? '<aside class="task-warning">' +
@@ -116,7 +119,7 @@ export function renderCourseMap(container, { levels, stars, recent }) {
     '<a class="campaign-card battle-card"' + link(level) + ' title="' + level.site + '">' +
     '<span class="battle-index" aria-label="正式第 ' + level.chapterIndex + ' 关">' + level.chapterIndex +
     '</span><strong>' + level.title + '</strong><span class="campaign-opposition"><img src="' +
-    stageArt.paint['red-team'] + '" alt="">' + level.opposition + '</span>' + rank(level) + '</a></li>').join('');
+    stageArt.paint[level.board.canyon ? 'mound' : 'red-team'] + '" alt="">' + level.opposition + '</span>' + rank(level) + '</a></li>').join('');
   container.innerHTML = '<div class="campaign-map"><h1 class="campaign-visually-hidden" id="mapTitle" tabindex="-1">关卡地图</h1>' +
     '<img src="' + courseMap + '" class="campaign-terrain" alt="">' +
     '<section class="campaign-camp" aria-labelledby="campTitle"><h2 id="campTitle">训练营</h2><ol>' + training + '</ol></section>' +
@@ -125,7 +128,8 @@ export function renderCourseMap(container, { levels, stars, recent }) {
 
 export function renderTask(container, level, visuals) {
   const details = '<p class="task-campaign-details">' +
-    (level.opposition ? '<span>阻击部队 · ' + level.opposition + '</span>' : '') +
+    (level.board.canyon ? '<span>地形 · ' + level.opposition + '</span>' :
+      level.opposition ? '<span>阻击部队 · ' + level.opposition + '</span>' : '') +
     '<span>过关授衔 · ' + level.rank + '</span></p>';
   renderGreenTask(container, { title: level.title, story: level.story, goal: level.goal,
     details, sections: taskSections(level, visuals), codeHref: codeLink(level) });

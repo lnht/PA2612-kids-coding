@@ -32,7 +32,7 @@ export function createWorld(board, scenario) {
     reports: new Set(),
     departures: new Set(),
     blockedOrders: board.orders || board.airSupport ? new Map() : null,
-    relay: board.handoff ? { issued: 0, acknowledged: 0 } : null,
+    relay: board.canyon ? { issued: 0, acknowledged: 0, checked: 0, exited: false } : null,
     tactics: board.tactics ? { loopMoves: new Map(), usedRadarDecision: false, issues: new Map() } : null,
     ammo: board.ammo ?? (Object.keys(board.starts).some((id) => actorType(board, id) === 'launcher') ? 1 : 0),
     bridge: false,
@@ -57,23 +57,28 @@ export function noteReport(world, actor, signal, receivers = []) {
     world.departures.add(signal);
     return success;
   }
-  const handoff = world.board.handoff;
-  if (handoff && signal === 'advance') {
+  const canyon = world.board.canyon;
+  if (canyon && signal === 'advance') {
     const reject = (message) => ({ ...fail(message), suppress: true });
-    if (actor !== 'foot') return reject('请让士兵发送「执行任务1」。');
-    if (world.relay.issued !== world.relay.acknowledged) return reject('先等坦克回报「任务1完成」，再发下一次口令。');
-    if (world.relay.issued >= handoff.length) return reject('坦克已经到出口了。');
-    if (receivers.length !== 1 || receivers[0] !== 'tank') return reject('请让坦克的一个接收程序等待「执行任务1」。');
+    const { issued, acknowledged, exited } = world.relay;
+    if (actor !== 'foot') return reject('请让士兵发送「前进两格」。');
+    if (exited) return reject('士兵已经出峡谷了，可以去夺旗。');
+    if (issued !== acknowledged) return reject('先等坦克回报「安全」。');
+    if (world.actors.foot.cell !== canyon.path[issued * 2]) {
+      return reject('请让士兵跟完本段的两步，再发下一轮口令。');
+    }
+    if (receivers.length !== 1 || receivers[0] !== 'tank') return reject('请让坦克用「当收到 前进两格」接收口令。');
+    world.relay.reportError = '';
     world.relay.issued++;
     return success;
   }
-  if (handoff && signal === 'atPosition') {
-    const expected = handoff[world.relay.acknowledged];
-    if (actor !== 'tank' || !expected || world.relay.issued <= world.relay.acknowledged || world.actors.tank.cell !== expected) {
-      return { ...fail('让坦克到本段停靠点，再回报「任务1完成」。'), suppress: true };
-    }
-    if (receivers.length !== 1 || receivers[0] !== 'foot') {
-      return { ...fail('在坦克这段程序的最后回报，由士兵的接收程序接棒。'), suppress: true };
+  if (canyon && signal === 'atPosition') {
+    const { issued, acknowledged } = world.relay;
+    const expected = canyon.path[(acknowledged + 2) * 2];
+    if (actor !== 'tank' || issued <= acknowledged || world.actors.tank.cell !== expected) {
+      const message = '让坦克向右一格、向上一格，走完本段再回报「安全」。';
+      if (actor === 'tank' && issued > acknowledged) world.relay.reportError = message;
+      return { ...fail(message), suppress: true };
     }
     world.relay.acknowledged++;
     return success;
@@ -123,8 +128,15 @@ export function noteReport(world, actor, signal, receivers = []) {
 }
 
 export function inspect(world, actor, key, target, value, event) {
-  if (key === 'tankAtExit' && world.board.handoff) {
-    return { ok: true, pass: world.actors.tank.cell === world.board.handoff.at(-1) };
+  if (key === 'footAtExit' && world.board.canyon) {
+    return { ok: true, pass: world.relay.exited };
+  }
+  if (key === 'reportReceived' && world.board.canyon) {
+    if (actor !== 'foot') return fail('让士兵检查本轮有没有收到「安全」。');
+    const { issued, acknowledged } = world.relay;
+    if (world.error) return fail(world.error);
+    if (!issued) return fail('先让士兵广播「前进两格」，再检查回报。');
+    return { ok: true, pass: issued === acknowledged };
   }
   if (key === 'lastReport') {
     if (actorType(world.board, actor) !== 'launcher') return fail('请在导弹车的接收程序里判断回执。');
@@ -149,6 +161,19 @@ function radar(world, target) {
 
 function travel(world, actor, route) {
   const { board } = world;
+  const canyon = board.canyon;
+  if (canyon && (actor === 'tank' || !world.relay.exited)) {
+    const { issued, acknowledged } = world.relay;
+    const isTank = actor === 'tank';
+    if (isTank && issued === acknowledged) return fail('坦克要先收到「前进两格」。');
+    const start = canyon.path.indexOf(world.actors[actor].cell) + 1;
+    const stop = (isTank ? issued + 1 : acknowledged) * 2;
+    if (start > stop) return fail('士兵要先等到本轮「安全」回报，才能跟上。');
+    if (!isTank && world.relay.checked !== acknowledged) return fail('请让士兵先检查本轮「安全」回报，再跟上。');
+    if (start + route.length - 1 > stop || route.some((cell, index) => cell !== canyon.path[start + index])) {
+      return fail('每轮沿台阶向右一格、向上一格，走完两步就停。');
+    }
+  }
   for (const cell of route) {
     if (colOf(cell) === board.river && !(world.bridge && cell === board.bridgeCell)) {
       return fail('这条路会走进河里。先架桥，再从桥头过河。');
@@ -160,21 +185,11 @@ function travel(world, actor, route) {
     }
   }
   const end = route.at(-1);
-  if (board.handoff && actor === 'tank') {
-    if (world.relay.issued === world.relay.acknowledged) return fail('坦克要先收到下一条「执行任务1」。');
-    const place = board.handoff[world.relay.issued - 1];
-    if (route.some((cell) => rowOf(cell) !== rowOf(place) || colOf(cell) > colOf(place))) {
-      return fail('本段先停在 ' + place + '，回报后才能继续。');
-    }
-  }
-  if (board.handoff && actor === 'foot' && world.relay.acknowledged < board.handoff.length &&
-      route.some((cell) => rowOf(cell) === rowOf(board.handoff[0]) && colOf(cell) >= colOf(board.handoff[0]))) {
-    return fail('先等坦克通过两个停靠点，再让士兵进入窄口。');
-  }
   if (Object.entries(world.actors).some(([id, position]) => id !== actor && position.cell === end)) {
     return fail('落点已经有友军。这一步先留在原格。');
   }
   world.actors[actor].cell = end;
+  if (canyon && actor === 'foot' && end === canyon.exit) world.relay.exited = true;
   return { ok: true, path: route, target: end };
 }
 
@@ -265,9 +280,6 @@ export function applyAction(world, actor, action, amount, target) {
     }
     if (board.flagNeedsReports && world.reports.size < Object.keys(board.checkpoints).length) {
       return fail(board.flagReportHint ?? '还没收到两路有效回报。等两路都报到，再夺旗。');
-    }
-    if (board.handoff && world.relay.acknowledged < board.handoff.length) {
-      return fail('还没收到两个停靠点的有效回报。');
     }
     world.flagTaken = true;
     return success;

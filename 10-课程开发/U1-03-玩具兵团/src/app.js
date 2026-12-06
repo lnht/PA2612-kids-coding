@@ -347,10 +347,25 @@ function dispatchAirSupport(actor, signal, id) {
   return { ok: true, airSupportCell: cell };
 }
 
+function canyonLoopOf(id) {
+  let parent = workspace.getBlockById(id)?.getSurroundParent();
+  while (parent) {
+    if (describe(parent.type)?.kind === 'until' && parent.getInputTargetBlock('COND')?.type === 'toy_foot_at_exit') {
+      return parent.id;
+    }
+    parent = parent.getSurroundParent();
+  }
+  return null;
+}
+
 const runner = createEventRunner({
   describe,
   onExec(actor, key, amount, id, target, event) {
     active = actor;
+    if (world.board.canyon && actor === 'foot' && !world.relay.exited && world.relay.issued &&
+        Object.hasOwn(directions, key) && canyonLoopOf(id) !== world.relay.loop) {
+      return { ok: false, message: '请把士兵跟上的两步放在发令的同一个「重复到 士兵已出峡谷」里。' };
+    }
     if (key === NO_ACTION) {
       record(key, actor, nameOf(actor) + '：' + NO_ACTION_MESSAGE);
       return { ok: true, text: NO_ACTION_MESSAGE };
@@ -393,11 +408,18 @@ const runner = createEventRunner({
     active = actor;
     const result = inspect(world, actor, key, target, value, event);
     if (!result.ok) return result;
+    if (key === 'reportReceived' && result.pass) {
+      if (canyonLoopOf(id) !== world.relay.loop) {
+        return { ok: false, message: '请在发令的同一个循环里检查本轮「安全」回报。' };
+      }
+      world.relay.checked = world.relay.acknowledged;
+    }
     if (world.tactics && key === 'radarResult') world.tactics.usedRadarDecision = true;
     if (world.board.airSupport && key === 'radarResult') {
       radarDecisions.set(id, { actor, cell: target, enemy: result.enemy, pass: result.pass });
     }
-    const checked = key === 'tankAtExit' ? '查看坦克是否到达出口' :
+    const checked = key === 'footAtExit' ? '查看自己是否已经出峡谷' :
+      key === 'reportReceived' ? '检查本轮有没有收到「安全」' :
       key === 'lastReport' ? '查看「' + messageName(level, target) + '」是不是第二份回执' :
       '判断' + questionName(world.board, target) + '是不是' + enemyNames[value];
     record('check', actor, nameOf(actor) + checked + '，条件' + (result.pass ? '成立。' : '不成立。'));
@@ -411,10 +433,25 @@ const runner = createEventRunner({
   onMessage(actor, key, receivers, id) {
     active = actor;
     const signal = '「' + messageName(level, key) + '」';
-    const report = dispatchAirSupport(actor, key, id) ?? noteReport(world, actor, key, receivers);
+    let report;
+    if (world.board.canyon && key === 'advance') {
+      const loop = canyonLoopOf(id);
+      if (!loop || (world.relay.loop && loop !== world.relay.loop)) {
+        report = { ok: false, suppress: true, message: '请在同一个「重复到 士兵已出峡谷」里广播「前进两格」。' };
+      } else {
+        report = noteReport(world, actor, key, receivers);
+        if (report.ok) world.relay.loop = loop;
+      }
+      if (!report.ok) world.error ||= report.message;
+    }
+    report ??= dispatchAirSupport(actor, key, id) ?? noteReport(world, actor, key, receivers);
     record('send', actor, nameOf(actor) + '广播' + signal + '。');
     if (!report.ok) record('notice', actor, signal + (report.suppress ? '暂未送达。' : '暂不计入报到。') + report.message);
     if (report.suppress) return false;
+    if (world.board.canyon && key === 'atPosition') {
+      received.add('foot');
+      if (!receivers.includes('foot')) record('receive', 'foot', '士兵收到本轮「安全」回报。');
+    }
     if (report.duplicate) {
       record('notice', actor, signal + '已计入报到，重复发送仍算一路。');
     }
@@ -423,6 +460,12 @@ const runner = createEventRunner({
       record('receive', target, nameOf(target) + '收到' + signal + '。');
     }
     return report;
+  },
+  onScriptEnd(actor, _trace, root) {
+    if (actor === 'tank' && world.board.canyon && blockKey(root, describe(root.type)) === 'advance' &&
+        world.relay.issued > world.relay.acknowledged) {
+      world.error ||= world.relay.reportError || '坦克停下了，还没有广播本轮「安全」回报。';
+    }
   },
   onReceiveAll(actor, key, pending) {
     const detail = pending.length ? '，还在等「' + messageName(level, pending[0]) + '」。' : '，两条消息齐了，开始行动。';
