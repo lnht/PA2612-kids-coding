@@ -17,7 +17,7 @@ import sand from './assets/stage/sand.webp';
 import river from './assets/stage/river.webp';
 import mound from './assets/stage/mound.webp';
 import { radarIcon } from '../../program-modules/toy-icons.js';
-import unknown from './assets/stage/mystery-card.webp';
+import mysteryCard from './assets/stage/mystery-card-plane-tank-3d.webp';
 import heading from './assets/stage/heading.webp';
 import greenTeam from './assets/stage/green-team.webp';
 import redTeam from './assets/stage/red-team.webp';
@@ -33,9 +33,9 @@ export const stageArt = {
     green: { foot: piece(soldier), tank: piece(tank), launcher: piece(launcher), helicopter: piece(helicopter), scout: piece(scout) },
     red: { foot: piece(redSoldier, 'west'), tank: piece(redTank), launcher: piece(redLauncher, 'west'), helicopter: piece(redHelicopter), scout: piece(redScout, 'west') },
   },
-  flag,
+  flag, mysteryCard,
   paint: {
     bridge, 'build-pad': buildPad, gravel, 'gravel-alt': gravelAlt, sand, river, mound, radar: radarIcon,
-    unknown, heading, 'green-team': greenTeam, 'red-team': redTeam, shell, missile,
+    heading, 'green-team': greenTeam, 'red-team': redTeam, shell, missile,
   },
 };

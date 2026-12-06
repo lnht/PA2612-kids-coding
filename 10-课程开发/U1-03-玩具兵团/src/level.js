@@ -30,6 +30,8 @@ const messages = {
   supportMystery1: ['支援 ?-1', 'supportMystery1'],
   supportMystery2: ['支援 ?-2', 'supportMystery2'],
   southClear: ['南路目标已清除', 'southClear'],
+  tankReady: ['坦克任务完成', 'tankReady'],
+  launcherReady: ['导弹车任务完成', 'launcherReady'],
 };
 
 const options = (count, label) => Array.from({ length: count }, (_, index) => {
@@ -38,9 +40,11 @@ const options = (count, label) => Array.from({ length: count }, (_, index) => {
 });
 const action = (name, text, icon, key) => ({ type: 'toy_' + name, text, icon, key, kind: 'action', cat: 'act' });
 const hitDirections = ['east', 'north', 'south', 'west'].map((key) => ['向' + directions[key].label, key]);
+export const messageName = (level, key) => level.messageLabels?.[key] ?? messages[key]?.[0] ?? key;
 
 function definitionsFor(level) {
-  const signals = level.signals.map((key) => messages[key]);
+  const signals = level.signals.map((key) => [messageName(level, key), key]);
+  const checkpoints = level.board.checkpoints ?? {};
   const questions = (level.board.hides ?? []).map((cell) => ['?-' + questionNumber(level.board, cell), cell]);
   return [
     { type: 'toy_start', text: '开始', icon: startIcon, kind: 'start', cat: 'start' },
@@ -56,13 +60,18 @@ function definitionsFor(level) {
       columns: options(level.board.columns, (index) => String(index + 1)),
     } },
     ...(questions.length ? [
-      { ...action('radar', '呼叫雷达探测', radarIcon, 'radar'), cat: 'start', targets: questions, alwaysChooseTarget: true },
+      { ...action('radar', '呼叫雷达探测', radarIcon, 'radar'), targets: questions, alwaysChooseTarget: true },
       { type: 'toy_radar_result', text: '雷达探测结果', icon: radarIcon, kind: 'condition', cat: 'cond', key: 'radarResult',
         targets: questions, values: [['敌坦', 'tank'], ['敌机', 'plane']], alwaysChooseTarget: true },
     ] : []),
     action('flag', '夺旗', flagIcon, 'flag'),
     { type: 'toy_broadcast', text: '广播', icon: broadcastIcon, kind: 'broadcast', cat: 'start', messages: signals },
     { type: 'toy_receive', text: '当收到', icon: receiveIcon, kind: 'receive', cat: 'start', messages: signals },
+    ...(level.blocks.includes('receive_all') ? [{
+      type: 'toy_receive_all', text: '当收到', icon: receiveIcon, kind: 'receiveAll', cat: 'start',
+      messages: [...signals].sort(([, a], [, b]) =>
+        Number(Object.hasOwn(checkpoints, b)) - Number(Object.hasOwn(checkpoints, a))),
+    }] : []),
     { type: 'toy_if', text: '如果', icon: choiceIcon, compact: true, kind: 'if', cat: 'ctrl', singleBranch: true },
     { type: 'toy_if_else', text: '如果', icon: choiceIcon, compact: true, kind: 'if', cat: 'ctrl', conditionOnNextLine: true },
     { type: 'toy_repeat', text: '重复', icon: repeatIcon, kind: 'repeat', cat: 'ctrl' },
@@ -80,10 +89,15 @@ const chapter = (name, items) => items.map((level, index) => ({
   positionLabel: '第 ' + (index + 1) + '/' + items.length + (name === '正式' ? ' 关' : ' 训练关'),
 }));
 export const levels = [...chapter('训练', tutorials), ...chapter('正式', missions)].map((level, index) => ({ ...level, index: index + 1 }));
-export const messageName = Object.fromEntries(Object.values(messages).map(([name, key]) => [key, name]));
 export const roleNames = { foot: '士兵', tank: '坦克', tank2: '坦克2', launcher: '导弹车' };
 
-export const definitions = Array.from(new Map(levels.flatMap((level) => definitionsFor(level).map((item) => {
+export const definitions = Array.from(new Map(levels.flatMap((level) => definitionsFor(level).flatMap((item) => {
   const type = typeFor(level, item.type);
-  return [type, { ...item, type }];
+  const entries = [[type, { ...item, type }]];
+  if (item.messages && level.retiredSignals?.length) {
+    const legacyType = typeFor(level, item.type, true);
+    const legacySignals = level.retiredSignals.map((key) => [messageName(level, key), key]);
+    entries.push([legacyType, { ...item, type: legacyType, messages: [...item.messages, ...legacySignals] }]);
+  }
+  return entries;
 }))).values());

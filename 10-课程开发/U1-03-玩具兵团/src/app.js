@@ -2,14 +2,14 @@ import * as Blockly from 'blockly/core';
 import {
   registerBlocks, buildToolbox, THEME, createProgramWorkspace, applyGreenCourseTheme, createGreenEditor,
   bindProgramDelete, openCourseStorage, createProgramPreview, sizeProgramPreview, blockKey,
-  fingerprintOf, createEventRunner, icon, modal, openLessonPicker,
+  compile, fingerprintOf, createEventRunner, icon, modal, openLessonPicker,
   openLessonWin, renderLessonTopbar, updateLessonStars,
 } from '../../lesson-kit/index.js';
 import { definitions, levels, messageName, roleNames } from './level.js';
 import { currentRank } from './campaign.js';
 import { coordinateFields, scopedBlock, typeFor, upgradeCoordinates } from './levels/scripts.js';
-import { actorType, applyAction, canFireMissile, createWorld, directions, enemyNames, inspect,
-  missileLaneWarning, noteReport, questionName } from './world.js';
+import { actorType, applyAction, canFireMissile, cellAt, colOf, createWorld, directions, enemyNames, inspect,
+  missileLaneWarning, noteReport, questionName, rowOf } from './world.js';
 import { judge } from './levels/judge.js';
 import { renderCourseMap, renderHelp, renderPickerLevels, renderTask } from './pages.js';
 import { mountRadioPractice } from './radio-practice.js';
@@ -62,6 +62,8 @@ const trace = [];
 const received = new Set();
 const previews = new Map();
 const radioPractices = new Map();
+const programParents = new Map();
+const radarDecisions = new Map();
 let route, level, stage, world, workspace, active, blamed, verdict, runSignature, timer, helpDialog, pendingEffect;
 let starterBlock, aimingBlock;
 let awaitingFinish = false;
@@ -88,7 +90,7 @@ const namesForStage = () => Object.fromEntries(level.roles.map((actor) => [actor
 // A nested condition with two icons must still fit a four-role lane on narrow screens.
 const baseMinScale = () => ({ 4: 0.30, 3: 0.40 }[level.roles.length] ?? 0.50);
 const actorAt = (x) => level.roles[Math.min(Math.max(Math.floor(x / layout.width), 0), level.roles.length - 1)];
-const isEventRoot = (block) => ['start', 'receive'].includes(describe(block.type)?.kind);
+const isEventRoot = (block) => ['start', 'receive', 'receiveAll'].includes(describe(block.type)?.kind);
 const starterGuidance = () => level.starterActor
   ? '把第一条指令接到' + nameOf(level.starterActor) + '的「开始」下面。'
   : '从「事件」拖一个「开始」到你选的角色泳道，再接上它的第一条指令。';
@@ -174,7 +176,7 @@ function setPalette(open) {
 
 function signature(scripts = programScripts()) {
   return JSON.stringify(scripts.map(({ root, actor }) =>
-    [actor, root.isEnabled(), blockKey(root, describe(root.type)), JSON.parse(fingerprintOf(workspace, describe, root))]),
+    [actor, root.type, root.isEnabled(), blockKey(root, describe(root.type)), JSON.parse(fingerprintOf(workspace, describe, root))]),
   (key, value) => key === 'id' ? undefined : value);
 }
 
@@ -324,10 +326,45 @@ function recordLoopMove(actor, id, path) {
   }
 }
 
+function insideRadarDecision(id, actor, cell, enemy) {
+  return programParents.get(id)?.some(({ id: condition, branch }) => {
+    const decision = radarDecisions.get(condition);
+    return decision?.actor === actor && decision.cell === cell && decision.enemy === enemy && branch === decision.pass;
+  });
+}
+
+function dispatchAirSupport(actor, signal, id) {
+  const cell = world.board.airSupport?.[signal];
+  if (!cell) return;
+  const name = questionName(world.board, cell);
+  if (actor !== 'tank' || !insideRadarDecision(id, actor, cell, 'plane')) {
+    const message = '请让坦克用雷达条件确认' + name + '是飞机，再发这条攻击口令。';
+    world.blockedOrders.set(signal, message);
+    return { ok: false, suppress: true, message };
+  }
+  world.blockedOrders.delete(signal);
+  return { ok: true, airSupportCell: cell };
+}
+
 const runner = createEventRunner({
   describe,
-  onExec(actor, key, amount, id, target) {
+  onExec(actor, key, amount, id, target, event) {
     active = actor;
+    if (world.board.airSupport) {
+      if (key === 'shell' && actor === 'tank' && Object.hasOwn(directions, target)) {
+        const pos = world.actors[actor].cell;
+        const { dr, dc } = directions[target];
+        const cell = cellAt(rowOf(pos) + dr, colOf(pos) + dc);
+        if (world.radar.get(cell) === 'tank' && !insideRadarDecision(id, actor, cell, 'tank')) {
+          return { ok: false, message: '把开炮积木放进确认' + questionName(world.board, cell) + '是坦克的判断分支。' };
+        }
+      }
+      if (key === 'missile' && canFireMissile(world.board, actor) && event?.airSupportCell !== target) {
+        return { ok: false, message: event?.airSupportCell ? '导弹要瞄准口令指定的' +
+          questionName(world.board, event.airSupportCell) + '（' + event.airSupportCell + '）。' :
+          '先让导弹车收到坦克的攻击口令，再发射导弹。' };
+      }
+    }
     const result = applyAction(world, actor, key, amount, target);
     if (result.ok) {
       let motion, during;
@@ -347,13 +384,16 @@ const runner = createEventRunner({
     }
     return result;
   },
-  onCond(actor, key, target, _id, value, event) {
+  onCond(actor, key, target, id, value, event) {
     active = actor;
     const result = inspect(world, actor, key, target, value, event);
     if (!result.ok) return result;
     if (world.tactics && key === 'radarResult') world.tactics.usedRadarDecision = true;
+    if (world.board.airSupport && key === 'radarResult') {
+      radarDecisions.set(id, { actor, cell: target, enemy: result.enemy, pass: result.pass });
+    }
     const checked = key === 'tankAtExit' ? '查看坦克是否到达出口' :
-      key === 'lastReport' ? '查看「' + messageName[target] + '」是不是第二份回执' :
+      key === 'lastReport' ? '查看「' + messageName(level, target) + '」是不是第二份回执' :
       '判断' + questionName(world.board, target) + '是不是' + enemyNames[value];
     record('check', actor, nameOf(actor) + checked + '，条件' + (result.pass ? '成立。' : '不成立。'));
     return result.pass;
@@ -363,10 +403,10 @@ const runner = createEventRunner({
     active = actor;
     record('repeat', actor, nameOf(actor) + '开始第 ' + count + ' 次重复，共 ' + target + ' 次。');
   },
-  onMessage(actor, key, receivers) {
+  onMessage(actor, key, receivers, id) {
     active = actor;
-    const signal = '「' + messageName[key] + '」';
-    const report = noteReport(world, actor, key, receivers);
+    const signal = '「' + messageName(level, key) + '」';
+    const report = dispatchAirSupport(actor, key, id) ?? noteReport(world, actor, key, receivers);
     record('send', actor, nameOf(actor) + '广播' + signal + '。');
     if (!report.ok) record('notice', actor, signal + (report.suppress ? '暂未送达。' : '暂不计入报到。') + report.message);
     if (report.suppress) return false;
@@ -378,6 +418,11 @@ const runner = createEventRunner({
       record('receive', target, nameOf(target) + '收到' + signal + '。');
     }
     return report;
+  },
+  onReceiveAll(actor, key, pending) {
+    const detail = pending.length ? '，还在等「' + messageName(level, pending[0]) + '」。' : '，两条消息齐了，开始行动。';
+    if (!pending.length) received.add(actor);
+    record('receive-all', actor, nameOf(actor) + '收到「' + messageName(level, key) + '」' + detail);
   },
   onError(actor, message, blockId) {
     active = actor;
@@ -453,6 +498,8 @@ function resetRun(scenario = level.scenarios[0]) {
   awaitingFinish = false;
   stage.reset();
   world = createWorld(level.board, scenario);
+  programParents.clear();
+  radarDecisions.clear();
   received.clear();
   trace.length = 0;
   active = blamed = verdict = runSignature = undefined;
@@ -491,10 +538,45 @@ function prepareRun() {
     render();
     return false;
   }
+  if (level.routeBlockLimit) {
+    const routeBlocks = scripts.filter(({ root, actor }) => actor === 'tank' && root.isEnabled())
+      .flatMap(({ root }) => compile(workspace, describe, root))
+      .filter(({ op, key }) => op === 'repeat' || (op === 'action' && Object.hasOwn(directions, key)));
+    if (routeBlocks.length > level.routeBlockLimit) {
+      resetRun();
+      blamed = routeBlocks[level.routeBlockLimit].id;
+      verdict = { ok: false, text: '坦克用了 ' + routeBlocks.length + ' 个行进积木，最多 ' +
+        level.routeBlockLimit + ' 个。把每一级的两步放进同一个「重复」。' };
+      status = 'failed';
+      render();
+      return false;
+    }
+  }
+  const duplicate = scripts.find(({ root }) => {
+    const definition = describe(root.type);
+    if (definition?.kind !== 'receiveAll' || !root.isEnabled() || !root.getNextBlock()) return false;
+    const [first, second] = blockKey(root, definition);
+    return first === second;
+  });
+  if (duplicate) {
+    resetRun();
+    blamed = duplicate.root.id;
+    verdict = { ok: false, text: '请在「当收到……和……」里选择两条不同的消息。' };
+    status = 'failed';
+    render();
+    return false;
+  }
   const current = signature(scripts);
   if (status === 'idle' || verdict || current !== runSignature) {
     const index = level.scenarios.length > 1 ? Math.floor(Math.random() * level.scenarios.length) : 0;
     resetRun(level.scenarios[index]);
+    if (world.board.airSupport) {
+      for (const { root } of scripts) {
+        for (const { id, parents } of compile(workspace, describe, root)) {
+          if (id) programParents.set(id, parents);
+        }
+      }
+    }
     runner.load(workspace, scripts);
     runSignature = current;
   }
@@ -541,7 +623,7 @@ function stepRun() {
     return;
   }
   const started = performance.now();
-  const ended = runner.step() === 'end';
+  const ended = runner.step() === 'end' || (level.finishOnFlag && world.flagTaken);
   const advance = () => {
     if (ended) {
       awaitingFinish = status === 'paused';

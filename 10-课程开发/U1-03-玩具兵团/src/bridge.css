@@ -107,15 +107,18 @@
   font-weight: 780; font-size: clamp(9px, 1vw, 12px);
 }
 .board-contact[data-contact="unknown"] {
-  margin: 4%; background: var(--stage-unknown) center / contain no-repeat;
-  color: #b5302c; font-size: clamp(16px, 2vw, 27px);
+  margin: 4%; border-radius: min(14%, 6px); container-type: inline-size;
 }
-.board-contact[data-contact="unknown"] strong { transform: translateY(-5%); text-shadow: 0 1px #fff5e4; }
+.mystery-card { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: inherit; }
 .question-number {
   position: absolute; right: 0; top: 0; display: grid; place-items: center;
   min-width: clamp(12px, 1.4vw, 17px); padding-inline: 2px; height: clamp(12px, 1.4vw, 17px);
   border-radius: 5px; background: #fff3de; color: #9e3227; border: 1px solid #c98d74;
   font: 800 clamp(9px, .9vw, 13px)/1 sans-serif;
+}
+.board-contact[data-contact="unknown"] .question-number {
+  top: -1px; right: -1px; min-width: 0; width: clamp(7px, 37cqi, 16px); height: clamp(7px, 37cqi, 16px);
+  padding: 0; border-radius: 33%; font-size: clamp(7px, 29cqi, 12px);
 }
 .board-marker.station {
   z-index: 2; margin: 6%; display: grid; place-items: end center; border: 1px dashed #688a5b;
