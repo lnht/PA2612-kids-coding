@@ -22,7 +22,7 @@ const lessonData = {
   hill: ['hill', 'hill'],
   'stair-hill': ['stair-hill', 'stairHill'],
   'ridge-pass': ['extensions', 'ridgePass'],
-  'switched-targets': ['extensions', 'switchedTargets'],
+  'canyon-relay': ['extensions', 'canyonRelay'],
   summit: ['summit', 'summit'],
   'final-flag': ['extensions', 'finalFlag'],
 };
@@ -62,10 +62,17 @@ async function verifyRules() {
   const { applyAction, createWorld, inspect, noteReport, boardCells } = await import('./src/world.js');
   const { harbor } = await import('./src/levels/harbor.js');
   const { hill } = await import('./src/levels/hill.js');
+  const { ridgePass } = await import('./src/levels/extensions.js');
   const { summit } = await import('./src/levels/summit.js');
   const { judge } = await import('./src/levels/judge.js');
   const run = (world, actor, action, target) => applyAction(world, actor, action, undefined, target);
   const go = (world, actor, heading, amount) => applyAction(world, actor, heading, amount);
+  const canyon = createWorld(ridgePass.board, ridgePass.scenarios[0]);
+  assert.equal(inspect(canyon, 'foot', 'outOfCanyon').pass, false);
+  for (const [cell, outside] of [['C4', false], ['B4', false], ['B5', false], ['A5', true], ['B5', false]]) {
+    canyon.actors.foot.cell = cell;
+    assert.equal(inspect(canyon, 'foot', 'outOfCanyon').pass, outside, cell);
+  }
   const crossing = createWorld(harbor.board, harbor.scenarios[0]);
   assert.match(run(crossing, 'foot', 'build').message, /先走到架桥区/);
   assert.match(run(crossing, 'tank', 'build').message, /士兵/);
@@ -485,8 +492,8 @@ async function verifyTaskPages(page) {
     hill: ['条件怎么走'],
     'stair-hill': ['循环怎么走'],
     summit: ['条件怎么走'],
-    'ridge-pass': ['循环怎么走'],
-    'switched-targets': ['条件怎么走'],
+    'ridge-pass': ['循环怎么走', '条件怎么走'],
+    'canyon-relay': ['条件怎么走'],
     'final-flag': ['循环怎么走', '条件怎么走'],
   };
   await page.setViewport({ width: 1024, height: 768 });
@@ -525,7 +532,7 @@ async function verifyTaskPages(page) {
     for (const [cell, surface] of terrain) {
       const column = Number(cell.slice(1)) - 1;
       const expected = column === board.river ? 'river' : board.hills?.includes(cell) ? 'hill' :
-        board.canyon?.path.includes(cell) ? 'canyon' : 'gravel';
+        board.canyon?.cells.includes(cell) ? 'canyon' : 'gravel';
       assert.equal(surface, expected, id + ' ' + cell);
     }
     const initialSides = await page.$$eval('#taskStage .board-unit', (nodes) =>
@@ -537,6 +544,11 @@ async function verifyTaskPages(page) {
       ...(id === 'wrong-radio' ? ['先猜，再单步看'] : []), '用哪些程序模块', '棋盘约定', '先想一想',
     ]);
     assert.ok(await page.$eval('#taskPage .task-goal', (node) => node.textContent.trim()));
+    if (board.canyon) {
+      assert.deepEqual(terrain.filter(([, kind]) => kind === 'canyon').map(([cell]) => cell), ['B4', 'B5', 'C3', 'C4', 'D2', 'D3', 'E1', 'E2']);
+      assert.equal(await page.$eval('#taskStage .canyon-legend', (node) => node.textContent), '峡谷范围');
+      assert.equal(await page.$('#taskStage .station'), null);
+    }
     if (id === 'hill') {
       assert.match(await page.$eval('#taskPage .task-goal', (node) => node.textContent), /一架飞机和一辆坦克.*也可能是两辆坦克/);
     }
@@ -585,7 +597,7 @@ async function verifyTaskPages(page) {
       await page.click('#btnClear');
       assert.equal((await page.$$(workspaceRoots)).length, 0);
     } else {
-      const expectedRole = id === 'stair-hill' ? 'tank' : id === 'two-receivers' ? 'launcher' : 'foot';
+      const expectedRole = ['stair-hill', 'ridge-pass'].includes(id) ? 'tank' : id === 'two-receivers' ? 'launcher' : 'foot';
       const starterId = await page.$eval(starterRoot, (node) => node.dataset.id);
       const savedRoots = await savedRootsFor(page, id);
       assert.equal(savedRoots.length, 1, id);
@@ -966,7 +978,7 @@ async function verifyBroadcastNecessity(page) {
 }
 
 async function verifyCampaignRules(page) {
-  const { chain, go, target, step, broadcast, receive, scopedBlock, typeFor } = await import('./src/levels/scripts.js');
+  const { chain, go, target, step, broadcast, scopedBlock, typeFor } = await import('./src/levels/scripts.js');
   let currentLevel;
   const originalMedia = await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
   await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
@@ -1065,100 +1077,68 @@ async function verifyCampaignRules(page) {
   assert.match(await summary(page), /还有红方棋子/);
   console.log('PASS 双路破阵的坦克与士兵解法、旧回报存档及夺旗门槛');
 
-  const canyonBody = (blocks) => script(blocks, 'pass-start').next.block.inputs.DO;
-  await visit('ridge-pass', () => {});
-  await stepToEnd(page, 'passed');
-  assert.equal(await actor(page, 'tank'), 'A5');
-  assert.equal(await actor(page, 'foot'), 'A6');
-  assert.equal((await readEventNames(page, 'receive')).filter((text) => text.includes('收到本轮「安全」')).length, 3);
-  assert.equal((await readEventNames(page, 'check')).filter((text) => text.includes('「安全」，条件成立')).length, 3);
-  const quietChecks = (await readEventNames(page, 'no_action')).length;
-  const convoyMoves = await page.$$eval('.bridge-log [data-event="east"], .bridge-log [data-event="north"], .bridge-log [data-event="receive"]',
-    (nodes) => nodes.map(({ textContent }) => textContent));
-  const round = ['坦克收到「前进两格」。', '坦克向右移动 1 格。', '坦克向上移动 1 格。',
-    '士兵收到本轮「安全」回报。', '士兵向右移动 1 格。', '士兵向上移动 1 格。'];
-  assert.deepEqual(convoyMoves, [...round, ...round, ...round, '士兵向右移动 2 格。', '士兵向上移动 1 格。']);
+  const canyonBody = (blocks) => script(blocks, 'pass-tank-start').next.block.inputs.DO;
+  const verifyCanyon = async (id, message, edit = () => {}) => {
+    await visit(id, edit);
+    await stepToEnd(page, 'passed');
+    assert.equal(await actor(page, 'tank'), 'A6');
+    assert.equal(await actor(page, 'foot'), 'B6');
+    assert.equal((await readEventNames(page, 'receive')).filter((text) => text === '士兵收到「' + message + '」。').length, 4);
+    const moves = await page.$$eval('.bridge-log [data-event="east"], .bridge-log [data-event="north"], .bridge-log [data-event="south"]',
+      (items) => items.map((item) => item.textContent));
+    const round = ['坦克向上移动 1 格。', '坦克向右移动 1 格。', '士兵向右移动 1 格。', '士兵向上移动 1 格。'];
+    assert.deepEqual(moves, [...round, ...round, ...round, ...round, '士兵向下移动 1 格。', '士兵向右移动 1 格。']);
+    assert.deepEqual((await readEventNames(page, 'check')).filter((text) => text.startsWith('士兵'))
+      .map((text) => text.endsWith('条件成立。')), [false, false, false, true]);
+  };
+  await verifyCanyon('ridge-pass', '跟上');
+  assert.deepEqual((await readEventNames(page, 'check')).filter((text) => text.startsWith('坦克'))
+    .map((text) => text.endsWith('条件成立。')), [false, false, false, false, true]);
+  await verifyCanyon('canyon-relay', '安全');
+  assert.equal((await readEventNames(page, 'send')).filter((text) => text.includes('士兵广播')).length, 4);
 
-  await visit('ridge-pass', (blocks) => { script(blocks, 'pass-tank').fields.MESSAGE = 'atPosition'; });
+  await visit('ridge-pass', (blocks) => setTail(blocks, 'pass-tank-start', go('north', 1), go('east', 1), broadcast('atPosition')));
   await stepToEnd(page, 'failed');
-  assert.match(await summary(page), /请让坦克用「当收到 前进两格」接收口令/);
-  assert.equal(await actor(page, 'foot'), 'E1');
-  await visit('ridge-pass', (blocks) => setTail(blocks, 'pass-start', broadcast('advance')));
-  await stepToEnd(page, 'failed');
-  assert.match(await summary(page), /请在同一个「重复到 士兵已出峡谷」里广播/);
-  assert.equal(await actor(page, 'tank'), 'D2');
-  await visit('ridge-pass', (blocks) => {
-    canyonBody(blocks).block.next = { block: chain(
-      step('no_action'), step('no_action'), step('no_action'), go('east', 1),
-    ) };
-  });
-  await stepToEnd(page, 'failed');
-  assert.match(await summary(page), /先检查本轮「安全」回报/);
-  await visit('ridge-pass', (blocks) => {
-    delete canyonBody(blocks).block.next.block.next;
-    blocks.push({ ...scopedBlock(currentLevel, chain(receive('atPosition'), go('east', 1), go('north', 1))),
-      id: 'script-pass-follow', data: 'foot', x: 12, y: 280 });
-  });
-  await stepToEnd(page, 'failed');
-  assert.match((await readEventNames(page, 'blocked')).join(''), /跟上的两步放在发令的同一个/);
-  assert.equal(await actor(page, 'foot'), 'E1');
-
-  await visit('ridge-pass', (blocks) => { script(blocks, 'pass-tank').next.block.fields.AMOUNT = 2; });
-  await stepToEnd(page, 'failed');
-  assert.match(await summary(page), /每轮沿台阶向右一格、向上一格/);
-  await visit('ridge-pass', (blocks) => setTail(blocks, 'pass-tank', broadcast('atPosition'), go('east', 1), go('north', 1)));
-  await stepToEnd(page, 'failed');
-  assert.match(await summary(page), /走完本段再回报「安全」/);
-  assert.match((await readEventNames(page, 'notice')).join(''), /走完本段再回报「安全」/);
-  assert.equal(await actor(page, 'foot'), 'E1');
-  await visit('ridge-pass', (blocks) => setTail(blocks, 'pass-tank', go('east', 1), go('north', 1)));
-  await stepToEnd(page, 'failed');
-  assert.match(await summary(page), /还没有广播本轮「安全」回报/);
-  assert.equal(await actor(page, 'foot'), 'E1');
+  assert.match(await summary(page), /放在同一个「重复到 已出峡谷」里/);
   await visit('ridge-pass', (blocks) => {
     const body = canyonBody(blocks);
-    body.block = body.block.next.block.next.block;
+    body.block = { ...scopedBlock(currentLevel, broadcast('atPosition')), next: { block: body.block } };
   });
   await stepToEnd(page, 'failed');
-  assert.match(await summary(page), /先等到本轮「安全」回报/);
-  await visit('ridge-pass', (blocks) => { delete canyonBody(blocks).block.next.block.next.block.next; });
+  assert.match(await summary(page), /走完本段再发通知/);
+  await visit('ridge-pass', (blocks) => { delete canyonBody(blocks).block.next.block.next; });
+  await stepToEnd(page, 'failed');
+  assert.match(await summary(page), /先回报本段走完/);
+  assert.equal(await actor(page, 'foot'), 'E1');
+  await visit('ridge-pass', (blocks) => { blocks.splice(blocks.indexOf(script(blocks, 'pass-foot-follow')), 1); });
+  await stepToEnd(page, 'failed');
+  assert.match(await summary(page), /让士兵用一段「当收到」/);
+  const addCanyonTail = (blocks, ...commands) => {
+    const branch = script(blocks, 'pass-foot-follow').next.block.next.block.next.block;
+    branch.next = { block: chain(...commands) };
+  };
+  await verifyCanyon('ridge-pass', '跟上', (blocks) => addCanyonTail(blocks, step('no_action')));
+  await visit('ridge-pass', (blocks) => addCanyonTail(blocks, step('no_action'), step('no_action')));
+  await stepToEnd(page, 'failed');
+  assert.match(await summary(page), /上一段程序还在运行，没接到这次通知/);
+  assert.equal(await actor(page, 'foot'), 'D2');
+
+  await visit('canyon-relay', (blocks) => setTail(blocks, 'relay-start', go('east', 1)));
+  await stepToEnd(page, 'failed');
+  assert.match(await summary(page), /把士兵跟上的两步接在坦克通知的「当收到」下面/);
+  await visit('canyon-relay', (blocks) => setTail(blocks, 'relay-tank-follow', go('north', 1), go('east', 1)));
+  await stepToEnd(page, 'failed');
+  assert.match(await summary(page), /还有一段没有走完并回报/);
+  await visit('canyon-relay', (blocks) => setTail(blocks, 'relay-foot-follow', go('east', 1), broadcast('advance')));
   await stepToEnd(page, 'failed');
   assert.match(await summary(page), /跟完本段的两步/);
-  assert.equal(await actor(page, 'foot'), 'E2');
-  await visit('ridge-pass', (blocks) => setTail(blocks, 'pass-start', step('flag')));
-  await stepToEnd(page, 'failed');
-  assert.match(await summary(page), /先走到旗台/);
 
-  await visit('ridge-pass', (blocks) => {
-    const loop = script(blocks, 'pass-start').next.block;
-    loop.next = { block: chain(go('east', 1), go('east', 1), go('north', 1), step('flag')) };
+  await verifyCanyon('canyon-relay', '安全', (blocks) => {
+    const root = script(blocks, 'relay-start');
+    root.next = { block: { type: 'toy_no_action', next: root.next } };
   });
-  await stepToEnd(page, 'passed');
-  assert.equal(await actor(page, 'foot'), 'A6');
-  await visit('ridge-pass', (blocks) => {
-    const first = script(blocks, 'pass-start');
-    first.next = { block: { type: 'toy_no_action', next: first.next } };
-  });
-  await stepToEnd(page, 'passed');
-  assert.equal(await actor(page, 'tank'), 'A5');
-  assert.equal(await actor(page, 'foot'), 'A6');
-  assert.equal((await readEventNames(page, 'no_action')).length, quietChecks + 1);
-  console.log('PASS 第 5 关阶梯接力、真实等待、路线与循环判定、出谷后的替代走法');
-
-  await visit('switched-targets', (blocks) => {
-    setTail(blocks, 'switch-north-tank', go('east', 1), go('north', 1), go('east', 3), target('shell', 'south'),
-      { ...script(blocks, 'switch-north-tank').next.block.next.block.next.block });
-  });
-  await sampleNextRun(page, 0);
-  await stepToEnd(page, 'passed');
-  assert.equal(await actor(page, 'tank'), 'A5');
-  await visit('switched-targets', (blocks) => {
-    const southHit = script(blocks, 'switch-south-support').next.block;
-    southHit.fields = { COORD_ROW: 'B', COORD_COLUMN: '5' };
-  });
-  await sampleNextRun(page, 0);
-  await stepToEnd(page, 'failed');
-  assert.match(await summary(page), /没有敌人/);
+  assert.equal((await readEventNames(page, 'no_action')).length, 1);
+  console.log('PASS 两关峡谷接力、四次有效回报、缺报、早报、抢走、漏接与替代程序');
 
   for (const sample of [0, .75]) {
     for (const northFirst of [false, true]) {
@@ -1629,7 +1609,7 @@ async function verifyOldProgress(page) {
   const ridgeMigration = await page.evaluate(() => JSON.parse(localStorage.getItem('toy-brigade-u1-03-v1')));
   assert.equal(ridgeMigration.stars['ridge-pass'], 2);
   assert.equal(ridgeMigration.previousDrafts['ridge-pass'].at(-1).blocks.blocks[0].id, 'old-ridge-start');
-  assert.equal(ridgeMigration.drafts['ridge-pass'].levelVersion, 2);
+  assert.equal(ridgeMigration.drafts['ridge-pass'].levelVersion, 3);
   assert.equal((await savedRootsFor(page, 'ridge-pass')).length, 1);
   await verifyOldFinalDraft(page);
   console.log('PASS 换版保留已得星星和兼容草稿，旧关草稿备份，按新版重新验证');
@@ -1657,6 +1637,41 @@ async function verifyOldFinalDraft(page) {
   assert.equal(await page.$eval('.campaign-rank', (node) => node.textContent), '少将');
   assert.equal((await page.$$('#stage .bridge-cell')).length, 54);
   assert.ok(await page.$('.blocklyFlyout .toy_missile_final-flag'));
+}
+
+async function verifyReplacedSixth(page) {
+  const oldDraft = { blocks: { languageVersion: 0, blocks: [{ type: 'toy_start', id: 'old-sixth', data: 'foot' }] } };
+  const previous = await page.evaluate((draft) => {
+    const key = 'toy-brigade-u1-03-v1';
+    const previous = localStorage.getItem(key);
+    localStorage.setItem(key, JSON.stringify({
+      rulesVersion: 1, last: 'switched-targets', stars: { 'switched-targets': 3 }, drafts: { 'switched-targets': draft },
+    }));
+    history.replaceState(null, '', '#switched-targets/code');
+    return previous;
+  }, oldDraft);
+  await page.reload();
+  await page.waitForSelector('#mapPage:not([hidden]) .campaign-map');
+  assert.equal(new URL(page.url()).hash, '#map');
+  assert.equal(await page.$('#mapPage a[href="#switched-targets"]'), null);
+  assert.equal(await page.$eval('.campaign-card[data-level="canyon-relay"]', (card) => card.dataset.earned), 'false');
+  assert.equal(await page.$eval('.campaign-rank', (node) => node.textContent), '上校');
+  assert.equal(await page.$eval('#totalCount', (node) => node.textContent), '3');
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('toy-brigade-u1-03-v1')));
+  assert.equal(saved.drafts['switched-targets'], undefined);
+  assert.deepEqual(saved.previousDrafts['switched-targets'], [oldDraft]);
+
+  await page.goto(candidate + '#canyon-relay/code');
+  await loadSavedFixture(page, 'canyon-relay');
+  const reward = await stepToEnd(page, 'passed');
+  assert.equal(reward.gain, '本关已获 3 颗星');
+  assert.equal(reward.rank, '当前军衔 上校');
+  assert.equal(await page.$eval('#totalCount', (node) => node.textContent), '3');
+  await page.goto(candidate + '#map');
+  await page.waitForSelector('.campaign-card[data-level="canyon-relay"][data-earned="true"]');
+  await page.evaluate((previous) => localStorage.setItem('toy-brigade-u1-03-v1', previous), previous);
+  await page.reload();
+  console.log('PASS 旧第 6 关从地图移除且草稿归档，旧星和军衔保留，新关独立通关、奖励只计一次');
 }
 
 async function verifyRetiredMission(page) {
@@ -1693,7 +1708,7 @@ async function verifyRetiredMission(page) {
   assert.deepEqual(await page.$$eval(picker + ' [data-chapter="mission"] [data-level]', (cards) =>
     cards.map((card) => [card.dataset.level, card.querySelector('.picker-level-order').textContent])), [
     ['two-routes', '第 1 关'], ['two-orders', '第 2 关'], ['hill', '第 3 关'], ['stair-hill', '第 4 关'],
-    ['ridge-pass', '第 5 关'], ['switched-targets', '第 6 关'], ['summit', '第 7 关'], ['final-flag', '第 8 关'],
+    ['ridge-pass', '第 5 关'], ['canyon-relay', '第 6 关'], ['summit', '第 7 关'], ['final-flag', '第 8 关'],
   ]);
   console.log('PASS 打通渡口旧链接回到地图，选关已移除并重新编号，旧星星和草稿保留在存档');
 }
@@ -1794,6 +1809,7 @@ async function main() {
     await verifySummitLayout(page);
     await verifyMissilePickerAndRun(page);
     await verifyOldProgress(page);
+    await verifyReplacedSixth(page);
     await verifyRetiredMission(page);
     assert.deepEqual(errors, []);
     assert.deepEqual(network, []);

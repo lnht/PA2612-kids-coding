@@ -97,12 +97,15 @@
   background-size: 84% 84%, 100% 100%;
   box-shadow: inset 0 0 0 1px #c7a76c69, inset 0 1px 1px #ffebb5;
 }
-.bridge-cell.canyon {
-  background-color: #dcc891;
-  background-image: linear-gradient(#a8722826, #a8722826), var(--stage-sand);
-  background-size: 100% 100%;
-  box-shadow: inset 0 0 0 1px #a9864f8f;
+.bridge-cell.canyon, .canyon-legend i {
+  background: repeating-linear-gradient(135deg, #a9cbbd 0 7px, #b5d3c8 7px 14px);
+  box-shadow: inset 0 0 0 1px #4d796b;
 }
+.canyon-legend {
+  grid-area: 3 / 2; display: flex; align-items: center; gap: 6px;
+  margin-top: 8px; color: #31584c; font-size: clamp(12px, 1.25vw, 15px); font-weight: 750;
+}
+.canyon-legend i { width: 16px; height: 16px; border-radius: 4px; }
 .enemy-layer { display: contents; }
 .board-unit.opponent img { filter: drop-shadow(0 2px 2px #652f2450); }
 .board-unit[data-heading="west"] img[data-art-facing="east"],

@@ -25,7 +25,7 @@ export function mountStage(container, board, roles, art, onTarget) {
     const col = colOf(cell);
     const row = rowOf(cell);
     const terrain = col === board.river ? 'river' : board.hills?.includes(cell) ? 'hill' :
-      board.canyon?.path.includes(cell) ? 'canyon' : (row + col) % 2 ? 'gravel alt' : 'gravel';
+      board.canyon?.cells.includes(cell) ? 'canyon' : (row + col) % 2 ? 'gravel alt' : 'gravel';
     return '<div class="bridge-cell ' + terrain + '" data-cell="' + cell + '"></div>';
   });
   const marks = [
@@ -42,7 +42,8 @@ export function mountStage(container, board, roles, art, onTarget) {
     '</div><div class="bridge-board" role="img">' + tiles.join('') + marks.join('') +
     '<div class="enemy-layer"></div>' +
     roles.map((id) => '<div class="board-unit bridge-actor" data-actor="' + id + '" aria-hidden="true">' +
-      pieceImage(art.teams.green[actorType(board, id)]) + '<span class="heading"></span><span class="actor-mark"></span></div>').join('') + '</div>';
+      pieceImage(art.teams.green[actorType(board, id)]) + '<span class="heading"></span><span class="actor-mark"></span></div>').join('') +
+    '</div>' + (board.canyon ? '<div class="canyon-legend"><i aria-hidden="true"></i>峡谷范围</div>' : '');
   if (onTarget) frame.insertAdjacentHTML('beforeend',
     '<div class="target-grid" hidden aria-label="选择导弹坐标">' + cells.map((cell) =>
       '<button type="button" data-target-cell="' + cell + '" style="' + cellStyle(cell) + '" aria-label="导弹坐标 ' + cell +
@@ -113,7 +114,8 @@ export function mountStage(container, board, roles, art, onTarget) {
       (board.hides ? '<span class="radar-status"><i></i>已探明 ' + world.radar.size + '/' + board.hides.length + '</span>' : '') +
       '<span><i class="team ours"></i>绿队</span><span><i class="team theirs"></i>红队</span>' +
       (onTarget ? '<span class="target-hint">点击棋盘选择导弹坐标</span>' : '');
-    field.setAttribute('aria-label', positions.concat(intel, supply, world.flagTaken ? '已夺旗' : '旗台').join('，'));
+    const terrain = board.canyon ? ['峡谷格 ' + board.canyon.cells.join('、')] : [];
+    field.setAttribute('aria-label', positions.concat(intel, terrain, supply, world.flagTaken ? '已夺旗' : '旗台').join('，'));
   }
 
   function pickTarget(cell) {

@@ -9,7 +9,7 @@ import {
 import { definitions, levels, messageName, roleNames } from './level.js';
 import { currentRank } from './campaign.js';
 import { coordinateFields, scopedBlock, typeFor, upgradeCoordinates } from './levels/scripts.js';
-import { actorType, applyAction, canFireMissile, cellAt, colOf, createWorld, directions, enemyNames, inspect,
+import { actorType, applyAction, canFireMissile, canyonRoundCell, cellAt, colOf, createWorld, directions, enemyNames, inspect,
   missileLaneWarning, noteReport, questionName, rowOf } from './world.js';
 import { judge } from './levels/judge.js';
 import { renderCourseMap, renderHelp, renderPickerLevels, renderTask } from './pages.js';
@@ -32,6 +32,7 @@ const scrollbarWidth = 19;
 Blockly.Scrollbar.scrollbarThickness = scrollbarWidth;
 const storage = openCourseStorage('toy-brigade-u1-03-v1');
 const progress = { drafts: {}, stars: {}, last: null, ...storage.read({}) };
+const retiredSixth = 'switched-targets';
 const save = () => storage.write(progress);
 function archiveDraft(id) {
   if (!progress.drafts[id]) return;
@@ -49,6 +50,10 @@ if (progress.rulesVersion !== 1) {
     if (id !== 'first-radio' && !compatibleRadarDraft) archiveDraft(id);
   }
   progress.rulesVersion = 1;
+  save();
+}
+if (progress.drafts[retiredSixth]) {
+  archiveDraft(retiredSixth);
   save();
 }
 const statuses = {
@@ -358,13 +363,27 @@ function canyonLoopOf(id) {
   return null;
 }
 
+function tankLoopError(id) {
+  const loop = canyonLoopOf(id);
+  if (!loop || (world.relay.loop && loop !== world.relay.loop)) {
+    return '请把坦克的两步和「广播 跟上」放在同一个「重复到 已出峡谷」里。';
+  }
+  world.relay.loop = loop;
+  return '';
+}
+
 const runner = createEventRunner({
   describe,
   onExec(actor, key, amount, id, target, event) {
     active = actor;
-    if (world.board.canyon && actor === 'foot' && !world.relay.exited && world.relay.issued &&
-        Object.hasOwn(directions, key) && canyonLoopOf(id) !== world.relay.loop) {
-      return { ok: false, message: '请把士兵跟上的两步放在发令的同一个「重复到 士兵已出峡谷」里。' };
+    if (world.board.canyon && Object.hasOwn(directions, key)) {
+      if (actor === 'foot' && !world.relay.exited && event?.canyonRound !== world.relay.acknowledged) {
+        return { ok: false, message: '请把士兵跟上的两步接在坦克通知的「当收到」下面。' };
+      }
+      if (actor === 'tank' && world.board.canyon.commander === 'tank') {
+        const message = tankLoopError(id);
+        if (message) return { ok: false, message };
+      }
     }
     if (key === NO_ACTION) {
       record(key, actor, nameOf(actor) + '：' + NO_ACTION_MESSAGE);
@@ -408,18 +427,11 @@ const runner = createEventRunner({
     active = actor;
     const result = inspect(world, actor, key, target, value, event);
     if (!result.ok) return result;
-    if (key === 'reportReceived' && result.pass) {
-      if (canyonLoopOf(id) !== world.relay.loop) {
-        return { ok: false, message: '请在发令的同一个循环里检查本轮「安全」回报。' };
-      }
-      world.relay.checked = world.relay.acknowledged;
-    }
     if (world.tactics && key === 'radarResult') world.tactics.usedRadarDecision = true;
     if (world.board.airSupport && key === 'radarResult') {
       radarDecisions.set(id, { actor, cell: target, enemy: result.enemy, pass: result.pass });
     }
-    const checked = key === 'footAtExit' ? '查看自己是否已经出峡谷' :
-      key === 'reportReceived' ? '检查本轮有没有收到「安全」' :
+    const checked = key === 'outOfCanyon' ? '查看自己是否已经出峡谷' :
       key === 'lastReport' ? '查看「' + messageName(level, target) + '」是不是第二份回执' :
       '判断' + questionName(world.board, target) + '是不是' + enemyNames[value];
     record('check', actor, nameOf(actor) + checked + '，条件' + (result.pass ? '成立。' : '不成立。'));
@@ -433,25 +445,18 @@ const runner = createEventRunner({
   onMessage(actor, key, receivers, id) {
     active = actor;
     const signal = '「' + messageName(level, key) + '」';
-    let report;
-    if (world.board.canyon && key === 'advance') {
-      const loop = canyonLoopOf(id);
-      if (!loop || (world.relay.loop && loop !== world.relay.loop)) {
-        report = { ok: false, suppress: true, message: '请在同一个「重复到 士兵已出峡谷」里广播「前进两格」。' };
-      } else {
-        report = noteReport(world, actor, key, receivers);
-        if (report.ok) world.relay.loop = loop;
-      }
-      if (!report.ok) world.error ||= report.message;
-    }
-    report ??= dispatchAirSupport(actor, key, id) ?? noteReport(world, actor, key, receivers);
+    const canyonError = world.board.canyon?.commander === 'tank' && key === 'atPosition' && actor === 'tank'
+      ? tankLoopError(id) : '';
+    const report = canyonError ? { ok: false, suppress: true, message: canyonError }
+      : dispatchAirSupport(actor, key, id) ?? noteReport(world, actor, key, receivers);
+    const receiverBusy = report.canyonReceiver && receivers.length === 0 && programScripts().some(({ actor, root }) =>
+      actor === report.canyonReceiver && root.isEnabled() && describe(root.type)?.kind === 'receive' &&
+      blockKey(root, describe(root.type)) === key);
+    const message = receiverBusy ? nameOf(report.canyonReceiver) + '的上一段程序还在运行，没接到这次通知。请缩短「当收到」下面的程序。' : report.message;
     record('send', actor, nameOf(actor) + '广播' + signal + '。');
-    if (!report.ok) record('notice', actor, signal + (report.suppress ? '暂未送达。' : '暂不计入报到。') + report.message);
+    if (!report.ok) record('notice', actor, signal + (report.suppress ? '暂未送达。' : '暂不计入报到。') + message);
+    if (world.board.canyon && !report.ok) world.error ||= message;
     if (report.suppress) return false;
-    if (world.board.canyon && key === 'atPosition') {
-      received.add('foot');
-      if (!receivers.includes('foot')) record('receive', 'foot', '士兵收到本轮「安全」回报。');
-    }
     if (report.duplicate) {
       record('notice', actor, signal + '已计入报到，重复发送仍算一路。');
     }
@@ -462,9 +467,17 @@ const runner = createEventRunner({
     return report;
   },
   onScriptEnd(actor, _trace, root) {
-    if (actor === 'tank' && world.board.canyon && blockKey(root, describe(root.type)) === 'advance' &&
-        world.relay.issued > world.relay.acknowledged) {
-      world.error ||= world.relay.reportError || '坦克停下了，还没有广播本轮「安全」回报。';
+    const { board, relay } = world;
+    if (!board.canyon) return;
+    const eventKey = blockKey(root, describe(root.type));
+    if (actor === 'tank' && (board.canyon.commander === 'tank'
+      ? canyonRoundCell(board, 'tank', relay.acknowledged + 1)
+      : eventKey === 'advance' && relay.issued > relay.acknowledged)) {
+      world.error ||= '坦克停下了，还有一段没有走完并回报。';
+    }
+    if (actor === 'foot' && eventKey === 'atPosition' && !relay.exited &&
+        world.actors.foot.cell !== canyonRoundCell(board, 'foot', relay.acknowledged)) {
+      world.error ||= '士兵收到通知后，要把本段的两步都走完。';
     }
   },
   onReceiveAll(actor, key, pending) {
@@ -639,10 +652,10 @@ function finish() {
     if (world.flagTaken) verdict.text = '旗子已拿到。本次运行有规则错误。' + verdict.text;
     return;
   }
-  const firstWin = !stars(level.id);
-  const previousRank = currentRank(levels, stars);
+  const firstWin = !creditedStars(level.id);
+  const previousRank = currentRank(levels, creditedStars);
   progress.stars[level.id] = level.stars;
-  const rank = currentRank(levels, stars);
+  const rank = currentRank(levels, creditedStars);
   verdict.earned = level.stars;
   updateLessonStars(stars(level.id), level.stars, totalStars());
   $('.campaign-rank').textContent = rank;
@@ -766,7 +779,8 @@ function openCode() {
 }
 
 const stars = (id) => progress.stars[id] ?? 0;
-const totalStars = () => levels.reduce((sum, item) => sum + stars(item.id), 0);
+const creditedStars = (id) => id === 'canyon-relay' ? Math.max(stars(id), stars(retiredSixth)) : stars(id);
+const totalStars = () => levels.reduce((sum, item) => sum + creditedStars(item.id), 0);
 
 function useLessonTopbar() {
   $('#topbar').classList.toggle('topbar-with-mission', Boolean(level));
@@ -795,13 +809,13 @@ function useLessonTopbar() {
     $('.topbar-start').insertAdjacentHTML('beforeend', '<span class="campaign-top-title" aria-hidden="true">关卡地图</span>');
   }
   $('.topbar-end').insertAdjacentHTML('afterbegin', '<span class="campaign-rank" aria-live="polite">' +
-    currentRank(levels, stars) + '</span>');
+    currentRank(levels, creditedStars) + '</span>');
 }
 
 function showRoute() {
   const [id, view] = location.hash.slice(1).split('/');
   const nextLevel = levels.find((item) => item.id === id);
-  if (id === 'harbor') history.replaceState(null, '', '#map');
+  if (id === 'harbor' || id === retiredSixth) history.replaceState(null, '', '#map');
   if (workspace && nextLevel !== level) {
     clearTimeout(timer);
     pendingEffect = undefined;
@@ -922,7 +936,7 @@ window.render_game_to_text = () => {
   const inCode = route?.view === 'code' && world;
   return JSON.stringify({
     page: route?.view,
-    rank: currentRank(levels, stars),
+    rank: currentRank(levels, creditedStars),
     mission: level && { id: level.id, title: level.title, award: level.rank },
     progress: { stars: totalStars(), cleared: levels.filter((item) => stars(item.id)).length, total: levels.length },
     ...(inCode ? {

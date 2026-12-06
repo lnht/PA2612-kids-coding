@@ -63,7 +63,7 @@ function taskSections(level, visuals) {
   const loop = level.blocks.includes('repeat')
     ? ideaFlow('循环怎么走', '还有次数没做完吗？', '做一轮动作，再回去检查次数', '继续做循环后面的事')
     : level.blocks.includes('repeat_until')
-      ? ideaFlow('循环怎么走', '士兵已经出峡谷了吗？', '去旗台夺旗', '发出口令，等「安全」再跟上，接着检查是否到出口')
+      ? ideaFlow('循环怎么走', '坦克已经出峡谷了吗？', '坦克结束循环', '向上、向右各一格，再广播「跟上」')
       : '';
   const reference = '<details class="task-section task-reference"><summary>参考做法</summary>' +
     '<ol>' + level.hints.map((hint) => '<li>' + hint + '</li>').join('') + '</ol>' + loop + condition + '</details>';

@@ -44,88 +44,71 @@ export const twoOrders = {
   ],
 };
 
-const canyonPath = ['E1', 'E2', 'D2', 'D3', 'C3', 'C4', 'B4', 'B5', 'A5'];
-const canyonFlag = 'A6';
-const canyonOpenCells = new Set([...canyonPath, 'B6', canyonFlag]);
-const followStep = () => [go('east', 1), go('north', 1)];
+const canyonCells = ['E1', 'E2', 'D2', 'D3', 'C3', 'C4', 'B4', 'B5'];
+const canyonPath = [...canyonCells, 'A5', 'A6'];
+const canyonOpenCells = new Set([...canyonPath, 'B6']);
+const canyonBoard = {
+  rows: 5, columns: 6, flag: 'B6', starts: { foot: ['E1'], tank: ['E2'] },
+  hills: [...'ABCDE'].flatMap((row) => [1, 2, 3, 4, 5, 6].map((column) => row + column))
+    .filter((cell) => !canyonOpenCells.has(cell)),
+};
+const canyonMission = {
+  roles: ['foot', 'tank'], scenarios: [{ id: 'A', enemies: {} }],
+  taskRules: [
+    '青绿色格是峡谷。角色走出这片范围，「已出峡谷」就成立。',
+    '每段坦克走两格，先上后右，走完再回报。士兵接到这次回报才跟上，先右后上。',
+  ],
+};
+const canyonBoardFor = (commander) => ({ ...canyonBoard, canyon: { path: canyonPath, cells: canyonCells, commander } });
+const footSteps = () => [go('east', 1), go('north', 1)];
+const tankSteps = () => [go('north', 1), go('east', 1)];
+const canyonFlag = () => chain(go('south', 1), go('east', 1), step('flag'));
+const outside = () => step('foot_at_exit');
 
 export const ridgePass = {
-  id: 'ridge-pass', draftVersion: 2, starterActor: 'foot', roles: ['foot', 'tank'], stars: 2,
-  signals: ['advance', 'atPosition'],
-  messageLabels: { advance: '前进两格', atPosition: '安全' },
-  board: {
-    rows: 5, columns: 6, flag: canyonFlag, starts: { foot: ['E1'], tank: ['D2'] },
-    hills: [...'ABCDE'].flatMap((row) => [1, 2, 3, 4, 5, 6].map((column) => row + column))
-      .filter((cell) => !canyonOpenCells.has(cell)),
-    stations: { B4: '出口', A5: '停车' }, canyon: { path: canyonPath, exit: 'B4' },
-  },
-  scenarios: [{ id: 'A', enemies: {} }],
-  blocks: ['broadcast', 'repeat_until', 'foot_at_exit', 'report_received', 'no_action', 'flag'],
-  goal: '让坦克先探路，士兵听到「安全」才跟上。士兵到达 B4 出口后，去 A6 夺旗。',
-  taskRules: ['每轮坦克只能走两格：先向右 1 格，再向上 1 格，走完才回报「安全」。',
-    '士兵收到「安全」才走同样的两格，走完再发下一轮口令。'],
+  ...canyonMission, id: 'ridge-pass', draftVersion: 3, starterActor: 'tank', stars: 2,
+  board: canyonBoardFor('tank'),
+  signals: ['atPosition'],
+  messageLabels: { atPosition: '跟上' },
+  blocks: ['broadcast', 'repeat_until', 'foot_at_exit', 'if', 'flag'],
+  goal: '坦克走完一段就广播「跟上」。士兵每次收到通知才走，出峡谷后去 B6 夺旗。',
   teaching: [
-    ['一轮没收到「安全」，就继续检查', '广播后，用「重复到」检查本轮回报。回报到达前，循环里放「什么也不做」，士兵留在原地。',
-      [repeatUntil(step('report_received'), step('no_action'))]],
-    ['出峡谷就结束接力', '用另一个「重复到」重复发令、等回报和跟上。士兵到出口才离开这个循环。',
-      [repeatUntil(step('foot_at_exit'))]],
+    ['坦克用条件决定何时停', '用「重复到 已出峡谷」把探路和通知放在同一轮。', [repeatUntil(outside())]],
+    ['士兵听到通知就出发', '每次听到「跟上」，士兵先跟两步，再看看自己是不是已经出谷。', [receive('atPosition'), outside()]],
   ],
-  questions: ['谁说了「安全」，士兵才能跟上？'],
-  hints: ['坦克只写一段「当收到 前进两格」的程序。走完一级台阶，广播「安全」。',
-    '士兵用「重复到 士兵已出峡谷」。每轮先广播「前进两格」，然后反复检查本轮是否收到了「安全」，收到才走两步。',
-    '士兵走出峡谷后向右两格、向上一格，到旗台夺旗。'],
+  questions: ['坦克在哪一步发通知？', '谁要用循环，谁听到消息就行动？'],
+  hints: ['坦克在「重复到 已出峡谷」里向上、向右各一格，再广播「跟上」。',
+    '士兵在「当收到 跟上」后向右、向上各一格。用「如果 已出峡谷」判断能否去夺旗。',
+    '士兵到 A5 后先向下，再向右，到 B6 夺旗。'],
   scripts: [
-    { id: 'pass-start', actor: 'foot', y: 20, body: () => chain(start(),
-      repeatUntil(step('foot_at_exit'), chain(broadcast('advance'),
-        repeatUntil(step('report_received'), step('no_action')), ...followStep())),
-      go('east', 2), go('north', 1), step('flag')) },
-    { id: 'pass-tank', actor: 'tank', y: 62, body: () =>
-      chain(receive('advance'), ...followStep(), broadcast('atPosition')) },
+    { id: 'pass-tank-start', actor: 'tank', y: 12, body: () => chain(start(),
+      repeatUntil(outside(), chain(...tankSteps(), broadcast('atPosition')))) },
+    { id: 'pass-foot-follow', actor: 'foot', y: 62, body: () => chain(receive('atPosition'), ...footSteps(),
+      branch(false, outside(), canyonFlag())) },
   ],
 };
 
-export const switchedTargets = {
-  id: 'switched-targets', starterActor: 'foot', roles: ['foot', 'tank', 'launcher'], stars: 3,
-  signals: ['northTank', 'southTank', 'supportNorth', 'supportSouth', 'clear', 'tankReady', 'launcherReady'],
-  messageLabels: {
-    northTank: '执行任务1-1', southTank: '执行任务1-2',
-    supportNorth: '执行任务2-1', supportSouth: '执行任务2-2',
-    tankReady: '任务1完成', launcherReady: '任务2完成', clear: '执行任务3',
-  },
-  board: {
-    ...area, ammo: 1, hides: ['B5', 'C6'], starts: { foot: ['D1'], tank: ['B1'], launcher: ['A1'] },
-    checkpoints: {
-      tankReady: { owner: 'tank', cells: ['B5', 'C6'], anyClearedByOwner: true },
-      launcherReady: { owner: 'launcher', cells: ['B5', 'C6'], anyClearedByOwner: true },
-    },
-  },
-  scenarios: [
-    { id: 'A', enemies: { B5: 'tank', C6: 'plane' } },
-    { id: 'B', enemies: { B5: 'plane', C6: 'tank' } },
+export const canyonRelay = {
+  ...canyonMission, id: 'canyon-relay', starterActor: 'foot', stars: 3,
+  board: canyonBoardFor('foot'),
+  signals: ['advance', 'atPosition'],
+  messageLabels: { advance: '前进两格', atPosition: '安全' },
+  blocks: ['broadcast', 'if_else', 'foot_at_exit', 'flag'],
+  goal: '士兵负责下令。每次收到坦克的「安全」回报才跟上，然后决定再发一道口令，还是去 B6 夺旗。',
+  teaching: [
+    ['用两条消息交接', '士兵先发令；坦克做完后回报。士兵的跟随程序从「当收到 安全」开始。',
+      [broadcast('advance'), receive('atPosition')]],
+    ['每段结束再作决定', '士兵走完两步再检查：出谷就去夺旗，还在峡谷里就发下一道口令。', [outside()]],
   ],
-  blocks: ['radar', 'radar_result', 'if_else', 'broadcast', 'shell', 'missile', 'flag', 'receive_all'],
-  goal: '探明两处敌情，再分别派坦克处理地面目标、导弹车处理飞机。两边各自回报，士兵等齐再夺旗。',
-  teaching: [['同一方案应对不同布置', '先分别探明两张卡，再依敌情决定坦克往哪一路走。', [result('B5', 'tank')]],
-    ['按目标编号选口令', '任务1交给坦克，任务2交给导弹车。口令末尾的 1 对应 B5，2 对应 C6。', [broadcast('supportNorth'), broadcast('supportSouth')]],
-    ['两边完成再夺旗', '无论两张卡怎样交换，两边的任务完成消息都一样。', [receiveAll('tankReady', 'launcherReady')]]],
-  questions: ['两个目标交换位置后，哪条广播会改变？', '唯一的一枚导弹留给谁？'],
-  hints: ['先探明两个未知敌人，再用条件选择让坦克去北路还是南路。',
-    '在条件分支里同时分派：一路叫坦克出发，一路请求导弹支援。',
-    '两个角色各发一条完成消息。士兵等两条都收到再行动。'],
+  questions: ['谁决定何时开始下一段？', '士兵在哪个时候检查自己是否出谷？'],
+  hints: ['士兵从「开始」发出第一条「前进两格」。',
+    '坦克收到口令就向上、向右各一格，走完广播「安全」。',
+    '士兵收到「安全」后跟两步。用「如果／否则」决定去 B6 夺旗还是发下一轮口令。'],
   scripts: [
-    { id: 'switch-start', actor: 'foot', y: 20, body: () => chain(start(), target('radar', 'B5'), target('radar', 'C6'),
-      branch(true, result('B5', 'tank'),
-        chain(broadcast('northTank'), broadcast('supportSouth')), chain(broadcast('southTank'), broadcast('supportNorth')))) },
-    { id: 'switch-flag', actor: 'foot', y: 284, body: () =>
-      chain(receiveAll('tankReady', 'launcherReady'), go('east', 7), step('flag')) },
-    { id: 'switch-north-tank', actor: 'tank', y: 53, body: () =>
-      chain(receive('northTank'), go('east', 3), target('shell', 'east'), broadcast('tankReady')) },
-    { id: 'switch-south-tank', actor: 'tank', y: 256, body: () =>
-      chain(receive('southTank'), go('south', 1), go('east', 4), target('shell', 'east'), broadcast('tankReady')) },
-    { id: 'switch-north-support', actor: 'launcher', y: 62, body: () =>
-      chain(receive('supportNorth'), target('missile', 'B5'), broadcast('launcherReady')) },
-    { id: 'switch-south-support', actor: 'launcher', y: 238, body: () =>
-      chain(receive('supportSouth'), target('missile', 'C6'), broadcast('launcherReady')) },
+    { id: 'relay-start', actor: 'foot', y: 12, body: () => chain(start(), broadcast('advance')) },
+    { id: 'relay-foot-follow', actor: 'foot', y: 135, body: () => chain(receive('atPosition'), ...footSteps(),
+      branch(true, outside(), canyonFlag(), broadcast('advance'))) },
+    { id: 'relay-tank-follow', actor: 'tank', y: 24, body: () => chain(receive('advance'), ...tankSteps(), broadcast('atPosition')) },
   ],
 };
 

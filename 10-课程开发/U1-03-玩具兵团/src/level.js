@@ -8,7 +8,7 @@ import { firstRadio, parallelRadio } from './levels/first-radio.js';
 import { radarRelay, twoRoutes } from './levels/split.js';
 import { stairHill } from './levels/stair-hill.js';
 import { summit } from './levels/summit.js';
-import { twoOrders, ridgePass, switchedTargets, finalFlag } from './levels/extensions.js';
+import { twoOrders, ridgePass, canyonRelay, finalFlag } from './levels/extensions.js';
 import { typeFor } from './levels/scripts.js';
 import { campaign } from './campaign.js';
 
@@ -80,15 +80,12 @@ function definitionsFor(level) {
     { type: 'toy_last_report', text: '最后报到', icon: lastReportIcon, kind: 'condition', cat: 'cond', key: 'lastReport',
       targets: [['坦克1', 'northReady'], ['坦克2', 'southReady']] },
     { type: 'toy_repeat_until', text: '重复到', icon: repeatIcon, kind: 'until', cat: 'ctrl' },
-    { type: 'toy_foot_at_exit', text: '士兵已出峡谷', icon: soldierIcon, kind: 'condition', cat: 'cond', key: 'footAtExit' },
-    ...(level.blocks.includes('report_received') ? [{
-      type: 'toy_report_received', text: '本轮已收到「安全」', icon: receiveIcon, kind: 'condition', cat: 'cond', key: 'reportReceived',
-    }] : []),
+    { type: 'toy_foot_at_exit', text: '已出峡谷', icon: choiceIcon, kind: 'condition', cat: 'cond', key: 'outOfCanyon' },
   ];
 }
 
 const tutorials = [firstRadio, parallelRadio, radarRelay];
-const missions = [twoRoutes, twoOrders, hill, stairHill, ridgePass, switchedTargets, summit, finalFlag];
+const missions = [twoRoutes, twoOrders, hill, stairHill, ridgePass, canyonRelay, summit, finalFlag];
 const movementBlocks = Object.keys(directions).map((direction) => 'go_' + direction);
 const chapter = (name, items) => items.map((level, index) => ({
   ...level, ...campaign[level.id], blocks: [...movementBlocks, ...level.blocks, ...(level.blocks.some((key) => key === 'if' || key === 'if_else') ? ['no_action'] : [])], chapter: name, chapterIndex: index + 1,
