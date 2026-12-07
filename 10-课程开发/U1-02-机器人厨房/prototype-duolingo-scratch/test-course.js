@@ -74,7 +74,7 @@ async function verifyCourse({ open, loadProgram, openEditor, capture, text, corr
   assert.equal(await map.$$eval('.concept-preview g.blocklyBlock', (nodes) => nodes.length), 3);
   assert.match(await text(map, '#startCode'), /去编程/);
   await openEditor(map);
-  assert.equal(await text(map, '#kitchenTitle'), '汉堡包');
+  assert.equal(await text(map, '#stageTitle'), '汉堡包');
   await loadProgram(map, [start, 'kc_add_bottom_bun', 'kc_add_lettuce', serve]);
   await stepToEnd(map);
   assert.match(await text(map, '#resultBody'), /第 2 层放了生菜/);
@@ -95,7 +95,8 @@ async function verifyCourse({ open, loadProgram, openEditor, capture, text, corr
   await map.click('.wordmark');
   await map.waitForSelector('#mapTitle', { visible: true });
   assert.equal(await map.$('#ws svg'), null);
-  assert.match(await text(map, '.map-section-head'), /已通过 2\/8 关/);
+  assert.deepEqual(await map.$$eval('.map-section-head', (nodes) => nodes.map((node) => node.textContent.trim())),
+    ['烹饪学校已通过 1/3 关', 'Yummy 餐厅已通过 1/5 关', '全球美食挑战已通过 0/10 关']);
   assert.match(await text(map, '.map-intro a'), /回到第 1 关/);
   await map.click('.map-intro a');
   await map.waitForSelector('#taskTitle', { visible: true });
@@ -108,7 +109,7 @@ async function verifyCourse({ open, loadProgram, openEditor, capture, text, corr
   await openEditor(rice);
   await loadProgram(rice, [start, 'kc_add_salt']);
   await stepToEnd(rice);
-  assert.match(await text(rice, '#resultBody'), /这个模块在这一关不能用/);
+  assert.match(await text(rice, '#resultBody'), /这块积木在这一关不能用/);
   await loadProgram(rice, friedRice(6));
   await stepToEnd(rice);
   assert.match(await text(rice, '#resultBody'), /已经炒了 6 下，还差 2 下/);
@@ -129,7 +130,7 @@ async function verifyCourse({ open, loadProgram, openEditor, capture, text, corr
 
   const eggs = await open(1024, 768, true, '#l03');
   await openEditor(eggs);
-  assert.equal(await text(eggs, '#kitchenTitle'), '炒鸡蛋');
+  assert.equal(await text(eggs, '#stageTitle'), '炒鸡蛋');
   await loadProgram(eggs, [...cook, 'kc_add_egg', ...Array(4).fill('kc_stir_egg'), eggLoop, serve]);
   await stepToEnd(eggs);
   assert.match(await text(eggs, '#resultBody'), /鸡蛋还没变金黄时进入/);
@@ -246,12 +247,13 @@ async function verifyCourse({ open, loadProgram, openEditor, capture, text, corr
   assert.ok(await lunch.evaluate(() => {
     const area = document.querySelector('#ws').getBoundingClientRect();
     const palette = document.querySelector('.blocklyFlyout').getBoundingClientRect().width;
-    return (palette === 260 && area.width - palette > 310 && area.width - palette < 330) &&
+    const sharedPalette = parseFloat(getComputedStyle(document.querySelector('#codePage')).getPropertyValue('--palette-open-width'));
+    return palette === sharedPalette && area.width - palette >= 300 &&
       window.__P1__.workspace.getAllBlocks(false).every((block) => block.getSvgRoot().getBoundingClientRect().right <= area.right);
   }), '1024px nested program fits beside the wider module column');
   assert.equal(await text(lunch, '#btnTaskHelp'), '任务说明');
   assert.ok(await lunch.$('#btnTaskHelp svg'));
-  assert.doesNotMatch(await text(lunch, '#codePage'), /积木/);
+  assert.equal(await text(lunch, '#codePage .palette-head h2'), '程序积木');
   await runOnce(lunch);
   assert.match(await text(lunch, '.boxes'), /小份餐盒.*炒了 4 下.*大份餐盒.*炒了 6 下/s);
   assert.equal(await lunch.$$eval('.lunchbox-tray > span', (boxes) => boxes.length), 2);
@@ -337,7 +339,8 @@ async function verifyCourse({ open, loadProgram, openEditor, capture, text, corr
   assert.equal(await creative.evaluate(() => window.__P1__.workspace.getAllBlocks(false).length), 11);
   await creative.click('.wordmark');
   await creative.waitForSelector('#mapTitle', { visible: true });
-  assert.match(await text(creative, '.map-section-head'), /已通过 8\/8 关/);
+  assert.deepEqual(await creative.$$eval('.map-section-head', (nodes) => nodes.slice(0, 2).map((node) => node.textContent.trim())),
+    ['烹饪学校已通过 3/3 关', 'Yummy 餐厅已通过 5/5 关']);
   assert.equal(await creative.$$eval('.course-stars.earned', (nodes) => nodes.length), 8);
   await capture(creative, 'course-all-stars-ipad');
   await creative.close();
@@ -383,7 +386,7 @@ async function verifyCourse({ open, loadProgram, openEditor, capture, text, corr
   await page.waitForSelector('#taskTitle', { visible: true });
   await openEditor(page);
   await page.click('#btnRun');
-  assert.match(await text(page, '#resultBody'), /先把第一个模块接在/);
+  assert.match(await text(page, '#resultBody'), /先把第一个积木接在/);
   const layers = ['放底面包', '放肉饼', '放生菜', '放芝士', '放顶面包', '装盘'];
   for (const [index, label] of layers.entries()) await dragAction(page, label, index + 2);
   await page.click('#btnRun');

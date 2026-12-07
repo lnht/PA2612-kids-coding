@@ -1,3 +1,5 @@
+import { programReference, renderStructuredTask, taskStartLabel } from '../../../../lesson-kit/task-page.js';
+import journeyArt from '../assets/story-journey.webp';
 import east from '../assets/world-food-east.webp';
 import west from '../assets/world-food-west.webp';
 import jpFlag from '../assets/flags/jp.svg';
@@ -10,7 +12,6 @@ import snFlag from '../assets/flags/sn.svg';
 import peFlag from '../assets/flags/pe.svg';
 import mxFlag from '../assets/flags/mx.svg';
 import brFlag from '../assets/flags/br.svg';
-import { prologue } from './content.js';
 import { countryMaps } from './country-maps.js';
 import { expeditionBoard, guideLabel } from './index.js';
 
@@ -65,90 +66,85 @@ function countryMap(chapter) {
   </figure>`;
 }
 
-function programSequence(level, nodes) {
-  const label = (kind, name) => guideLabel(level.id, kind, name);
-  return `<ol class="program-flow">${nodes.map((node) => {
-    if (typeof node === 'string') {
-      const action = node === '$start' ? '开始' : node === '$end' ? '完成' : label('action', node);
-      return `<li><div class="flow-action">${action}</div></li>`;
-    }
-    if (node.kind === 'if') {
-      return `<li><div class="flow-branch">
-        <div class="flow-guide-label">如果「${label('condition', node.condition)}」</div>
-        <div class="flow-options">
-          <div><strong>是</strong>${programSequence(level, [node.yes])}</div>
-          <div><strong>否则</strong>${programSequence(level, [node.no])}</div>
-        </div>
-      </div></li>`;
-    }
-    const condition = node.kind === 'until';
-    const title = condition ? `重复到「${label('condition', node.condition)}」` : `重复 ${node.count} 次`;
-    return `<li><div class="flow-repeat">
-      <div class="flow-guide-label">${title}</div>
-      ${condition ? '<p>还没达到条件，就做下面的事。</p>' : ''}
-      ${programSequence(level, node.body)}
-      <p class="flow-return"><span aria-hidden="true">↶</span> ${condition ? '做完再检查。条件成立就跳出循环。' : '还没做满就回到本轮第一步。'}</p>
-    </div></li>`;
-  }).join('')}</ol>`;
+const tripLearning = [
+  '这关要学会在重复接单时，按每一张订单选择饭团馅料。',
+  '这关要练习把条件循环和分支接在一起，先把米纸泡软，再决定用哪种馅。',
+  '这关要学会在同一个循环里按锅温调节，让锅到合适的温度再做薄饼。',
+  '这关要学会对同一份食物分两次观察，先烤一面，翻面后再观察另一面。',
+  '这关要学会在循环里随时判断两侧火候，必要时把披萨转半圈。',
+  '这关要练习在同一个循环里分别查看上下两层，把已经熟的一层先取出。',
+  '这关要练习在同一个循环里先后取出熟食，再分开处理汤量和米饭。',
+  '这关要练习先把模具准备好，再用同样的步骤连续做两份。',
+  '这关要学会在按订单循环时，分别用两个分支选择馅料和辣度。',
+  '这关要把几个按条件停止的循环接起来，用同一份程序处理不同盘数与数量。',
+];
+
+function referenceStep(id, node) {
+  if (typeof node === 'string') return { label: guideLabel(id, 'action', node) };
+  const label = node.condition ? guideLabel(id, 'condition', node.condition) : '';
+  if (node.kind === 'if') return { kind: 'branch', label,
+    yes: [referenceStep(id, node.yes)], no: [referenceStep(id, node.no)] };
+  return { kind: node.kind, label, instruction: label ? '重复到 ' + label : '重复 ' + node.count + ' 次',
+    body: node.body.map((step) => referenceStep(id, step)) };
 }
 
-export function flowHint(level) {
-  const { flow, steps } = level.chapter.process;
-  return `<details class="trip-process">
-    <summary>过程提示</summary>
-    <div class="trip-process-body">
-      <h3>流程图</h3>${programSequence(level, ['$start', ...flow, '$end'])}
-      <h3>编程步骤</h3><ol class="trip-copy-steps">${steps.map((step) => `<li>${step}</li>`).join('')}</ol>
-    </div>
-  </details>`;
+export function expeditionTask(level) {
+  const chapter = level.chapter;
+  const { steps, flow } = chapter.process;
+  const program = [{ kind: 'terminal', label: '开始' }, ...flow.map((step) => referenceStep(level.id, step))];
+  return {
+    title: chapter.title,
+    story: level.brief.require,
+    stageIntro: level.index === 9 ? {
+      title: '一封来自远方的邀请函', image: journeyArt,
+      alt: '你和阿厨拆开邀请函，带着美食护照去日本学做饭团。',
+      description: '你和阿厨通过了 Yummy 餐厅的试炼，成为正式厨师，还拿到了「小厨星」！一封邀请函和一本空白的美食护照送到了餐厅。全球美食挑战的第一站在日本。接下来，你们要跟各地厨师学做菜，带着自己的作品闯进决赛，争取「全球小厨神」的称号！',
+    } : undefined,
+    goal: '<span class="trip-mission">这次要做　' + level.brief.goal + '</span>',
+    requirements: [],
+    classroom: {
+      overview: tripLearning[level.index - 9],
+      topics: [],
+    },
+    reference: steps,
+    diagram: programReference([{ title: '阿厨', steps: program }]),
+  };
 }
 
 export function renderTripTask(host, level, selected, onChoice, onStart) {
   const c = level.chapter;
   const { travel, recipe } = c;
   const choices = level.choices ?? [];
-  host.innerHTML = `<article class="trip-page">
-    <section class="trip-hero">
-      ${art(c.art, c.alt)}
-      <div>
-        <h1 id="taskTitle" tabindex="-1">${c.title}</h1>
-        <p class="trip-intro">${level.brief.require}</p>
-        <p class="trip-mission"><strong>这次要做</strong> ${level.brief.goal}</p>
-        ${level.index === 9 ? `<details class="trip-invitation"><summary>查看比赛邀请函</summary>
-          ${prologue.map((text) => `<p>${text}</p>`).join('')}
-        </details>` : ''}
-      </div>
+  const task = expeditionTask(level);
+  task.extraBrief = choices.length ? `<section class="trip-challenge" id="tripChallenge" aria-label="编程准备">
+      <div class="recipe-planner">${choices.map(([id, label, values]) => `<fieldset><legend>${label}</legend><div class="recipe-options">${values.map((value) =>
+        `<label><input type="radio" name="${id}" value="${value}" ${value === selected[id] ? 'checked' : ''}><span>${value}</span></label>`).join('')}</div></fieldset>`).join('')}</div>
+      <p class="trip-choice-note" role="status"></p>
+    </section>` : '';
+  task.practice = `<div class="trip-notes">
+    <section class="trip-culture trip-country" aria-labelledby="trip-country-title">
+      <h4 id="trip-country-title">来到${c.country}</h4>
+      <p class="trip-region">${travel.region}</p>
+      ${countryMap(c)}
+      <p>${travel.location}</p>
     </section>
-    <div class="trip-notes">
-      <section class="trip-culture trip-country" aria-labelledby="trip-country-title">
-        <h2 id="trip-country-title">来到${c.country}</h2>
-        <p class="trip-region">${travel.region}</p>
-        ${countryMap(c)}
-        <p>${travel.location}</p>
+    <section class="trip-culture trip-food-note" aria-labelledby="trip-food-title">
+      <h4 id="trip-food-title">${c.dish}</h4>
+      <p class="trip-taste">${c.taste}</p>
+      <section class="trip-recipe" aria-labelledby="trip-recipe-title">
+        <h5 id="trip-recipe-title">${level.dishName}的做法</h5>
+        <p><strong>材料</strong> ${recipe.ingredients}</p>
+        <ol class="trip-copy-steps">${recipe.steps.map((step) => `<li>${step}</li>`).join('')}</ol>
+        <p class="trip-recipe-note"><strong>注意</strong> ${recipe.note}</p>
       </section>
-      <section class="trip-culture trip-food-note" aria-labelledby="trip-food-title">
-        <h2 id="trip-food-title">${c.dish}</h2>
-        <p class="trip-taste">${c.taste}</p>
-        <section class="trip-recipe" aria-labelledby="trip-recipe-title">
-          <h3 id="trip-recipe-title">${level.dishName}的做法</h3>
-          <p><strong>材料</strong> ${recipe.ingredients}</p>
-          <ol class="trip-copy-steps">${recipe.steps.map((step) => `<li>${step}</li>`).join('')}</ol>
-          <p class="trip-recipe-note"><strong>注意</strong> ${recipe.note}</p>
-        </section>
-      </section>
-    </div>
-    <section class="trip-challenge" id="tripChallenge" aria-label="编程准备">
-      ${choices.length ? `<div class="recipe-planner">${choices.map(([id, label, values]) => `<fieldset><legend>${label}</legend><div class="recipe-options">${values.map((value) =>
-        `<label><input type="radio" name="${id}" value="${value}" ${value === selected[id] ? 'checked' : ''}><span>${value}</span></label>`).join('')}</div></fieldset>`).join('')}</div>` : ''}
-      ${flowHint(level)}
-      <div class="design-footer"><p class="trip-choice-note" role="status"></p>
-        <button class="button primary" id="startCode" type="button">去编程 →</button></div>
     </section>
-  </article>`;
+  </div>`;
+  const start = `<button class="button primary" id="startCode" type="button">${taskStartLabel}</button>`;
+  renderStructuredTask(host, task, start, `<div class="trip-hero">${art(c.art, c.alt)}<p>${c.dish}</p></div>`);
 
   function update() {
     const ready = choices.every(([id]) => selected[id]);
-    host.querySelector('.trip-choice-note').textContent = ready ? '' : '先选好自己的做法，再去编程。';
+    if (choices.length) host.querySelector('.trip-choice-note').textContent = ready ? '' : '先选好自己的做法，再去编程。';
     host.querySelector('#startCode').disabled = !ready;
   }
 

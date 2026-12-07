@@ -42,7 +42,7 @@ async function run() {
     await page.waitForSelector('.green-route');
     assert.deepEqual(await page.$eval('#topbar', header => [
       getComputedStyle(header).backgroundColor, header.getBoundingClientRect().height,
-    ]), ['rgb(76, 131, 49)', 60]);
+    ]), ['rgb(255, 255, 255)', 60]);
     assert.equal(await page.$('#dishArt'), null);
     await page.click('.course-card[href="#next-door"]');
     await page.waitForSelector('#taskPage:not([hidden]) #startCode');
@@ -79,7 +79,7 @@ async function run() {
     await page.click('#startCode');
     await page.waitForSelector('.blocklyFlyout .parcel_repeat');
     await page.click('#btnStep');
-    assert.match(await page.$eval('#resultBody', node => node.textContent), /先把动作模块接到/);
+    assert.match(await page.$eval('#resultBody', node => node.textContent), /先把动作积木接到/);
     for (const type of ['parcel_pick', 'parcel_move', 'parcel_move', 'parcel_move', 'parcel_deliver']) await addAction(page, type);
     await page.click('#btnRun');
     await page.waitForSelector('#runStatus[data-state="running"]');

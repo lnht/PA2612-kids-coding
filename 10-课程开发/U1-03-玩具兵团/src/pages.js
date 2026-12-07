@@ -1,6 +1,7 @@
-import {
-  icon, renderGreenTask,
-} from '../../lesson-kit/index.js';
+import { classroomContent, renderStructuredTask, storyCard, taskInstructions, taskReference, taskStartLabel } from '../../lesson-kit/task-page.js';
+import { icon } from '../../lesson-kit/index.js';
+import { hawkStory } from './task-pilot.js';
+import { missionTask } from './mission-task.js';
 import { renderRadioPractice } from './radio-practice.js';
 import courseMap from './assets/course-map.webp';
 import taskWarning from './assets/task-warning.webp';
@@ -8,17 +9,6 @@ import { stageArt } from './stage-art.js';
 
 const preview = (attributes) => '<div class="concept-preview" ' + attributes + ' aria-hidden="true" inert></div>';
 const section = (title, body) => '<section class="task-section"><h3>' + title + '</h3>' + body + '</section>';
-const lines = (items) => items.map((item) => '<p>' + item + '</p>').join('');
-
-function surroundDiagram({ hillImage, redTank }) {
-  const tiles = Array.from({ length: 9 }, (_, index) => {
-    const image = index === 4 ? redTank : [1, 3, 5, 7].includes(index) ? hillImage : '';
-    return '<span>' + (image ? '<img src="' + image + '" alt="">' : '') + '</span>';
-  });
-  return '<figure class="surround-example"><div aria-hidden="true">' + tiles.join('') +
-    '</div><figcaption>上下左右都是山丘。坦克到不了守卫旁边，把导弹留给这里。</figcaption></figure>';
-}
-
 function examples(level, { nameOf, artOf }) {
   const figures = level.teaching.map(([title], index) =>
     '<figure><figcaption>' + title + '</figcaption>' + preview('data-teaching="' + index + '"') + '</figure>'
@@ -33,50 +23,17 @@ function examples(level, { nameOf, artOf }) {
   return examples;
 }
 
-function rulesFor(level) {
-  if (level.board.canyon) return level.taskRules;
-  const rules = ['合法清除地图上的敌人后，由士兵在旗台格执行「夺旗」即可通关。'];
-  if (level.taskRules) return [...rules, ...level.taskRules];
-  rules.push('可以经过友军所在的格子，停下的格子要空着。');
-  if (level.board.build) rules.push('士兵到架桥区才能架桥。坦克从桥上过河。');
-  if (level.board.hills) rules.push('山丘挡住地面角色，需要绕过去。');
-  if (level.board.hides) rules.push('未知敌人一定是红方坦克或飞机。呼叫雷达后，侦察机会飞过指定格，再回传敌人的类型。');
-  if (level.blocks.includes('shell')) rules.push('坦克能打击上下左右相邻格的红方坦克和士兵。');
-  if (level.board.ammo) rules.push('导弹只能由导弹车发射。本关有 ' + level.board.ammo + ' 枚。先确认目标，再发射。');
-  return rules;
-}
-
-function ideaFlow(title, question, yes, no) {
-  return '<figure class="task-flow"><figcaption>' + title + '</figcaption>' +
-    '<p class="task-flow-question">' + question + '</p>' +
-    '<div class="task-flow-paths"><div><strong>是 <span aria-hidden="true">↓</span></strong>' + yes + '</div>' +
-    '<div><strong>否 <span aria-hidden="true">↓</span></strong>' + no + '</div></div></figure>';
-}
-
-function taskSections(level, visuals) {
-  const concepts = level.teaching.map(([, description]) => description);
-  const questions = level.questions ?? ['哪一个角色先行动？', '它做完哪一步，队友才可以出发？'];
-  const hasOtherwise = level.blocks.includes('if_else');
-  const condition = hasOtherwise || level.blocks.includes('if')
-    ? ideaFlow('条件怎么走', '条件成立吗？', '执行条件成立时的动作', hasOtherwise ? '有「否则」就执行，没有就跳过' : '跳过条件里的动作')
-    : '';
-  const loop = level.blocks.includes('repeat')
-    ? ideaFlow('循环怎么走', '还有次数没做完吗？', '做一轮动作，再回去检查次数', '继续做循环后面的事')
-    : level.blocks.includes('repeat_until')
-      ? ideaFlow('循环怎么走', '坦克已经出峡谷了吗？', '坦克结束循环', '向上、向右各一格，再广播「跟上」')
-      : '';
-  const reference = '<details class="task-section task-reference"><summary>参考做法</summary>' +
-    '<ol>' + level.hints.map((hint) => '<li>' + hint + '</li>').join('') + '</ol>' + loop + condition + '</details>';
+function taskContent(level, visuals) {
+  const task = missionTask(level);
   const warning = level.routeBlockLimit ? '<aside class="task-warning">' +
-    '<img src="' + taskWarning + '" alt="" width="22" height="22"><div><strong>坦克的行进积木最多 ' +
-    level.routeBlockLimit + ' 个，超出即判本次试跑失败。</strong>' +
-    '<p>每个接进程序且启用的移动或「重复」积木都算 1 个，循环里的积木也算。开炮、广播和士兵的积木可照常使用。</p></div></aside>' : '';
-  return warning + section(level.exampleActors ? '认识广播' : '这关的新本领', lines(concepts)) +
-    renderRadioPractice(level, visuals) +
-    section('用哪些程序模块', examples(level, visuals)) +
-    '<div class="task-reading-pair">' + section('棋盘约定', lines(rulesFor(level)) +
-      (level.surroundExample ? surroundDiagram(visuals) : '')) + section('先想一想', lines(questions)) +
-    '</div>' + reference;
+    '<img src="' + taskWarning + '" alt="" width="22" height="22"><strong>坦克的行进积木最多 ' +
+    level.routeBlockLimit + ' 个，超出即判本次试跑失败。</strong></aside>' : '';
+  const examplesMarkup = level.id === 'canyon-relay' ? '' : section('程序积木示例', examples(level, visuals));
+  return {
+    ...task,
+    extraBrief: warning + '<p class="task-campaign-details"><span>过关授衔 · ' + level.rank + '</span></p>',
+    extraClassroom: renderRadioPractice(level, visuals) + examplesMarkup,
+  };
 }
 
 export const codeLink = (level) => '#' + level.id + '/code';
@@ -120,20 +77,22 @@ export function renderCourseMap(container, { levels, stars, recent }) {
     '<span class="battle-index" aria-label="正式第 ' + level.chapterIndex + ' 关">' + level.chapterIndex +
     '</span><strong>' + level.title + '</strong><span class="campaign-opposition"><img src="' +
     stageArt.paint[level.board.canyon ? 'mound' : 'red-team'] + '" alt="">' + level.opposition + '</span>' + rank(level) + '</a></li>').join('');
-  container.innerHTML = '<div class="campaign-map"><h1 class="campaign-visually-hidden" id="mapTitle" tabindex="-1">关卡地图</h1>' +
+  container.innerHTML = '<div class="campaign-story-wrap"><h1 class="campaign-visually-hidden" id="mapTitle" tabindex="-1">关卡地图</h1>' +
+    storyCard(hawkStory, 'map-story') + '</div><div class="campaign-map">' +
     '<img src="' + courseMap + '" class="campaign-terrain" alt="">' +
     '<section class="campaign-camp" aria-labelledby="campTitle"><h2 id="campTitle">训练营</h2><ol>' + training + '</ol></section>' +
     '<section class="campaign-battles" aria-label="正式关"><ol>' + battles + '</ol></section></div>';
 }
 
 export function renderTask(container, level, visuals) {
-  const details = '<p class="task-campaign-details">' +
-    (level.board.canyon ? '<span>地形 · ' + level.opposition + '</span>' :
-      level.opposition ? '<span>阻击部队 · ' + level.opposition + '</span>' : '') +
-    '<span>过关授衔 · ' + level.rank + '</span></p>';
-  renderGreenTask(container, { title: level.title, story: level.story, goal: level.goal,
-    details, sections: taskSections(level, visuals), codeHref: codeLink(level) });
+  container.classList.toggle('canyon-task', Boolean(level.board.canyon));
+  const start = '<a class="button primary" id="startCode" href="' + codeLink(level) + '">' + taskStartLabel + '</a>';
+  const visual = '<div class="task-board pilot-visual" id="taskStage"></div>';
+  renderStructuredTask(container, taskContent(level, visuals), start, visual);
 }
 
-export const renderHelp = (level, visuals) =>
-  '<p class="dlg-text">' + level.goal + '</p>' + taskSections(level, visuals);
+export function renderHelp(level, visuals) {
+  const task = taskContent(level, visuals);
+  return '<section class="pilot-modal"><div class="pilot-instructions">' +
+    taskInstructions(task) + '</div>' + task.extraBrief + classroomContent(task) + taskReference(task, 'help') + '</section>';
+}

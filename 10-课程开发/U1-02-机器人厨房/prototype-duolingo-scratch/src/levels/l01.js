@@ -11,7 +11,7 @@ export const LEVEL = {
   design: {
     question: '机器人先放哪一层？',
     concept: { title: '顺序 · 从开始往下执行',
-      explanation: '机器人从「开始」往下，一次做一个模块。交换两个模块，动作的先后和成品都会变。',
+      explanation: '机器人从「开始」往下，一次做一个积木。交换两个积木，动作的先后和成品都会变。',
       example: ['kc_start', 'kc_add_bottom_bun', 'kc_add_patty'],
       caption: '先放底面包，肉饼才能叠在面包上。' },
     stack: layers,

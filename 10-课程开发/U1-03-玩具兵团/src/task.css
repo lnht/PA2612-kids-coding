@@ -99,3 +99,16 @@
 }
 .task-warning img { flex: none; margin-top: 1px; }
 .task-warning p { margin: 3px 0 0; }
+
+@media (min-width: 600px) {
+  #taskPage.canyon-task .pilot-brief .task-frame-body {
+    padding-block: 12px 4px;
+  }
+  #taskPage.canyon-task .pilot-brief .pilot-instructions {
+    padding-block: 8px;
+    line-height: 1.42;
+  }
+  #taskPage.task-frame.canyon-task #taskStage .board-frame {
+    width: min(100%, clamp(220px, calc(100vh - 527px), 340px));
+  }
+}

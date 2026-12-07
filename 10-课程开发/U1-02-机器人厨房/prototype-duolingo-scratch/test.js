@@ -57,11 +57,11 @@ async function openEditor(page) {
   const title = await text(page, '#taskTitle');
   await page.click('#startCode');
   await page.waitForSelector('.blocklyFlyout .blocklyDraggable', { visible: true });
-  assert.equal(await text(page, '#kitchenTitle'), title);
+  assert.equal(await text(page, '#stageTitle'), title);
 }
 
 async function run() {
-  const debugHtml = await buildHtml({ debug: true });
+  const debugHtml = await buildHtml({ debug: true, platform: true });
   const server = http.createServer((_request, response) => {
     response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(debugHtml);
   });
@@ -93,14 +93,24 @@ async function run() {
       assert.deepEqual(errors, []);
       return;
     }
-    const page = await open(1280, 800);
+    const page = await open(1280, 800, false, '?sharecode=test%20class#l04');
     assert.equal(await text(page, 'h1'), '西红柿炒蛋');
+    assert.equal(await text(page, '#taskPage > .stage-story h2'), '欢迎来到 Yummy 餐厅');
+    assert.match(await text(page, '#taskPage > .stage-story p'), /烹饪学校毕业.*见习厨师.*小厨星/);
+    assert.equal(await page.$('.pilot-brief .stage-story'), null);
+    assert.match(await text(page, '.pilot-brief .pilot-context'), /第一张订单是西红柿炒蛋/);
+    assert.deepEqual(await page.$$eval('#taskPage .task-frame-heading .pilot-section-label > svg', (icons) =>
+      icons.map((svg) => [svg.parentElement.textContent.trim(), svg.getAttribute('aria-hidden')])),
+    [['本关任务', 'true'], ['任务帮助', 'true']]);
+    assert.equal(await page.$eval('#topbar', (bar) => bar.getBoundingClientRect().height), 60);
     assert.deepEqual(await page.$$eval('.lesson-nav button', (buttons) =>
       buttons.map((button) => button.textContent.trim())), ['任务', '编程']);
-    assert.equal((await text(page, '#crumbBtn')).trim(), '第 4/18 关');
+    assert.equal((await page.$eval('#crumbBtn > span:first-child', (el) => el.textContent)).trim(), '第 4/18 关');
     const headerOrder = await page.$$eval('.topbar-start > *', (nodes) =>
-      nodes.map((node) => node.querySelector('img')?.alt ?? node.textContent.trim()));
-    assert.deepEqual(headerOrder, ['机器人厨师', '第 4/18 关']);
+      nodes.map((node) => node.querySelector('img')?.alt || node.getAttribute('aria-label')));
+    assert.deepEqual(headerOrder, ['返回教学平台首页', '机器人厨师', '选关，第 4/18 关']);
+    assert.equal(await page.$eval('.platform-home', (link) => link.getAttribute('href')), 'index.html?sharecode=test%20class');
+    assert.ok(await page.$eval('.platform-home img', (img) => img.src.startsWith('data:image/webp') && img.naturalWidth > 0));
     assert.equal(await page.$eval('a.wordmark', (link) => link.getAttribute('href')), '#');
     assert.ok(await page.$eval('.wordmark img', (img) => img.src.startsWith('data:image/webp') && img.naturalWidth > 0));
     assert.equal(await page.$$eval('#crumbBtn .icon', (icons) => icons.length), 1);
@@ -142,6 +152,25 @@ async function run() {
     await page.type('.plan input', '先炒蛋');
     await page.click('.reference summary');
     assert.equal(await page.$eval('.reference', (element) => element.open), true);
+    const panelScroll = await page.$eval('#taskPage', (task) => {
+      const brief = task.querySelector('.pilot-brief');
+      const help = task.querySelector('.pilot-help');
+      const intro = task.querySelector(':scope > .stage-story').getBoundingClientRect();
+      const left = brief.querySelector('.task-frame-body');
+      const right = help.querySelector('.task-frame-body');
+      const before = [left.scrollTop, window.scrollY];
+      right.scrollTop = right.scrollHeight;
+      const { width, bottom } = brief.getBoundingClientRect();
+      return {
+        ratio: width / (width + help.getBoundingClientRect().width),
+        bottomAligned: bottom === help.getBoundingClientRect().bottom,
+        introAboveBoth: intro.bottom <= Math.min(brief.getBoundingClientRect().top, help.getBoundingClientRect().top),
+        leftUnchanged: left.scrollTop === before[0] && window.scrollY === before[1],
+        rightScrolled: right.scrollTop > 0,
+      };
+    });
+    assert.ok(Math.abs(panelScroll.ratio - 0.4) < 0.001);
+    assert.ok(panelScroll.introAboveBoth && panelScroll.bottomAligned && panelScroll.leftUnchanged && panelScroll.rightScrolled);
     await page.click('.reference summary');
     await capture(page, '01-task');
     await page.click('#startCode');
@@ -152,8 +181,10 @@ async function run() {
     await capture(page, '02-empty-editor');
     await page.click('#btnTaskHelp');
     assert.match(await text(page, 'dialog .dlg-title'), /任务说明/);
-    assert.match(await text(page, '.task-help'), /鸡蛋要金黄，西红柿要炒软/);
-    assert.match(await text(page, '.task-help ol'), /炒西红柿/);
+    assert.match(await text(page, '.task-help'), /两样食材都要用「重复到」/);
+    await page.click('.task-help .pilot-reference summary');
+    assert.match(await text(page, '.task-help .pilot-reference ol'), /翻炒西红柿一次/);
+    assert.equal(await page.$$('.task-help .pilot-flow .flow-decision').then((nodes) => nodes.length), 2);
     await capture(page, '02-task-help');
     await page.keyboard.press('Escape');
     await page.click('[data-page="task"]');
@@ -188,6 +219,7 @@ async function run() {
       return {
         flyout: flyout.getBoundingClientRect().width,
         panel: panel.getBoundingClientRect().width,
+        gap: parseFloat(getComputedStyle(panel.parentElement).columnGap),
         start: [rect.left, rect.top, position.x, position.y],
         movable: startBlock.isMovable(),
         deletable: startBlock.isDeletable(),
@@ -198,14 +230,14 @@ async function run() {
     const spacing = await page.$$eval('.blocklyFlyout .blocklyDraggable', (blocks) =>
       blocks[1].getBoundingClientRect().top - blocks[0].getBoundingClientRect().bottom);
     assert.ok(spacing >= 4 && spacing <= 11, 'flyout gap ' + spacing);
-    assert.ok(Math.abs(baseline.flyout - baseline.panel) <= 1);
+    assert.ok(Math.abs(baseline.flyout - baseline.panel - baseline.gap) <= 1);
     assert.equal(baseline.movable, false);
     assert.equal(baseline.deletable, false);
     const filterColors = new Set();
     for (const index of [1, 2, 3, 0]) {
       await page.click('[data-category="' + index + '"]');
       assert.deepEqual(await layout(), baseline);
-      filterColors.add(await page.$eval('.filter[aria-pressed="true"]', (button) => getComputedStyle(button).backgroundColor));
+      filterColors.add(await page.$eval('.filter[aria-pressed="true"]', (button) => getComputedStyle(button, '::before').backgroundColor));
     }
     assert.equal(filterColors.size, 4);
 
@@ -257,7 +289,8 @@ async function run() {
       return Math.abs(flyout.height - originalHeight) <= 1 && Math.abs(viewHeight - originalHeight) <= 1;
     }, {}, flyoutHeight);
 
-    await loadProgram(page, correct);
+    const longStack = [...correct, ...Array(5).fill('kc_mix')];
+    await loadProgram(page, longStack);
     const limits = await page.evaluate(() => {
       const { workspace } = window.__P1__;
       const metrics = workspace.getMetrics();
@@ -305,6 +338,7 @@ async function run() {
     assert.deepEqual((await layout()).start, baseline.start);
     assert.equal(await page.$('#ws .blocklyHorizontalScrollbar'), null);
     console.log('PASS bounded vertical scroll, scroll back to Start, zero horizontal range and no category shift');
+    await loadProgram(page, correct);
     await capture(page, '03-editor');
     let eggExited = false;
     let continued = false;
@@ -424,18 +458,20 @@ async function run() {
         width: innerWidth,
         canvas: document.querySelector('#ws').getBoundingClientRect().width,
         palette: document.querySelector('.blocklyFlyout').getBoundingClientRect().width,
+        sharedPalette: parseFloat(getComputedStyle(document.querySelector('#codePage')).getPropertyValue('--palette-open-width')),
+        helpRight: document.querySelector('#btnTaskHelp').getBoundingClientRect().right,
       }));
-      assert.ok(sizes.scroll <= sizes.width && sizes.canvas - sizes.palette > 145, JSON.stringify(sizes));
+      assert.ok(sizes.scroll <= sizes.width && sizes.helpRight <= sizes.width && sizes.canvas - sizes.palette > 145, JSON.stringify(sizes));
       for (const index of [2, 3, 0]) {
         await responsive.click('[data-category="' + index + '"]');
         assert.equal(await responsive.$eval('.blocklyFlyout', (node) => node.getBoundingClientRect().width), sizes.palette);
       }
       assert.ok(await responsive.$('.palette-head #btnPalette svg'));
       assert.equal(await responsive.$eval('#btnPalette', (el) => el.textContent.trim()), '');
-      assert.ok(sizes.palette >= (width <= 650 ? 204 : 260));
+      assert.equal(sizes.palette, sizes.sharedPalette);
       await responsive.click('#btnPalette');
       await responsive.waitForFunction(() => document.querySelector('.blocklyFlyout').getBoundingClientRect().width === 0);
-      assert.equal(await responsive.$eval('#btnPalette', (el) => el.getAttribute('aria-label')), '展开模块');
+      assert.equal(await responsive.$eval('#btnPalette', (el) => el.getAttribute('aria-label')), '展开积木栏');
       await responsive.click('#btnPalette');
       await responsive.waitForFunction((original) => document.querySelector('.blocklyFlyout').getBoundingClientRect().width === original, {}, sizes.palette);
       if (width < 650) {

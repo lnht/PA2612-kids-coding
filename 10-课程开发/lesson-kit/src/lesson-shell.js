@@ -1,9 +1,12 @@
+import platformHomeIcon from './home-icon.webp';
+
 const learner = '学员';
 const icons = {
   chevron: '<path d="m6 9 6 6 6-6"/>',
   arrow: '<path d="M4 12h15m-6-6 6 6-6 6"/>',
   play: '<path d="m8 4 12 8-12 8Z" fill="currentColor" stroke="none"/>',
   pause: '<path d="M9 5v14m6-14v14" stroke-width="3"/>',
+  clipboard: '<rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 5V3h6v2M8 12l2 2 5-5m-7 8h7"/>',
   book: '<path d="M12 6c-2-2-5-3-9-2v14c4-1 7 0 9 2 2-2 5-3 9-2V4c-4-1-7 0-9 2Zm0 0v14M6 8l3 1m6 0 3-1"/>',
   star: '<path class="star-base" d="M11.1 3.6a1 1 0 0 1 1.8 0l2.3 4.7 5.2.8a1 1 0 0 1 .5 1.7l-3.8 3.6.9 5.2a1 1 0 0 1-1.5 1l-4.5-2.4-4.6 2.4a1 1 0 0 1-1.5-1l.9-5.2-3.8-3.6a1 1 0 0 1 .5-1.7l5.2-.8Z"/><path class="star-light" d="m11.8 6.2-1.9 3.7-3.9.6"/>',
 };
@@ -19,22 +22,33 @@ export function updateLessonStars(earned, available, total) {
   document.querySelector('#totalCount').textContent = total;
 }
 
+export function platformHomeHref(packaged) {
+  if (!packaged) return null;
+  const sharecode = location.protocol !== 'file:' && location.search.match(/[?&](sharecode=[^&]+)/)?.[1];
+  return sharecode ? 'index.html?' + sharecode : 'index.html';
+}
+
 export function renderLessonTopbar(container, {
   title, mapHref = '#', homeHref = 'index.html', level, count, page, earned, total, onPage, onPicker,
-  brandWordmark, renderStar = () => icon('star'),
+  platformHref, brandWordmark, linkBrandToMap = false, compactPosition, renderStar = () => icon('star'),
 }) {
   const wordmark = level ? title : homeHref ? '← 课程主页' : title;
   const wordmarkHref = level ? mapHref : homeHref ?? mapHref;
   const position = level && (level.positionLabel ?? `第 ${level.index}/${count} 关`);
-  const brand = brandWordmark
-    ? `<span class="wordmark course-brand"><img src="${brandWordmark}" alt="${title}"></span>`
+  const brandArt = brandWordmark && `<img src="${brandWordmark}" alt="${title}">`;
+  const brand = brandArt
+    ? level && linkBrandToMap
+      ? `<a class="wordmark course-brand" href="${mapHref}" aria-label="${title}，返回关卡地图">${brandArt}</a>`
+      : `<span class="wordmark course-brand">${brandArt}</span>`
     : `<a class="wordmark" href="${wordmarkHref}" aria-label="${level || !homeHref ? '回到' + title + '关卡地图' : '返回课程主页'}">${wordmark}</a>`;
   container.innerHTML = `
     <div class="topbar-start">
+      ${platformHref ? `<a class="platform-home" aria-label="返回教学平台首页"
+        title="返回教学平台首页"><img src="${platformHomeIcon}" width="30" height="30" alt=""></a>` : ''}
       ${brand}
       ${level ? `<button type="button" class="quiet level-button" id="crumbBtn" aria-haspopup="dialog"
         aria-label="选关，${position}">
-        <span>${position}</span>${icon('chevron')}
+        <span>${position}</span>${compactPosition ? `<span class="compact-level" aria-hidden="true">${compactPosition}</span>` : ''}${icon('chevron')}
       </button>` : ''}
     </div>
     ${level ? `<nav class="lesson-nav" aria-label="关卡页面">${[['task', '任务'], ['code', '编程']].map(([id, label]) => `
@@ -48,6 +62,7 @@ export function renderLessonTopbar(container, {
       </button>
     </div>
   `;
+  if (platformHref) container.querySelector('.platform-home').setAttribute('href', platformHref);
   updateLessonStars(earned, level?.stars, total);
   container.querySelector('#whoBtn').onclick = openParentMenu;
   if (!level) return;

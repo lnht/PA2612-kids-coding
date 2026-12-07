@@ -11,28 +11,15 @@
   background: #f7e8cd;
 }
 .campaign-top-title {
-  border-inline-start: 2px solid #f5edd0b0;
-  color: #fff8df;
+  border-inline-start: 2px solid var(--panel-line);
+  color: var(--title-ink);
   font-size: 24px;
   font-weight: 850;
   padding-inline-start: 16px;
 }
-.campaign-home {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--lesson-touch-size);
-  color: #fff8df;
-  font-size: 14px;
-  font-weight: 750;
-  white-space: nowrap;
-  text-underline-offset: 3px;
-}
-@media (max-width: 360px) {
-  .platform-release.show-map .topbar .course-brand img { inline-size: 88px; }
-}
 .campaign-rank {
   white-space: nowrap;
-  color: #fff6d4;
+  color: var(--green-edge);
   font-size: 15px;
   font-weight: 780;
 }

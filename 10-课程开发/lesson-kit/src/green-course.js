@@ -1,12 +1,19 @@
+import { installTaskPageStyles, renderTaskFrame, taskStartLabel } from './task-page.js';
 import { createResponsiveCategories } from './categories.js';
 import { icon } from './lesson-shell.js';
+import rewardStar from './reward-star.webp';
 import stylesheet from './green-course.css';
+
+export function renderRewardStar() {
+  return `<span class="reward-star" aria-hidden="true"><img src="${rewardStar}" alt="">${icon('star')}</span>`;
+}
 
 export function applyGreenCourseTheme() {
   document.body.classList.add('lesson-green', 'lesson-compact-editor');
   const sheet = document.createElement('style');
   sheet.textContent = stylesheet;
   document.head.append(sheet);
+  installTaskPageStyles();
 }
 
 export function createGreenEditor() {
@@ -30,13 +37,14 @@ export function createGreenEditor() {
     setPalette(workspace, open) {
       $('#codePage').classList.toggle('palette-visible', open);
       $('.code-main').classList.toggle('palette-closed', !open);
-      const label = open ? '收起模块' : '展开模块';
+      const label = open ? '收起积木栏' : '展开积木栏';
       button.setAttribute('aria-label', label);
       button.setAttribute('aria-expanded', String(open));
       button.title = label;
       button.innerHTML = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
         '<rect x="2.5" y="4" width="19" height="16" rx="3"/><path d="M9 4v16 M' +
         (open ? '16.5 9l-3 3 3 3' : '13.5 9l3 3-3 3') + '"/></svg>';
+      if (!workspace) return;
       if (open) categories.select();
       else workspace.getToolbox().clearSelection();
     },
@@ -48,12 +56,13 @@ export function createGreenEditor() {
 }
 
 export function renderGreenTask(container, { title, story, goal, details = '', sections, codeHref }) {
-  container.innerHTML = '<aside class="task-brief" aria-labelledby="taskTitle"><p class="task-panel-title">本关任务</p>' +
-    '<h1 id="taskTitle" tabindex="-1"></h1><p class="task-story"></p><p class="task-goal"></p>' +
-    details + '<div class="task-board" id="taskStage"></div></aside>' +
-    '<section class="task-design" aria-labelledby="designTitle"><h2 class="task-panel-title" id="designTitle">任务说明</h2>' +
-    '<div class="task-reading" role="region" aria-labelledby="designTitle" tabindex="0">' + sections + '</div>' +
-    '<footer class="task-footer"><a class="button primary" id="startCode">去编程 ' + icon('arrow') + '</a></footer></section>';
+  renderTaskFrame(container, {
+    title: '',
+    start: '<a class="button primary" id="startCode">' + taskStartLabel + '</a>',
+    brief: '<p class="pilot-context task-story"></p><section class="pilot-instructions"><h2>任务说明</h2><p class="pilot-goal task-goal"></p></section>' +
+      details + '<div class="task-board pilot-visual" id="taskStage"></div>',
+    help: sections,
+  });
   container.querySelector('#taskTitle').textContent = title;
   container.querySelector('.task-story').textContent = story ?? '';
   container.querySelector('.task-story').hidden = !story;

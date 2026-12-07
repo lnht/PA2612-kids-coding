@@ -1,9 +1,15 @@
-import { modal } from '../../../lesson-kit/src/lesson-shell.js';
+import { classroomContent, renderStructuredTask, storyCard, taskInstructions, taskReference, taskStartLabel } from '../../../lesson-kit/task-page.js';
+import { kitchenStory } from './task-pilot.js';
+import { kitchenTask } from './kitchen-task.js';
+import { icon, modal, openLessonPicker, platformHomeHref, renderLessonTopbar, updateLessonStars } from '../../../lesson-kit/src/lesson-shell.js';
+import { applyGreenCourseTheme, createGreenEditor, renderRewardStar } from '../../../lesson-kit/src/green-course.js';
+import kitchenStyles from './kitchen.css';
 import { NO_ACTION, NO_ACTION_MESSAGE, noActionBlock } from '../../../lesson-kit/src/no-action.js';
 import * as Blockly from 'blockly/core';
+import robotChefArt from './assets/robot-chef.webp';
 import robotChefWordmark from './assets/robot-chef-wordmark-v1.webp';
 import { THEME, registerBlocks, buildToolbox } from './platform/blocks.js';
-import { START_INSET, createProgramWorkspace, selectProgramCategory, bindProgramFilters, bindProgramDelete } from './platform/editor.js';
+import { START_INSET, createProgramWorkspace, bindProgramDelete } from '../../../lesson-kit/src/editor.js';
 import { createRunner, fingerprintOf, topBlockOf } from './platform/engine.js';
 import { createWorld, applyAction, applyInput, checkCondition, getView, kitchenFacts, cookingStateKey } from './world/kitchen.js';
 import { kitchenArt, kitchenBlocks } from './kitchen-blocks.js';
@@ -12,7 +18,7 @@ import { actionId } from './levels/evidence.js';
 import { levels as originalLevels } from './levels/index.js';
 import { createProgress } from './progress.js';
 import { cleanChoices, createExpedition, expeditionAction, expeditionBlocks, expeditionCondition, expeditionInput, expeditionLevels, loopOverrunHint } from './expedition/index.js';
-import { finaleImage, flowHint, renderTripStage, renderTripTask, tripFlag, tripThumbnail } from './expedition/view.js';
+import { expeditionTask, finaleImage, renderTripStage, renderTripTask, tripFlag, tripThumbnail } from './expedition/view.js';
 
 const noAction = noActionBlock('kc_no_action');
 const levels = [...originalLevels, ...expeditionLevels].map((level) => level.blocks.includes('kc_if_else')
@@ -23,25 +29,14 @@ const progress = createProgress(() => window.localStorage, levels);
 let LEVEL = null;
 let workspace = null;
 let exampleWorkspace = null;
-let toolboxConfig;
+let greenEditor;
 const describe = (type) => LEVEL?.blocks.includes(type) ? describeBlock(type) : undefined;
 const $ = (selector) => document.querySelector(selector);
 const pages = {
-  task: { label: '任务', title: '#taskTitle' },
-  code: { label: '编程', title: '#programTitle' },
+  task: '#taskTitle',
+  code: '#programTitle',
 };
-const learner = '学员';
-const icons = {
-  chevron: '<path d="m6 9 6 6 6-6"/>',
-  arrow: '<path d="M4 12h15m-6-6 6 6-6 6"/>',
-  play: '<path d="m8 4 12 8-12 8Z" fill="currentColor" stroke="none"/>',
-  pause: '<path d="M9 5v14m6-14v14" stroke-width="3"/>',
-  book: '<path d="M12 6c-2-2-5-3-9-2v14c4-1 7 0 9 2 2-2 5-3 9-2V4c-4-1-7 0-9 2Zm0 0v14M6 8l3 1m6 0 3-1"/>',
-  collapsePalette: '<path d="M5 5v14m11-12-5 5 5 5m-5-5h8"/>',
-  expandPalette: '<path d="M5 5v14m10-12 5 5-5 5m-4-5h9"/>',
-  star: '<path class="star-base" d="M11.1 3.6a1 1 0 0 1 1.8 0l2.3 4.7 5.2.8a1 1 0 0 1 .5 1.7l-3.8 3.6.9 5.2a1 1 0 0 1-1.5 1l-4.5-2.4-4.6 2.4a1 1 0 0 1-1.5-1l.9-5.2-3.8-3.6a1 1 0 0 1 .5-1.7l5.2-.8Z"/><path class="star-light" d="m11.8 6.2-1.9 3.7-3.9.6"/>',
-};
-const icon = (name) => `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name]}</svg>`;
+const storyAwards = { l08: '小厨星', l18: '全球小厨神' };
 const S = {
   page: 'task',
   plan: ['', '', ''],
@@ -58,53 +53,27 @@ const S = {
   playback: null,
   paused: false,
   runMode: null,
-  category: 0,
   paletteOpen: true,
 };
-const dishArt = () => $('#dishArt').content.firstElementChild.cloneNode(true);
+const dishArt = () => Object.assign(document.createElement('img'), {
+  className: 'task-hero', src: robotChefArt, width: 1125, height: 750,
+  alt: '薄荷绿机器人厨师端出一盘金黄的鸡蛋和红色西红柿',
+});
+
+const totalStars = () => levels.reduce((sum, level) => sum + progress.stars(level.id), 0);
 
 function updateStars() {
-  const levelStars = $('#levelStars');
-  if (levelStars) {
-    levelStars.classList.toggle('earned', S.starsCurrent > 0);
-    levelStars.setAttribute('aria-label', `本关已获得 ${S.starsCurrent} 颗星，可获得 ${LEVEL.stars} 颗星`);
-  }
-  const total = levels.reduce((sum, level) => sum + progress.stars(level.id), 0);
-  $('#totalStars').setAttribute('aria-label', `累计获得 ${total} 颗星`);
-  $('#totalCount').textContent = total;
+  updateLessonStars(S.starsCurrent, LEVEL?.stars, totalStars());
 }
 
 function renderTopbar() {
-  const wordmark = `<img src="${robotChefWordmark}" width="740" height="176" alt="机器人厨师">`;
-  $('#topbar').innerHTML = `
-    <div class="topbar-start">
-      ${LEVEL ? `<a class="wordmark" href="#" aria-label="机器人厨师，返回关卡地图">${wordmark}</a>`
-        : `<span class="wordmark">${wordmark}</span>`}
-      ${LEVEL ? `<button type="button" class="quiet level-button" id="crumbBtn" aria-haspopup="dialog"
-        aria-label="选关，第 ${LEVEL.index}/${LEVEL_COUNT} 关">
-        <span>第 ${LEVEL.index}/${LEVEL_COUNT} 关</span>${icon('chevron')}
-      </button>` : ''}
-    </div>
-    ${LEVEL ? `<nav class="lesson-nav" aria-label="关卡页面">${Object.entries(pages).map(([id, page]) => `
-      <button type="button" data-page="${id}" ${id === S.page ? 'aria-current="page"' : ''}>${page.label}${
-        id === 'code' ? `<span class="level-stars" id="levelStars" role="img">${icon('star').repeat(LEVEL.stars)}</span>` : ''
-      }</button>`
-    ).join('')}</nav>` : '<span></span>'}
-    <div class="topbar-end">
-      <span class="total-stars" id="totalStars" role="img" title="累计获得的星星">${icon('star')}<span id="totalCount"></span></span>
-      <button type="button" class="quiet learner-button" id="whoBtn" aria-haspopup="dialog" aria-label="家长菜单，${learner}">
-        ${learner}${icon('chevron')}
-      </button>
-    </div>
-  `;
-  updateStars();
-  $('#whoBtn').onclick = openParentMenu;
-  if (!LEVEL) return;
-  $('#crumbBtn').onclick = openLevelMap;
-  $('.lesson-nav').onclick = (event) => {
-    const button = event.target.closest('[data-page]');
-    if (button && button.dataset.page !== S.page) switchPage(button.dataset.page);
-  };
+  const topbar = $('#topbar');
+  topbar.classList.toggle('topbar-with-mission', Boolean(LEVEL));
+  renderLessonTopbar(topbar, {
+    title: '机器人厨师', platformHref: platformHomeHref(__PLATFORM_BUNDLE__), brandWordmark: robotChefWordmark, linkBrandToMap: true,
+    renderStar: renderRewardStar, level: LEVEL, compactPosition: LEVEL && LEVEL.index + '/' + LEVEL_COUNT, count: LEVEL_COUNT,
+    page: S.page, earned: S.starsCurrent, total: totalStars(), onPage: switchPage, onPicker: openLevelMap,
+  });
 }
 
 const answerArt = {
@@ -161,32 +130,16 @@ function renderExample() {
   Blockly.svgResize(exampleWorkspace);
 }
 
-function renderTask() {
-  if (LEVEL.chapter) {
-    renderTripTask($('#taskPage'), LEVEL, S.choices, (choices) => {
-      progress.saveChoices(LEVEL.id, choices);
-      if (workspace) resetRun();
-    }, () => switchPage('code'));
-    return;
-  }
-  const { design } = LEVEL;
-  $('#taskPage').innerHTML = `
-    <aside class="task-brief">
-      <h1 id="taskTitle" tabindex="-1">${LEVEL.title}</h1>
-      <p>${LEVEL.brief.require}<br>${LEVEL.brief.goal}</p>
-    </aside>
-    <section class="task-design" aria-labelledby="designTitle">
-      <h2 id="designTitle">${LEVEL.design.question}</h2>
-      ${design.recipePlanner ? recipePlanner() : ''}
-      ${design.choices ? `<div class="design-grid">
+function choicePractice(design) {
+  return `<div class="design-grid">
         <div>
           <div class="choices" role="group" aria-label="选择下一步">
-            ${LEVEL.design.choices.map(({ id, label }) => `
+            ${design.choices.map(({ id, label }) => `
               <button class="choice" type="button" data-choice="${id}" aria-pressed="false">
                 <svg viewBox="0 0 110 70" aria-hidden="true">${answerArt[id]}</svg><span>${label}</span>
               </button>`).join('')}
           </div>
-          <p class="choice-feedback" aria-live="polite">${LEVEL.design.prompt}</p>
+          <p class="choice-feedback" aria-live="polite">${design.prompt}</p>
         </div>
         <div>
           <p class="plan-title">我的计划 <span>（可以和家长一起写）</span></p>
@@ -195,25 +148,32 @@ function renderTask() {
               <input aria-label="第 ${index + 1} 段做什么" placeholder="${['先做什么？', '然后做什么？', '最后做什么？'][index]}">
             </label>`).join('')}</div>
         </div>
-      </div>` : `
-        ${design.stack ? burgerStack(design.stack, true) : ''}
-      `}
-      ${design.concept ? `<section class="concept-card" aria-labelledby="conceptTitle">
-        <h3 id="conceptTitle">${design.concept.title}</h3>
-        <p>${design.concept.explanation}</p>
-        <figure class="concept-figure">
-          <div class="concept-preview" aria-hidden="true" inert></div>
-          <figcaption>${design.concept.caption}</figcaption>
-        </figure>
-      </section>` : ''}
-      <div class="design-footer">
-        <details class="reference"><summary>看参考做法</summary>
-          <ol>${LEVEL.design.reference.map((line) => `<li>${line}</li>`).join('')}</ol>
-        </details>
-        <button class="button primary" id="startCode" type="button">去编程 ${icon('arrow')}</button>
-      </div>
-    </section>`;
-  $('.task-brief').append(taskIllustration(LEVEL));
+      </div>`;
+}
+
+function renderTask() {
+  const host = $('#taskPage');
+  host.classList.toggle('trip-page', Boolean(LEVEL.chapter));
+  if (LEVEL.chapter) {
+    renderTripTask(host, LEVEL, S.choices, (choices) => {
+      progress.saveChoices(LEVEL.id, choices);
+      if (workspace) resetRun();
+    }, () => switchPage('code'));
+    return;
+  }
+  const { design } = LEVEL;
+  const start = `<button class="button primary" id="startCode" type="button">${taskStartLabel}</button>`;
+  const visual = '<div class="pilot-visual"></div>';
+  const task = kitchenTask(LEVEL);
+  if (design.concept) task.extraClassroom = `<figure class="concept-figure">
+    <div class="concept-preview" aria-hidden="true" inert></div>
+    <figcaption><strong id="conceptTitle">${design.concept.title}</strong>。${design.concept.caption}</figcaption>
+  </figure>`;
+  const plan = design.recipePlanner ? recipePlanner() :
+    design.choices ? choicePractice(design) : design.stack ? burgerStack(design.stack, true) : '';
+  if (plan) task.practice = `<section class="pilot-exercise"><h4>${design.question}</h4>${plan}</section>`;
+  renderStructuredTask(host, task, start, visual);
+  host.querySelector('.pilot-visual').append(taskIllustration(LEVEL));
   if (design.recipePlanner) bindRecipePlanner($('.recipe-planner'));
   const choices = $('.choices');
   if (choices) choices.onclick = (event) => {
@@ -268,19 +228,19 @@ function switchPage(id) {
   }
   stopPlayback();
   S.page = id;
+  document.body.classList.toggle('task-viewport', id === 'task');
   Object.keys(pages).forEach((page) => { $(`#${page}Page`).hidden = page !== id; });
   renderTopbar();
   if (id === 'task') renderExample();
   if (id === 'code') {
     if (!workspace) createWorkspace();
-    Blockly.svgResize(workspace);
-    if (S.paletteOpen && !workspace.getToolbox().getSelectedItem()) selectCategory(S.category);
+    resizeEditor();
     if (!workspace.getAllBlocks(false).length) seedStart();
     workspace.scroll(0, workspace.scrollY, false);
     renderStage();
     updateControls();
   }
-  $(pages[id].title).focus({ preventScroll: true });
+  $(pages[id]).focus({ preventScroll: true });
   window.scrollTo(0, 0);
 }
 
@@ -289,9 +249,10 @@ const tight = window.matchMedia('(min-width: 901px) and (max-width: 1100px)');
 const programScale = () => narrow.matches ? 0.66 : tight.matches ? 0.672 : 0.736;
 
 function createWorkspace() {
-  toolboxConfig = buildToolbox(LEVEL.blocks.filter((type) => !LEVEL.legacyBlocks?.includes(type)), describe);
-  workspace = createProgramWorkspace('ws', toolboxConfig, programScale());
-  bindProgramFilters($('.filters'), toolboxConfig, selectCategory);
+  const toolbox = buildToolbox(LEVEL.blocks.filter((type) => !LEVEL.legacyBlocks?.includes(type)), describe);
+  workspace = createProgramWorkspace('ws', toolbox, programScale(), { theme: THEME, withGrid: false });
+  greenEditor.categories.mount(workspace, toolbox);
+  greenEditor.setPalette(workspace, S.paletteOpen);
   bindProgramDelete(workspace, $('#toast'));
   const saved = progress.program(LEVEL.id);
   if (saved) {
@@ -321,24 +282,19 @@ function createWorkspace() {
   resetRun();
 }
 
-function selectCategory(index) {
-  S.category = index;
-  selectProgramCategory(workspace, $('.filters'), index);
+function resizeEditor() {
+  if (!workspace || S.page !== 'code') return;
+  const flyout = workspace.getToolbox().getFlyout();
+  if (S.paletteOpen) flyout.reflow();
+  Blockly.svgResize(workspace);
+  greenEditor.alignPalette(S.paletteOpen, flyout.getWidth());
+  workspace.scroll(0, workspace.scrollY, false);
 }
 
 function setPalette(open) {
   S.paletteOpen = open;
-  $('.code-main').classList.toggle('palette-closed', !open);
-  const toggle = $('#btnPalette');
-  toggle.setAttribute('aria-expanded', open);
-  toggle.title = open ? '收起模块' : '展开模块';
-  toggle.setAttribute('aria-label', toggle.title);
-  toggle.innerHTML = icon(open ? 'collapsePalette' : 'expandPalette');
-  if (S.page !== 'code') return;
-  if (open) selectCategory(S.category);
-  else workspace.getToolbox().clearSelection();
-  Blockly.svgResize(workspace);
-  workspace.scroll(0, workspace.scrollY, false);
+  greenEditor.setPalette(workspace, open);
+  resizeEditor();
 }
 
 function anchorProgram() {
@@ -459,7 +415,7 @@ function renderResult() {
   } else if (v) {
     const style = 'bad';
     box.innerHTML = `<div class="feedback ${style}"><p class="res-head ${style}">${v.title}</p><p class="res-text">${v.symptom}</p>
-      ${v.where && v.blameId && S.hintOn ? `<button type="button" class="res-where">${v.where} · 查看模块</button>` : ''}
+      ${v.where && v.blameId && S.hintOn ? `<button type="button" class="res-where">${v.where} · 查看积木</button>` : ''}
       ${v.guide ? `<p class="res-guide">${v.guide}</p>` : ''}</div>`;
     const location = $('.res-where');
     if (location) location.onclick = () => focusBlock(v.blameId);
@@ -475,14 +431,20 @@ function renderResult() {
 }
 
 function renderStage() {
+  const stage = $('#stage');
   if (LEVEL.chapter) {
-    renderTripStage($('#stage'), S.world, LEVEL, S.stageMotion);
+    renderTripStage(stage, S.world, LEVEL, S.stageMotion);
   } else if (LEVEL.id === 'l04' && S.world.served) {
     const image = dishArt();
     image.className = 'served-dish';
-    $('#stage').replaceChildren(image);
+    stage.replaceChildren(image);
   } else {
-    renderWorld($('#stage'), getView(S.world));
+    let scene = stage.querySelector('.kitchen-scene');
+    if (!scene) {
+      scene = Object.assign(document.createElement('div'), { className: 'kitchen-scene' });
+      stage.replaceChildren(scene);
+    }
+    renderWorld(scene, getView(S.world));
   }
   renderResult();
 }
@@ -639,7 +601,7 @@ function readyToRun() {
     resetRun(fingerprint);
   }
   if (runner.state.code.length) return true;
-  S.trace = { seen: '先把第一个模块接在「开始」下面。' };
+  S.trace = { seen: '先把第一个积木接在「开始」下面。' };
   renderResult();
   return false;
 }
@@ -726,7 +688,8 @@ function showWin(verdict, firstWin) {
       <div class="win-stars" aria-hidden="true">${icon('star').repeat(S.starsCurrent)}</div>
       <p class="win-gain">${firstWin ? '获得' : '本关已获'} ${S.starsCurrent} 颗星</p>
       ${verdict.dishName ? '<p class="dish-name"></p>' : ''}
-      <p class="dlg-text">${verdict.text}</p>`,
+      <p class="dlg-text">${verdict.text}</p>
+      ${storyAwards[level.id] ? `<p class="trip-story-award">获得「${storyAwards[level.id]}」称号</p>` : ''}`,
     actions: `<button class="button" value="continue">继续本关</button>
       <button class="button primary" value="next" autofocus>${next ? '下一关' : '返回地图'}</button>`,
     name: 'win-dialog',
@@ -781,64 +744,34 @@ function renderMap() {
         `<li><a href="#${id}">${chapter.country}</a> · ${chapter.stamp}</li>`).join('')}</ul>`
         : '<p>去第 9 关打开邀请函。每学会一道世界美食，回来就能看到你的厨房笔记。</p>'}</details>`;
   const resume = recent ? `<a class="button primary" href="#${recent.id}">回到第 ${recent.index} 关 ${icon('arrow')}</a>` : '';
-  let mapActions = resume;
-  if (__PLATFORM_BUNDLE__) {
-    const sharecode = location.protocol === 'file:' ? null : new URLSearchParams(location.search).get('sharecode');
-    const search = sharecode ? `?${new URLSearchParams({ sharecode })}` : '';
-    mapActions = `<div class="map-actions"><a class="button" href="index.html${search}">返回课程总览</a>${resume}</div>`;
-  }
   const lessonMap = $('#mapPage');
   lessonMap.innerHTML = `<div class="map-intro">
     <div><p class="map-course">第 2 课</p><h1 id="mapTitle" tabindex="-1">机器人厨房</h1>
-      <p>挑一道菜，写程序教机器人做菜。</p></div>
-    ${mapActions}
+      </div>
+    ${resume}
   </div>
-  ${section(originalLevels, '机器人厨房 · 基础八关')}
-  ${section(expeditionLevels, '世界美食大赛 · 十站旅程')}
+  ${storyCard(kitchenStory, 'map-story')}
+  ${section(originalLevels.slice(0, 3), '烹饪学校')}
+  ${section(originalLevels.slice(3), 'Yummy 餐厅')}
+  ${section(expeditionLevels, '全球美食挑战')}
   ${passport}`;
 }
 
 function openLevelMap() {
-  const items = levels.map((level) => {
-    const current = level === LEVEL;
-    const earned = progress.stars(level.id);
-    return `<button type="button" data-level="${level.id}" class="lv-item ${current ? 'cur' : ''} ${earned ? 'done' : ''}"
-      ${current ? 'aria-current="true"' : ''}><strong>${level.index}</strong>
-      <span class="lv-name">${level.title} · ${(earned ? '★' : '☆').repeat(level.stars)}</span></button>`;
-  }).join('');
-  const dialog = modal({
-    title: '选一关',
-    body: `<div class="lv-grid">${items}</div>`,
-    actions: '<a href="#" class="button">关卡地图</a><button class="button" autofocus>返回本关</button>',
-  });
-  dialog.onclick = (event) => {
-    const button = event.target.closest('[data-level]');
-    if (!button) return;
-    dialog.close();
-    if (button.dataset.level !== LEVEL.id) location.hash = button.dataset.level;
-  };
-}
-
-function openParentMenu() {
-  modal({
-    title: '家长 · ' + learner,
-    body: `<div class="learner-options">
-      <button type="button" class="quiet" disabled>学习记录（未开放）</button>
-      <button type="button" class="quiet" disabled>设置（未开放）</button>
-    </div>`,
-    actions: '<button class="button" autofocus>关闭</button>',
+  openLessonPicker({
+    levels, current: LEVEL, stars: progress.stars,
+    onSelect: (id) => { location.hash = id; },
   });
 }
 
 function openTaskHelp() {
+  const task = LEVEL.chapter ? expeditionTask(LEVEL) : kitchenTask(LEVEL);
   modal({
     title: '任务说明',
-    body: `<section class="task-help">
-      <h3>${LEVEL.title}</h3>
-      <p class="dlg-text">${LEVEL.brief.require}<br>${LEVEL.brief.goal}</p>
-      ${LEVEL.chapter ? flowHint(LEVEL) : `<details class="reference"><summary>提示做法</summary>
-        <ol>${LEVEL.design.reference.map((line) => `<li>${line}</li>`).join('')}</ol>
-      </details>`}
+    body: `<section class="task-help pilot-modal"><h3>${LEVEL.title}</h3>
+      <div class="pilot-instructions">${taskInstructions(task)}</div>
+      ${classroomContent(task)}
+      ${taskReference(task, 'help')}
     </section>`,
     actions: '<button class="button primary" autofocus>继续编程</button>',
     name: 'mission-help',
@@ -892,7 +825,7 @@ function route() {
   $('#mapPage').hidden = Boolean(LEVEL);
   $('#taskPage').hidden = true;
   $('#codePage').hidden = true;
-  document.body.classList.remove('playing');
+  document.body.classList.remove('playing', 'task-viewport');
   if (!LEVEL) {
     if (location.hash) history.replaceState(null, '', location.href.split('#')[0]);
     document.title = '机器人厨房';
@@ -904,27 +837,30 @@ function route() {
   }
   Object.assign(S, {
     page: 'task', plan: ['', '', ''], scenario: LEVEL.scenarios[0], verified: '', stageMotion: '', choices: cleanChoices(LEVEL, progress.choices(LEVEL.id)),
-    starsCurrent: progress.stars(LEVEL.id), paletteOpen: true, category: 0,
+    starsCurrent: progress.stars(LEVEL.id), paletteOpen: true,
   });
   progress.remember(LEVEL.id);
-  $('#kitchenTitle').textContent = LEVEL.title;
+  $('#stageTitle').textContent = LEVEL.title;
   setPalette(true);
   document.title = '机器人厨房 · ' + LEVEL.title;
   renderTask();
   switchPage('task');
+  $('#taskPage').scrollTop = 0;
 }
 
 function boot() {
+  applyGreenCourseTheme();
   document.body.classList.add('kitchen-course');
-  const paletteTitle = $('.palette-head h2');
-  const paletteHeading = document.createElement('div');
-  const paletteToggle = $('#btnPalette');
-  paletteHeading.className = 'palette-heading';
-  paletteTitle.before(paletteHeading);
-  paletteHeading.append(paletteTitle, paletteToggle);
-  paletteToggle.classList.add('palette-icon');
+  const sheet = document.createElement('style');
+  sheet.textContent = kitchenStyles;
+  document.head.append(sheet);
+  const codePage = $('#codePage');
+  codePage.dataset.lanes = '1';
+  codePage.style.setProperty('--lanes', '1');
+  codePage.style.setProperty('--program-scrollbar-width', Blockly.Scrollbar.scrollbarThickness + 'px');
+  greenEditor = createGreenEditor();
+  greenEditor.laneLabels.innerHTML = '<div data-actor="chef"><span>阿厨</span></div>';
   setPalette(true);
-  $('#btnTaskHelp').insertAdjacentHTML('afterbegin', icon('book'));
   $('#btnTaskHelp').onclick = openTaskHelp;
   $('#btnPalette').onclick = () => setPalette(!S.paletteOpen);
   $('#btnStep').onclick = doStep;
@@ -939,16 +875,13 @@ function boot() {
   function resizeProgram() {
     if (!workspace) return;
     workspace.setScale(programScale());
-    if (S.page === 'code') workspace.scroll(0, workspace.scrollY, false);
+    resizeEditor();
   }
   narrow.addEventListener('change', resizeProgram);
   tight.addEventListener('change', resizeProgram);
   window.addEventListener('resize', () => {
     if (LEVEL && S.page === 'task') renderExample();
-    if (workspace && S.page === 'code') {
-      Blockly.svgResize(workspace);
-      workspace.scroll(0, workspace.scrollY, false);
-    }
+    resizeEditor();
   });
   window.addEventListener('hashchange', route);
   window.addEventListener('pagehide', persistProgram);

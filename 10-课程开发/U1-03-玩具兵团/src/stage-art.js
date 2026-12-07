@@ -24,7 +24,6 @@ import redTeam from './assets/stage/red-team.webp';
 import shell from './assets/stage/shell.webp';
 import missile from './assets/stage/missile.webp';
 
-export { default as rewardStar } from './assets/stage/reward-star.webp';
 
 const piece = (src, facing = 'east') => ({ src, facing });
 

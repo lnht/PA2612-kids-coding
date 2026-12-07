@@ -176,7 +176,7 @@ export function createRunner({ describe, onExec, onBroadcast, onCond, onInput, o
       state.trace.push({ kind: op, id, key: condition.key, pass, parents });
       onDecision?.({ op, key: condition.key, pass });
     } else {
-      return fail(instruction, '这个模块在这一关不能用。');
+      return fail(instruction, '这块积木在这一关不能用。');
     }
     return seek() ? 'continue' : stop({ ok: true });
   }

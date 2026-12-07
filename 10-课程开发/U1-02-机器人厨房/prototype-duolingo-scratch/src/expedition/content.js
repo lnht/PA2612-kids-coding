@@ -5,11 +5,6 @@ const repeat = (count, ...body) => ({ kind: 'repeat', count, body });
 const until = (condition, ...body) => ({ kind: 'until', condition, body });
 const branch = (condition, yes, no) => ({ kind: 'if', condition, yes, no });
 
-export const prologue = [
-  `你刚给第八道菜起好名字，世界美食大赛的邀请函就送到了！${cookName}打开信封，里面还有一本空白的美食护照。`,
-  '从日本出发，到十个地方向当地厨师学艺。最后带一道你亲手设计的菜去参加决赛。',
-];
-
 export const chapters = [
   {
     country: '日本', place: '富士山下', dish: '饭团 · Onigiri', title: '三个饭团，三张订单', art: 1,

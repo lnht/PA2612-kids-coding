@@ -70,7 +70,7 @@ export const twoRoutes = {
     ['士兵也能清除守卫', '士兵可以走到红方士兵的相邻格，选对方向打击，再去旗台。', [target('strike', 'north')]]],
   hints: [
     '找两座山丘的上方和下方，分别为两辆坦克选一条路。',
-    '炮弹的方向以模块选项为准。先到守卫旁边，再选择方向。',
+    '炮弹的方向以积木选项为准。先到守卫旁边，再选择方向。',
     '可以让两辆坦克同时出发，也可以让士兵接到「任务1完成」后从 D6 向上打击，再去夺旗。',
   ],
   scripts: [
@@ -82,3 +82,10 @@ export const twoRoutes = {
       chain(receive('depart'), go('south', 1), go('east', 2), target('shell', 'east'), broadcast('southReady')) },
   ],
 };
+
+// The soldier can handle the southern target after tank 1 reports.
+export const twoRoutesWithSoldier = [
+  ...twoRoutes.scripts.filter(({ id }) => id === 'foot-start' || id === 'north'),
+  { id: 'foot-flag', actor: 'foot', y: 143, body: () => chain(receive('northReady'),
+    go('east', 5), target('strike', 'north'), broadcast('southReady'), go('east', 2), step('flag')) },
+];

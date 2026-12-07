@@ -103,14 +103,14 @@ export function mountSingleRoleCourse({ id, title, mapIcon, role = { label: '机
     scene = world.create(level);
     world.render($('#stage'), scene, level);
     status('idle', '等待试跑');
-    result.innerHTML = '<div class="result-empty"><strong>等待试跑</strong><p>把动作模块接到「开始」下面，再试跑。</p></div>';
+    result.innerHTML = '<div class="result-empty"><strong>等待试跑</strong><p>把动作积木接到「开始」下面，再试跑。</p></div>';
   }
 
   function runStep(continuous) {
     if (!runner) {
       const entry = topBlockOf(workspace, describe);
       if (!entry?.getNextBlock()) {
-        result.textContent = '请先把动作模块接到「开始」下面。';
+        result.textContent = '请先把动作积木接到「开始」下面。';
         return;
       }
       runner = createRunner({
@@ -167,7 +167,7 @@ export function mountSingleRoleCourse({ id, title, mapIcon, role = { label: '机
     const [routeId, requested] = location.hash.slice(1).split('/');
     level = entries.find(({ id }) => id === routeId);
     const page = !level ? 'map' : requested === 'code' ? 'code' : 'task';
-    document.body.classList.toggle('show-task', page === 'task');
+    document.body.classList.toggle('task-viewport', page === 'task');
     $('#topbar').classList.toggle('topbar-with-mission', Boolean(level));
     for (const pane of ['map', 'task', 'code']) $('#' + pane + 'Page').hidden = pane !== page;
     renderLessonTopbar($('#topbar'), { title, mapHref: '#map', homeHref: null, level, count: entries.length, page,
@@ -190,8 +190,8 @@ export function mountSingleRoleCourse({ id, title, mapIcon, role = { label: '机
       if (page === 'task') {
         renderGreenTask($('#taskPage'), {
           title: level.title, story: level.story, goal: level.goal, codeHref: '#' + level.id + '/code',
-          sections: '<section class="task-section"><h3>本关用到的程序模块</h3><div class="concept-preview" id="sampleModules"></div></section>' +
-            '<details class="task-section task-reference"><summary>参考做法</summary><p data-hint></p></details>',
+          sections: '<section class="task-section"><h3>本关用到的程序积木</h3><div class="concept-preview" id="sampleModules"></div></section>' +
+            '<details class="task-section task-reference"><summary>参考解法</summary><p data-hint></p></details>',
         });
         const host = $('#sampleModules');
         modulePreview = createProgramPreview(host, level.blocks.map(type => ({ type })));

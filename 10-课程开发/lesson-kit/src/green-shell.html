@@ -19,18 +19,18 @@
     <section class="code-main" aria-labelledby="programTitle">
       <div class="editor-head">
         <div class="palette-head">
-          <h2>程序模块</h2>
-          <div class="filters" aria-label="程序模块分类" role="group"></div>
+          <h2>程序积木</h2>
+          <div class="filters" aria-label="程序积木分类" role="group"></div>
         </div>
         <div class="program-head">
           <h2 id="programTitle" tabindex="-1">我的程序</h2>
           <div class="program-actions">
-            <button class="quiet" id="btnPalette" type="button">收起模块</button>
+            <button class="quiet" id="btnPalette" type="button">收起积木栏</button>
             <button class="quiet" id="btnTaskHelp" type="button">任务说明</button>
           </div>
         </div>
       </div>
-      <div class="editor-canvas"><div id="ws"></div></div>
+      <div class="editor-canvas"><div id="ws"></div><!--EDITOR_OVERLAY--></div>
       <div class="runbar">
         <div class="run-status" id="runStatus" data-state="idle" role="status">
           <span class="status-dot" aria-hidden="true"></span><span id="ptrLabel">等待试跑</span>
@@ -48,7 +48,7 @@
         <div class="stage" id="stage"></div>
       </section>
       <section class="result-panel" aria-labelledby="resultTitle">
-        <header class="result-header"><h2 class="result-title" id="resultTitle">运行结果</h2></header>
+        <header class="result-header"><h2 class="result-title" id="resultTitle">运行结果</h2><!--RESULT_CONTROLS--></header>
         <div id="resultBody" role="status" aria-live="polite"></div>
       </section>
     </aside>

@@ -9,7 +9,7 @@ const MEDIA_BASE = 'data:text/plain,blockly-media/';
 const MODULE_STYLES = path.join(ROOT, '../program-modules/appearance.css');
 const DIALOG_STYLES = path.join(ROOT, 'src/dialog.css');
 
-async function bundle(debug, entryPoint) {
+async function bundle(debug, entryPoint, platform) {
   const r = await esbuild.build({
     entryPoints: [entryPoint],
     // Both course and kit imports must resolve to one Blockly registry.
@@ -29,10 +29,11 @@ async function bundle(debug, entryPoint) {
     minify: !debug, sourcemap: debug ? "inline" : false, format: 'iife', target: ['es2020'], write: false,
     define: {
       __DEBUG__: JSON.stringify(debug),
+      __PLATFORM_BUNDLE__: JSON.stringify(platform),
       __MEDIA_BASE__: JSON.stringify(MEDIA_BASE),
       __RENDERER__: JSON.stringify(process.env.RENDERER || 'zelos'),
     },
-    loader: { '.webp': 'dataurl', '.css': 'text' },
+    loader: { '.webp': 'dataurl', '.svg': 'base64', '.css': 'text' },
     legalComments: 'none',
   });
   return r.outputFiles[0].contents;
@@ -83,7 +84,7 @@ const escapeHtml = (value) => String(value).replace(/[&<>"']/g, char =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 
 async function buildHtml({ entryPoint, debug = false, title, stageLabel = '舞台与运行结果',
-  styles = {}, extraMarkup = '', favicon = true, theme = 'legacy' } = {}) {
+  styles = {}, extraMarkup = '', favicon = true, theme = 'legacy', platform = false, greenSlots = {} } = {}) {
   if (!entryPoint || !title) throw new Error('构建需要 entryPoint 和 title');
   if (!['legacy', 'green'].includes(theme)) throw new Error('未知的课程页面框架：' + theme);
   const shell = theme === 'green' ? 'green-shell.html' : 'shell.html';
@@ -95,6 +96,8 @@ async function buildHtml({ entryPoint, debug = false, title, stageLabel = '舞�
     COMPACT_EDITOR_STYLE: '<style>' + fs.readFileSync(path.join(ROOT, 'src/compact-editor.css'), 'utf8') + '</style>',
     DESIGN_TOKENS: '<style>' + fs.readFileSync(path.join(ROOT, 'src/tokens.css'), 'utf8') + '</style>',
     COURSE_MARKUP: extraMarkup,
+    EDITOR_OVERLAY: greenSlots.editorOverlay ?? '',
+    RESULT_CONTROLS: greenSlots.resultControls ?? '',
     PROGRAM_MODULE_STYLE: '<style>' + fs.readFileSync(MODULE_STYLES, 'utf8') + '</style>',
     LESSON_DIALOG_STYLE: '<style>' + fs.readFileSync(DIALOG_STYLES, 'utf8') + '</style>',
   };
@@ -103,7 +106,7 @@ async function buildHtml({ entryPoint, debug = false, title, stageLabel = '舞�
     .replace(/<!--COURSE_STYLE_[A-Z_]+-->/g, '');
   const media = mediaMap();
   // Blockly references icons both in injected CSS and in SVG elements.
-  const js = Buffer.from(await bundle(debug, entryPoint)).toString('utf8')
+  const js = Buffer.from(await bundle(debug, entryPoint, platform)).toString('utf8')
     .replace(/<<<PATH>>>\/([a-z0-9.-]+)/gi, (reference, name) => media[name] || reference);
   const patch = PATCH.replace('__MEDIA_MAP__', JSON.stringify(media))
     .replace('__MEDIA_PREFIX__', JSON.stringify(MEDIA_BASE));

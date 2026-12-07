@@ -80,7 +80,7 @@ export function registerBlocks(definitions) {
 export function buildToolbox(allowedTypes, describe) {
   const blocks = allowedTypes.map(describe).filter((block) => block.kind !== 'start');
   const items = (list) => list.map(({ type }) => ({ kind: 'block', type, gap: 8 }));
-  const cats = [{ kind: 'category', name: '全部', colour: '#148447', contents: items(blocks) }];
+  const cats = [{ kind: 'category', name: '全部', colour: '#4c8331', contents: items(blocks) }];
   const groups = [
     ['start', '事件', (block) => block.kind === 'broadcast'],
     ['act', '动作', (block) => block.kind === 'action'],

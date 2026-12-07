@@ -30,15 +30,15 @@ export const LEVEL = {
     }
     if (facts.seasonings.length !== 1 || facts.seasonings[0] !== seasoning) {
       return { ok: false, title: '这份口味和订单不一样', symptom: `客人选了${name}口，这一单只加${sweet ? '糖' : '盐'}。`,
-        blameId: actionId(trace, sweet ? 'add_salt' : 'add_sugar') ?? actionId(trace, seasoning), where: '看看走到的调味模块' };
+        blameId: actionId(trace, sweet ? 'add_salt' : 'add_sugar') ?? actionId(trace, seasoning), where: '看看走到的调味积木' };
     }
     if (!facts.served) return { ok: false, title: '还差最后一步', symptom: '已经调好味了，最后要装盘。' };
     const act = trace.find((event) => event.kind === 'action' && event.key === seasoning && event.ok);
     const decision = trace.find((event) => event.kind === 'if' && event.key === 'order_sweet' && event.pass === sweet &&
       act?.parents.some(({ id, branch }) => id === event.id && branch === sweet));
     if (!decision) {
-      return { ok: false, title: '口味做对了，再看看分支', symptom: '把调味模块放到「如果／否则」对应的那一条路里。',
-        blameId: act?.id, where: '看看调味模块的位置' };
+      return { ok: false, title: '口味做对了，再看看分支', symptom: '把调味积木放到「如果／否则」对应的那一条路里。',
+        blameId: act?.id, where: '看看调味积木的位置' };
     }
     return { ok: true, title: `${name}口订单做好了`, text: '机器人走了符合这位客人口味的那条路。' };
   },

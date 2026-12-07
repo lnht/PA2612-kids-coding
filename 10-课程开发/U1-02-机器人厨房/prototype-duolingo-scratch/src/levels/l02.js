@@ -5,7 +5,7 @@ export const LEVEL = {
   art: 'rice',
   scenarios: [{ id: 'rice', kind: 'rice' }],
   blocks: ['kc_start', 'kc_pour_oil', 'kc_add_rice', 'kc_add_egg', 'kc_stir_rice', 'kc_repeat_n', 'kc_serve'],
-  brief: { require: '用「重复」程序模块做一盘蛋炒饭。', goal: '米饭和鸡蛋都下锅后，翻炒 8 下，再装盘。' },
+  brief: { require: '用「重复」程序积木做一盘蛋炒饭。', goal: '米饭和鸡蛋都下锅后，翻炒 8 下，再装盘。' },
   design: {
     question: '同一个动作要做很多次，怎么写？',
     concept: { title: '重复 N 次 · 用数字控制次数',
@@ -24,6 +24,6 @@ export const LEVEL = {
       stirs.length === TARGET && stirs.every((stir) => stir.parents.some(({ id }) => id === event.id)));
     if (!counted) return { ok: false, title: '炒饭做好了，再试试循环', symptom: '用同一块「重复 8 次」帮你炒完这 8 下，每轮炒一下。',
       where: '看看翻炒动作', blameId: stirs[0]?.id };
-    return { ok: true, title: '蛋炒饭可以上桌了', text: '「重复」模块帮你正好翻炒了 8 下。' };
+    return { ok: true, title: '蛋炒饭可以上桌了', text: '「重复」积木帮你正好翻炒了 8 下。' };
   },
 };

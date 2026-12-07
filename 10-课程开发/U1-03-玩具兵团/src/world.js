@@ -285,5 +285,5 @@ export function applyAction(world, actor, action, amount, target) {
     world.flagTaken = true;
     return success;
   }
-  return fail('这一关用不了这个程序模块。');
+  return fail('这一关用不了这个程序积木。');
 }

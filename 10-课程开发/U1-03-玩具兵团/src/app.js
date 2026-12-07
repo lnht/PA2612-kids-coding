@@ -1,10 +1,11 @@
+import { installTaskPageStyles } from '../../lesson-kit/task-page.js';
 import { NO_ACTION, NO_ACTION_MESSAGE } from '../../lesson-kit/src/no-action.js';
 import * as Blockly from 'blockly/core';
 import {
   registerBlocks, buildToolbox, THEME, createProgramWorkspace, applyGreenCourseTheme, createGreenEditor,
   bindProgramDelete, openCourseStorage, createProgramPreview, sizeProgramPreview, blockKey,
   compile, fingerprintOf, createEventRunner, icon, modal, openLessonPicker,
-  openLessonWin, renderLessonTopbar, updateLessonStars,
+  openLessonWin, platformHomeHref, renderLessonTopbar, updateLessonStars,
 } from '../../lesson-kit/index.js';
 import { definitions, levels, messageName, roleNames } from './level.js';
 import { currentRank } from './campaign.js';
@@ -15,7 +16,8 @@ import { judge } from './levels/judge.js';
 import { renderCourseMap, renderHelp, renderPickerLevels, renderTask } from './pages.js';
 import { mountRadioPractice } from './radio-practice.js';
 import { mountStage } from './stage.js';
-import { stageArt as art, rewardStar } from './stage-art.js';
+import { renderRewardStar } from '../../lesson-kit/src/green-course.js';
+import { stageArt as art } from './stage-art.js';
 import courseWordmark from './assets/course-wordmark.webp';
 import stylesheet from './bridge.css';
 import taskStyles from './task.css';
@@ -24,9 +26,7 @@ import pickerStyles from './picker.css';
 import campaignStyles from './campaign.css';
 
 const $ = (selector) => document.querySelector(selector);
-const platformHome = $('#platformHome');
-const renderRewardStar = () => '<span class="reward-star" aria-hidden="true"><img src="' + rewardStar +
-  '" alt="">' + icon('star') + '</span>';
+const platformHref = platformHomeHref(__PLATFORM_BUNDLE__);
 const describe = registerBlocks(definitions);
 const scrollbarWidth = 19;
 Blockly.Scrollbar.scrollbarThickness = scrollbarWidth;
@@ -80,8 +80,8 @@ applyGreenCourseTheme();
 const sheet = document.createElement('style');
 sheet.textContent = [stylesheet, taskStyles, typeStyles, pickerStyles, campaignStyles].join('\n');
 document.head.append(sheet);
+installTaskPageStyles();
 document.body.classList.add('bridge-sample');
-document.body.classList.toggle('platform-release', Boolean(platformHome));
 document.body.style.setProperty('--program-scrollbar-width', scrollbarWidth + 'px');
 document.title = '第 3 课 · 玩具兵团';
 $('.stage-col').setAttribute('aria-label', '棋盘与运行结果');
@@ -91,7 +91,7 @@ const { button: paletteButton, categories, laneLabels } = greenEditor;
 const laneX = (index) => layout.inset + layout.width * index;
 const nameOf = (actor) => level.roleNames?.[actor] ?? roleNames[actor];
 const artOf = (actor) => art.teams.green[actorType(level.board, actor)].src;
-const taskVisuals = { nameOf, artOf, hillImage: art.paint.mound, redTank: art.teams.red.tank.src };
+const taskVisuals = { nameOf, artOf };
 const namesForStage = () => Object.fromEntries(level.roles.map((actor) => [actor, nameOf(actor)]));
 // A nested condition with two icons must still fit a four-role lane on narrow screens.
 const baseMinScale = () => ({ 4: 0.30, 3: 0.40 }[level.roles.length] ?? 0.50);
@@ -539,7 +539,7 @@ function render() {
   const heading = pendingEffect?.text ?? verdict?.text ?? '运行记录';
   const badge = verdict?.earned ? '<span class="res-stars" role="img" aria-label="本次获得 ' + verdict.earned +
     ' 颗星">' + renderRewardStar().repeat(verdict.earned) + '</span>' : '';
-  const locate = blamed ? '<button type="button" class="res-where" id="locateProblem">定位出错模块</button>' : '';
+  const locate = blamed ? '<button type="button" class="res-where" id="locateProblem">定位出错积木</button>' : '';
   const nextLevel = levels[level.index];
   const advance = verdict?.earned ? '<a class="next-mission" href="#' + (nextLevel?.id ?? 'map') + '">' +
     (nextLevel ? '去下一关 →' : '返回关卡地图') + '</a>' : '';
@@ -786,7 +786,7 @@ function useLessonTopbar() {
   $('#topbar').classList.toggle('topbar-with-mission', Boolean(level));
   renderLessonTopbar($('#topbar'), {
     title: '玩具兵团', brandWordmark: courseWordmark, renderStar: renderRewardStar, level, count: levels.length, page: route.view,
-    mapHref: '#map', homeHref: null, earned: level ? stars(level.id) : 0, total: totalStars(),
+    mapHref: '#map', homeHref: null, platformHref, earned: level ? stars(level.id) : 0, total: totalStars(),
     onPage: (view) => { location.hash = level.id + (view === 'code' ? '/code' : ''); },
     onPicker: () => openLessonPicker({
       levels, current: level, stars, mapHref: '#map', onSelect: (id) => { location.hash = id; },
@@ -794,18 +794,16 @@ function useLessonTopbar() {
       renderLevels: (options) => renderPickerLevels(options, renderRewardStar),
     }),
   });
+  $('.platform-home')?.addEventListener('click', () => {
+    if (workspace && level) keepDraft();
+  });
   if (level) {
     const compactLevel = document.createElement('span');
     compactLevel.className = 'compact-level';
     compactLevel.setAttribute('aria-hidden', 'true');
     compactLevel.textContent = level.chapter === '训练' ? '训练 ' + level.chapterIndex : '第 ' + level.chapterIndex + ' 关';
     $('#crumbBtn .icon').before(compactLevel);
-  } else if (platformHome) {
-    const home = platformHome.content.firstElementChild.cloneNode(true);
-    const sharecode = new URLSearchParams(location.search).get('sharecode');
-    if (sharecode) home.setAttribute('href', 'index.html?' + new URLSearchParams({ sharecode }));
-    $('.topbar-start').append(home);
-  } else {
+  } else if (!platformHref) {
     $('.topbar-start').insertAdjacentHTML('beforeend', '<span class="campaign-top-title" aria-hidden="true">关卡地图</span>');
   }
   $('.topbar-end').insertAdjacentHTML('afterbegin', '<span class="campaign-rank" aria-live="polite">' +
@@ -833,6 +831,7 @@ function showRoute() {
   route = { view: !level ? 'map' : view === 'code' ? 'code' : 'task' };
   document.body.classList.toggle('type-pilot', level?.id === typographyPilot);
   document.body.classList.toggle('show-task', route.view === 'task');
+  document.body.classList.toggle('task-viewport', route.view === 'task');
   document.body.classList.toggle('show-map', route.view === 'map');
   for (const page of ['map', 'task', 'code']) $('#' + page + 'Page').hidden = page !== route.view;
   useLessonTopbar();
@@ -872,7 +871,7 @@ function resetProgram() {
   const dialog = modal({
     title: '重置这关？',
     body: '<p class="dlg-text">' + (level.starterActor
-      ? '保留「开始」，清除其余程序模块，并重新试跑。'
+      ? '保留「开始」，清除其余程序积木，并重新试跑。'
       : '清空程序画布，重新选择第一个出发的角色。') + '</p>',
     actions: '<button class="button" value="cancel" autofocus>再想想</button><button class="button danger" value="reset">重置</button>',
     name: 'small reset-dialog',

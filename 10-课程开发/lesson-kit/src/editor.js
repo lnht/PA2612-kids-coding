@@ -9,8 +9,8 @@ export const START_INSET = 24;
 
 Blockly.setLocale(ZhHans);
 Object.assign(Blockly.Msg, {
-  DELETE_BLOCK: '删除这个模块', DUPLICATE_BLOCK: '复制这个模块', DELETE_X_BLOCKS: '删除 %1 个模块',
-  DELETE_ALL_BLOCKS: '删除所有 %1 个模块吗？', CLEAN_UP: '整理程序', WORKSPACE_LABEL_FLYOUT_WORKSPACE: '%1 模块',
+  DELETE_BLOCK: '删除这个积木', DUPLICATE_BLOCK: '复制这个积木', DELETE_X_BLOCKS: '删除 %1 个积木',
+  DELETE_ALL_BLOCKS: '删除所有 %1 个积木吗？', CLEAN_UP: '整理程序', WORKSPACE_LABEL_FLYOUT_WORKSPACE: '%1 积木',
   WORKSPACE_LABEL_1_STACK: '一组程序', WORKSPACE_LABEL_MANY_STACKS: '%1 组程序', WORKSPACE_LABEL_PLAIN: '程序编辑区',
 });
 
@@ -67,10 +67,10 @@ class FixedPalette extends Blockly.VerticalFlyout {
 
 const interaction = programInteraction(Blockly, START_INSET);
 
-export function createProgramWorkspace(host, toolbox, scale, { minScale = 0.5, withGrid = true } = {}) {
+export function createProgramWorkspace(host, toolbox, scale, { minScale = 0.5, withGrid = true, theme = THEME } = {}) {
   return Blockly.inject(host, {
     toolbox,
-    theme: THEME,
+    theme,
     renderer: __RENDERER__,
     media: __MEDIA_BASE__,
     sounds: false,
@@ -113,7 +113,7 @@ export function bindProgramDelete(workspace, toast) {
     event.stopPropagation();
     Blockly.Events.setGroup(true);
     try { block.dispose(true); } finally { Blockly.Events.setGroup(false); }
-    toast.textContent = '已删除模块，后续步骤已接上。';
+    toast.textContent = '已删除积木，后续步骤已接上。';
     toast.classList.add('on');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => toast.classList.remove('on'), 1800);

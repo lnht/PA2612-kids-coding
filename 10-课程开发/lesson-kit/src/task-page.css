@@ -1,0 +1,247 @@
+.lesson-story {
+  display: grid;
+  grid-template-columns: minmax(112px, 30%) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(12px, 2vw, 24px);
+  padding: 14px;
+  color: #382e22;
+  background: #f9f5e8;
+  border: 1px solid #e4d4b7;
+  border-radius: 18px;
+}
+.lesson-story img { display: block; width: 100%; height: auto; aspect-ratio: 2 / 1; object-fit: cover; border-radius: 10px; }
+.lesson-story h2 { margin: 0 0 6px; font-size: clamp(18px, 2.2vw, 24px); line-height: 1.3; }
+.lesson-story p { margin: 0; font-size: 16px; line-height: 1.55; }
+.lesson-story.map-story { margin-block-end: 20px; }
+.campaign-story-wrap { width: min(calc(100% - 24px), 1120px); margin: auto; padding-block-start: 16px; }
+.campaign-story-wrap .lesson-story { margin: 0; }
+body.task-viewport { min-height: 100vh; min-height: 100dvh; background: #f6f4ed; }
+body.lesson-green.task-viewport { height: auto; }
+#taskPage.task-frame {
+  --task-green: var(--brand-primary, #4c8331);
+  --task-edge: #365e24;
+  --task-ink: #422c1e;
+  --task-line: #c7d2be;
+  --task-inset: clamp(12px, 1.3vw, 19px);
+  width: min(100%, 1440px);
+  height: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto;
+  align-items: stretch;
+  gap: 16px;
+  padding: 14px 14px 20px;
+}
+#taskPage.task-frame[hidden] { display: none; }
+.task-frame :is(.pilot-brief, .pilot-help) {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid var(--task-line);
+  border-bottom-width: 5px;
+  border-radius: 20px;
+  overflow: hidden;
+  color: var(--task-ink);
+  font-size: 16px;
+  line-height: 1.5;
+}
+.task-frame .pilot-brief { background: #eaf1e2; border-color: #819974; border-bottom-color: var(--task-edge); }
+.task-frame .pilot-help { background: #fff; border-bottom-color: #b7c1b2; }
+.task-frame-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 58px;
+  padding: 6px var(--task-inset);
+  border-bottom: 1px solid var(--task-line);
+}
+.pilot-brief .task-frame-heading { background: var(--task-green); color: #fff; border-bottom-color: var(--task-edge); }
+.pilot-help .task-frame-heading { background: #fff; }
+.task-frame .pilot-section-label { display: flex; align-items: center; gap: .4em; margin: 0; font-size: 22px; line-height: 1.25; font-weight: 800; }
+.task-frame .pilot-section-label > .icon { width: 1em; height: 1em; }
+.task-frame .pilot-help .pilot-section-label > .icon { color: var(--task-green); }
+.task-frame-body { min-width: 0; padding: var(--task-inset); }
+.task-frame .task-reading {
+  display: block;
+  overflow: visible;
+  padding: var(--task-inset);
+  scrollbar-width: auto;
+  scrollbar-color: auto;
+}
+.task-frame-body:focus-visible { outline: 2px solid var(--task-green); outline-offset: -3px; }
+.task-frame .pilot-brief h1 { margin: 0 0 9px; font-size: clamp(26px, 2.6vw, 35px); line-height: 1.18; }
+.pilot-context { margin: 0 0 12px; }
+.task-frame > .stage-story {
+  grid-column: 1 / -1;
+  grid-template-columns: clamp(96px, 19vw, 210px) minmax(0, 1fr);
+  gap: clamp(10px, 1.6vw, 22px);
+  padding: 10px var(--task-inset);
+}
+.task-frame .stage-story img {
+  width: auto;
+  max-width: 100%;
+  max-height: 112px;
+  aspect-ratio: auto;
+  object-fit: contain;
+  justify-self: center;
+}
+.stage-story h2 { font-size: clamp(18px, 2vw, 23px); }
+.task-frame .stage-story p { margin: 0; font-size: 16px; line-height: 1.55; }
+@media (max-width: 440px) {
+  .task-frame > .stage-story { grid-template-columns: minmax(0, 1fr); }
+}
+.pilot-instructions {
+  background: #fbf8ef;
+  border: 1px solid #a6b79a;
+  border-radius: 13px;
+  padding: 10px 12px;
+  margin-block: 12px;
+}
+.pilot-instructions h2 { margin: 0 0 6px; font-size: 19px; }
+.pilot-goal, .task-frame .task-goal { margin: 0; font-weight: 750; }
+.pilot-instructions ol, .pilot-modal ol, .pilot-reference ol { padding-inline-start: 1.45em; margin: 7px 0 0; }
+:is(.pilot-instructions, .pilot-reference, .pilot-modal) li + li { margin-top: 4px; }
+.pilot-instructions li::marker { color: var(--task-edge); font-weight: 800; }
+#taskPage.task-frame #startCode {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  padding: 6px 14px;
+  margin: 0;
+  color: #fff;
+  background: #517a36;
+  border: 1px solid #254719;
+  border-radius: 12px;
+  box-shadow: 0 3px 0 #254719;
+  white-space: nowrap;
+  font-size: 16px;
+  line-height: 1.2;
+  font-weight: 750;
+}
+@media (min-width: 600px) and (max-width: 720px) {
+  .task-frame .pilot-section-label { font-size: 18px; }
+  #taskPage.task-frame #startCode { padding-inline: 8px; font-size: 15px; }
+}
+#taskPage.task-frame #startCode:hover:not(:disabled) { background: var(--task-edge); }
+#taskPage.task-frame #startCode:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+#taskPage.task-frame #startCode:active:not(:disabled) { box-shadow: 0 1px 0 #254719; }
+#taskPage.task-frame #startCode svg { width: 17px; height: 17px; }
+.pilot-visual {
+  margin: 12px 0 0;
+  padding: 9px;
+  border: 1px solid #b5c3ab;
+  border-radius: 13px;
+  background: #fbf8ef;
+}
+.pilot-visual :is(.task-hero, .task-symbol) {
+  display: block;
+  width: min(100%, 310px);
+  max-height: 187px;
+  object-fit: contain;
+  margin-inline: auto;
+}
+.task-frame .pilot-visual .task-hero { grid-area: auto; }
+.pilot-classroom, .pilot-exercise {
+  padding: 11px;
+  border: 1px solid #dfe6db;
+  background: #fff;
+  border-radius: 13px;
+}
+.pilot-classroom h3 { font-size: 20px; margin: 0 0 5px; }
+.pilot-overview { margin: 0; font-weight: 700; }
+.pilot-topic { margin-block-start: 9px; padding: 9px 11px; background: #f1f4ed; border-radius: 10px; }
+.pilot-topic h4, .pilot-exercise h4 { font-size: 17px; margin: 0 0 3px; }
+.pilot-topic p { margin: 0; }
+.pilot-think { margin: 10px 0 0; background: #faeecf; border-radius: 10px; padding: 10px 12px; }
+.pilot-exercise { margin-top: 10px; }
+.pilot-reference { margin-block: 10px 0; border: 1px solid #c7d2be; border-radius: 12px; background: #fff; }
+.pilot-reference summary { min-height: 44px; padding: 9px 12px; cursor: pointer; font: inherit; font-weight: 750; background: #f1f4ed; border-radius: 11px; }
+.task-frame .pilot-reference { max-width: none; color: var(--task-ink); }
+.pilot-reference > div { padding: 3px 12px 12px; }
+.pilot-modal { font-size: 16px; line-height: 1.55; }
+.task-frame .task-reading > .task-section + .task-section,
+.task-frame .task-reading > .task-reading-pair,
+.task-frame .task-reading > .trip-process { margin-top: 10px; }
+.task-frame .task-reading > .trip-notes { margin-top: 10px; }
+.task-frame .task-reading > .task-section,
+.task-frame .task-reading-pair > .task-section { border: 1px solid #dfe6db; border-radius: 12px; background: #f1f4ed; }
+.task-frame .task-reading .task-reference { background: #fff; }
+.task-frame .task-reading > .task-warning { margin-bottom: 10px; }
+.task-frame .trip-notes { grid-template-columns: repeat(auto-fit, minmax(min(100%, 225px), 1fr)); }
+.task-frame .trip-hero { margin-top: 12px; padding: 10px; border-radius: 13px; }
+.task-frame .trip-challenge { margin-top: 12px; padding: 10px; }
+.task-frame .trip-challenge .trip-choice-note { margin: 4px 0 0; }
+.task-frame .trip-hero .trip-art { max-width: 128px; }
+.task-frame #taskStage .board-frame { width: min(100%, 360px); margin-inline: auto; }
+
+@media (min-width: 600px) {
+  body.task-viewport, body.lesson-green.task-viewport {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+  }
+  body.task-viewport > .topbar { flex: none; }
+  body.task-viewport > main { flex: 1 1 auto; min-height: 0; }
+  #taskPage.task-frame {
+    height: 100%;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+  #taskPage.task-frame.has-stage-intro { grid-template-rows: auto minmax(0, 1fr); }
+  .task-frame .task-frame-body {
+    overflow: hidden auto;
+    overscroll-behavior-y: contain;
+    scrollbar-gutter: stable;
+  }
+  .task-frame .task-frame-body::-webkit-scrollbar { width: 11px; }
+  .task-frame .task-frame-body::-webkit-scrollbar-track { background: #f1f4ed; }
+  .task-frame .task-frame-body::-webkit-scrollbar-thumb {
+    border: 2px solid #f1f4ed;
+    border-radius: 8px;
+    background: #a6ba98;
+  }
+  .task-frame .pilot-brief .task-frame-body { scrollbar-gutter: auto; }
+}
+@media (min-width: 600px) and (max-height: 480px) {
+  #taskPage.task-frame.has-stage-intro {
+    overflow-y: auto;
+    grid-template-rows: auto minmax(220px, 1fr);
+  }
+}
+.pilot-flow { min-width: 0; margin: 16px 0 0; }
+.pilot-flow figcaption { margin-bottom: 6px; font-weight: 750; }
+.pilot-flow-scroll { max-width: 100%; overflow-x: auto; background: #fffdf9; border: 1px solid #e3d6c1; border-radius: 10px; }
+.pilot-flow svg { display: block; width: min(100%, var(--flow-width)); min-width: 300px; height: auto; margin-inline: auto; }
+.pilot-flow-wide svg { min-width: var(--flow-width); }
+.pilot-flow text { font-family: inherit; font-size: 15px; text-anchor: middle; fill: #30291e; }
+.flow-lane { fill: #f7f6ee; stroke: #ded2bb; }
+.pilot-flow .flow-lane-title { font-weight: 800; font-size: 17px; }
+.flow-action rect { fill: #e8f0fa; stroke: #446487; }
+.flow-terminal rect { fill: #eaf3dc; stroke: #54753d; }
+.flow-decision polygon { fill: #fff0cf; stroke: #845d2e; stroke-width: 1.4; }
+.flow-edge { fill: none; stroke: #4a5542; stroke-width: 1.65; }
+.flow-arrowhead { fill: #4a5542; }
+.flow-signal { stroke: #734c91; stroke-dasharray: 5 4; }
+.pilot-flow .flow-edge-label { font-size: 14px; font-weight: 700; paint-order: stroke; stroke: #fffdf9; stroke-width: 3.5px; }
+@media (max-width: 440px) {
+  .lesson-story.map-story { grid-template-columns: minmax(0, 1fr); }
+  .lesson-story.map-story img { max-height: 160px; }
+}
+@media (max-width: 360px) {
+  #taskPage.task-frame { padding-inline: 8px; }
+}
+.reference-script, .reference-messages {
+  padding: 10px;
+  margin-top: 12px;
+  border: 1px solid #dce3d7;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+.reference-script h4, .reference-messages h4 { margin: 0; font-size: 17px; }
+.reference-script li > p { margin: 4px 0; }
+.reference-messages ul { margin: 6px 0 0; padding-inline-start: 1.5em; }
+.pilot-classroom > .pilot-exercise { margin-top: 10px; }

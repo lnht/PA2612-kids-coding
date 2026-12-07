@@ -102,7 +102,7 @@ async function verifyOrderOverrun(page, id, program, loadProgram) {
     const repeatBlock = topBlock().getNextBlock();
     return state.verdict.blameId === repeatBlock.id && repeatBlock.getSvgRoot().classList.contains('kc-blamed');
   }), true);
-  assert.match(await page.$eval('#resultBody .res-where', (el) => el.textContent), /这层循环 · 查看模块/);
+  assert.match(await page.$eval('#resultBody .res-where', (el) => el.textContent), /这层循环 · 查看积木/);
 }
 
 async function verifyStationFeedback(page, id, program, loadProgram) {
@@ -235,12 +235,12 @@ async function verifyExpedition(harness) {
     const page = await open(1024, 768, true, '#' + id);
     const title = await page.$eval('#taskTitle', (el) => el.textContent);
     const notes = await page.$eval('.trip-page', (el) => ({
-      intro: el.querySelector('.trip-intro').textContent,
+      intro: el.querySelector('.pilot-context').textContent,
       goal: el.querySelector('.trip-mission').textContent,
       location: el.querySelector('.trip-region').textContent,
-      dish: el.querySelector('.trip-food-note h2').textContent,
+      dish: el.querySelector('.trip-food-note h4').textContent,
       taste: el.querySelector('.trip-taste').textContent,
-      recipe: el.querySelector('.trip-recipe h3').textContent,
+      recipe: el.querySelector('.trip-recipe h5').textContent,
       recipeSteps: el.querySelectorAll('.trip-recipe li').length,
       note: el.querySelector('.trip-recipe-note').textContent,
       map: el.querySelector('.country-map .map-land')?.getAttribute('d'),
@@ -253,15 +253,15 @@ async function verifyExpedition(harness) {
     assert.equal(notes.recipeSteps, 3, id);
     assert.match(notes.note, /^注意/);
     assert.equal(notes.links, 0, id);
-    assert.equal(await page.$eval('.trip-process', (el) => el.open), false, id);
-    assert.equal(await page.$eval('.trip-process summary', (el) => el.textContent), '过程提示', id);
+    assert.equal(await page.$eval('.task-reference', (el) => el.open), false, id);
+    assert.equal(await page.$eval('.task-reference summary', (el) => el.textContent), '参考解法', id);
     assert.ok(await page.$eval('.trip-hero .trip-art', (el) => getComputedStyle(el).backgroundImage.startsWith('url("data:image/webp')));
     if (['l10', 'l14', 'l18'].includes(id)) await capture(page, id + '-country-food-ipad');
-    await page.click('.trip-process summary');
-    await page.waitForSelector('.trip-process[open] .program-flow', { visible: true });
+    await page.click('.task-reference summary');
+    await page.waitForSelector('.task-reference[open] .pilot-flow svg', { visible: true });
     const guideFlow = await page.evaluate(() => window.__P1__.level.chapter.process.flow);
     assert.deepEqual([start, ...guideProgram(id, guideFlow)], program, id);
-    assert.ok(await page.$$eval('.trip-process .trip-copy-steps li', (nodes) => nodes.length >= 2), id);
+    assert.ok(await page.$$eval('.task-reference > div > ol > li', (nodes) => nodes.length >= 2), id);
     if (id === 'l10') {
       assert.equal(notes.dish, '鲜春卷 · Gỏi cuốn');
       assert.match(await page.$eval('.trip-recipe', (el) => el.textContent), /米纸蘸水.*虾或豆腐.*往前卷紧/s);
@@ -270,14 +270,18 @@ async function verifyExpedition(harness) {
     if (id === 'l13') {
       assert.equal(title, '别把披萨烤糊了');
       assert.match(notes.goal, /右侧炉火更旺.*右半边比左半边更熟.*立刻把披萨转半圈/);
-      assert.match(await page.$eval('.trip-process .program-flow', (el) => el.textContent),
-        /送一个披萨入炉.*披萨两半都熟了.*右半边比左半边更熟.*烤 5 秒.*取出一个披萨/s);
-      assert.equal(await page.$$eval('.trip-process .trip-copy-steps li', (nodes) => nodes.length), 5);
+      assert.match(await page.$eval('.task-reference .pilot-flow svg', (el) => el.textContent.replace(/\s+/g, '')),
+        /送一个披萨入炉.*披萨两半都熟了.*右半边比左半边更熟.*烤5秒.*取出一个披萨/s);
+      assert.equal(await page.$$eval('.task-reference > div > ol > li', (nodes) => nodes.length), 5);
       assert.doesNotMatch(await page.$eval('#taskPage', (el) => el.textContent), /掉头/);
     }
+    assert.equal(Boolean(await page.$('#taskPage > .stage-story')), id === 'l09');
     if (id === 'l09') {
-      assert.match(await page.$eval('.trip-invitation', (el) => el.textContent), /世界美食大赛的邀请函/);
-      assert.equal(await page.$eval('.trip-invitation', (el) => el.open), false);
+      assert.equal(await page.$('.pilot-brief .stage-story'), null);
+      assert.match(await page.$eval('#taskPage > .stage-story p', (el) => el.textContent),
+        /小厨星.*全球美食挑战的第一站在日本.*全球小厨神/);
+      assert.match(await page.$eval('#taskPage > .stage-story h2', (el) => el.textContent), /一封来自远方的邀请函/);
+      assert.ok(await page.$eval('.stage-story img', (el) => el.naturalWidth > 0));
       await capture(page, 'world-food-01-ipad');
     }
     const picks = { l16: ['牛油果', '方形'], l18: ['大颗', '双排摆盘'] }[id];
@@ -286,7 +290,7 @@ async function verifyExpedition(harness) {
       for (const value of picks) await page.click(`.recipe-options input[value="${value}"] + span`);
     }
     await openEditor(page);
-    assert.equal(await page.$eval('#kitchenTitle', (el) => el.textContent), title, id);
+    assert.equal(await page.$eval('#stageTitle', (el) => el.textContent), title, id);
     if (id === 'l09') {
       const { from, to } = await page.evaluate(() => {
         const bounds = (selector) => document.querySelector(selector).getBoundingClientRect();
@@ -427,7 +431,7 @@ async function verifyExpedition(harness) {
   assert.ok(await mobile.evaluate(() => document.querySelector('.trip-food-note').getBoundingClientRect().top >
     document.querySelector('.trip-country').getBoundingClientRect().bottom));
 
-  await mobile.click('.trip-process summary');
+  await mobile.click('.task-reference summary');
   assert.ok(await mobile.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await openEditor(mobile);
   assert.ok(await mobile.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -449,7 +453,7 @@ async function verifyOfflineExpedition(browser) {
     assert.equal(await page.$('a.wordmark'), null);
     assert.match(await page.$eval('#blocklyLicense', (el) => el.textContent), /Apache License/);
     await page.click('.course-card[href="#l09"]');
-    await page.waitForSelector('.trip-invitation', { visible: true });
+    await page.waitForSelector('.stage-story img', { visible: true });
     await page.waitForSelector('.country-map svg', { visible: true });
     assert.ok(await page.$eval('.trip-hero .trip-art', (el) => getComputedStyle(el).backgroundImage.startsWith('url("data:image/webp')));
     await page.click('#startCode');
