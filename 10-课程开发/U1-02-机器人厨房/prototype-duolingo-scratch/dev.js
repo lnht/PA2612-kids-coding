@@ -6,7 +6,7 @@ const toyBrigade = require('../../U1-03-玩具兵团/build.js');
 
 const host = '127.0.0.1';
 const port = Number(process.env.PORT ?? 48764);
-const platformDir = path.join(__dirname, '../../../03-教学平台release/少儿编程平台_V0.3.5');
+const platformDir = path.join(__dirname, '../../../03-教学平台release/少儿编程平台_V0.3.6');
 const htmlType = 'text/html; charset=utf-8';
 const assets = new Map([
   ['/index.html', htmlType],

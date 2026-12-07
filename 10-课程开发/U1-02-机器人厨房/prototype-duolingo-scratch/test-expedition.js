@@ -238,15 +238,23 @@ async function verifyExpedition(harness) {
       intro: el.querySelector('.pilot-context').textContent,
       goal: el.querySelector('.trip-mission').textContent,
       location: el.querySelector('.trip-region').textContent,
-      dish: el.querySelector('.trip-food-note h4').textContent,
+      dish: el.querySelector('.trip-food-note h2').textContent,
       taste: el.querySelector('.trip-taste').textContent,
-      recipe: el.querySelector('.trip-recipe h5').textContent,
+      recipe: el.querySelector('.trip-recipe h3').textContent,
       recipeSteps: el.querySelectorAll('.trip-recipe li').length,
       note: el.querySelector('.trip-recipe-note').textContent,
       map: el.querySelector('.country-map .map-land')?.getAttribute('d'),
       marker: el.querySelector('.country-map .map-pin')?.getAttribute('transform'),
       links: el.querySelectorAll('a').length,
     }));
+    assert.equal(await page.$$('.pilot-brief .trip-notes > section').then((sections) => sections.length), 2, id);
+    assert.equal(await page.$('.pilot-help .trip-notes'), null, id);
+    const classroom = await page.$eval('.pilot-help', (el) => ({
+      overview: el.querySelector('.pilot-overview').textContent,
+      topics: [...el.querySelectorAll('.pilot-topic')].map((topic) => topic.textContent.trim()),
+      question: el.querySelector('.pilot-think').textContent,
+    }));
+    assert.ok(classroom.overview && classroom.topics.length >= 2 && classroom.question.endsWith('？'), id);
     assert.match(notes.intro, /^第[一二三四五六七八九十]站，机器人阿厨来到.+，学习制作.+。$/);
     assert.ok(notes.goal.startsWith('这次要做') && notes.location && notes.taste && notes.map?.length > 70 && notes.marker, id);
     assert.equal(notes.recipe, notes.dish.split(' · ')[0] + '的做法', id);
@@ -291,6 +299,14 @@ async function verifyExpedition(harness) {
     }
     await openEditor(page);
     assert.equal(await page.$eval('#stageTitle', (el) => el.textContent), title, id);
+    await page.click('#btnTaskHelp');
+    assert.deepEqual(await page.$eval('.task-help', (el) => ({
+      overview: el.querySelector('.pilot-overview').textContent,
+      topics: [...el.querySelectorAll('.pilot-topic')].map((topic) => topic.textContent.trim()),
+      question: el.querySelector('.pilot-think').textContent,
+    })), classroom, id);
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('.task-help', { hidden: true });
     if (id === 'l09') {
       const { from, to } = await page.evaluate(() => {
         const bounds = (selector) => document.querySelector(selector).getBoundingClientRect();

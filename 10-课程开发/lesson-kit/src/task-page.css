@@ -164,12 +164,10 @@ body.lesson-green.task-viewport { height: auto; }
 .task-frame .task-reading > .task-section + .task-section,
 .task-frame .task-reading > .task-reading-pair,
 .task-frame .task-reading > .trip-process { margin-top: 10px; }
-.task-frame .task-reading > .trip-notes { margin-top: 10px; }
 .task-frame .task-reading > .task-section,
 .task-frame .task-reading-pair > .task-section { border: 1px solid #dfe6db; border-radius: 12px; background: #f1f4ed; }
 .task-frame .task-reading .task-reference { background: #fff; }
 .task-frame .task-reading > .task-warning { margin-bottom: 10px; }
-.task-frame .trip-notes { grid-template-columns: repeat(auto-fit, minmax(min(100%, 225px), 1fr)); }
 .task-frame .trip-hero { margin-top: 12px; padding: 10px; border-radius: 13px; }
 .task-frame .trip-challenge { margin-top: 12px; padding: 10px; }
 .task-frame .trip-challenge .trip-choice-note { margin: 4px 0 0; }

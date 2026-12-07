@@ -12,6 +12,7 @@ import snFlag from '../assets/flags/sn.svg';
 import peFlag from '../assets/flags/pe.svg';
 import mxFlag from '../assets/flags/mx.svg';
 import brFlag from '../assets/flags/br.svg';
+import { expeditionClassrooms } from './content.js';
 import { countryMaps } from './country-maps.js';
 import { expeditionBoard, guideLabel } from './index.js';
 
@@ -66,19 +67,6 @@ function countryMap(chapter) {
   </figure>`;
 }
 
-const tripLearning = [
-  '这关要学会在重复接单时，按每一张订单选择饭团馅料。',
-  '这关要练习把条件循环和分支接在一起，先把米纸泡软，再决定用哪种馅。',
-  '这关要学会在同一个循环里按锅温调节，让锅到合适的温度再做薄饼。',
-  '这关要学会对同一份食物分两次观察，先烤一面，翻面后再观察另一面。',
-  '这关要学会在循环里随时判断两侧火候，必要时把披萨转半圈。',
-  '这关要练习在同一个循环里分别查看上下两层，把已经熟的一层先取出。',
-  '这关要练习在同一个循环里先后取出熟食，再分开处理汤量和米饭。',
-  '这关要练习先把模具准备好，再用同样的步骤连续做两份。',
-  '这关要学会在按订单循环时，分别用两个分支选择馅料和辣度。',
-  '这关要把几个按条件停止的循环接起来，用同一份程序处理不同盘数与数量。',
-];
-
 function referenceStep(id, node) {
   if (typeof node === 'string') return { label: guideLabel(id, 'action', node) };
   const label = node.condition ? guideLabel(id, 'condition', node.condition) : '';
@@ -102,10 +90,7 @@ export function expeditionTask(level) {
     } : undefined,
     goal: '<span class="trip-mission">这次要做　' + level.brief.goal + '</span>',
     requirements: [],
-    classroom: {
-      overview: tripLearning[level.index - 9],
-      topics: [],
-    },
+    classroom: expeditionClassrooms[level.id],
     reference: steps,
     diagram: programReference([{ title: '阿厨', steps: program }]),
   };
@@ -121,18 +106,18 @@ export function renderTripTask(host, level, selected, onChoice, onStart) {
         `<label><input type="radio" name="${id}" value="${value}" ${value === selected[id] ? 'checked' : ''}><span>${value}</span></label>`).join('')}</div></fieldset>`).join('')}</div>
       <p class="trip-choice-note" role="status"></p>
     </section>` : '';
-  task.practice = `<div class="trip-notes">
+  const travelNotes = `<div class="trip-notes">
     <section class="trip-culture trip-country" aria-labelledby="trip-country-title">
-      <h4 id="trip-country-title">来到${c.country}</h4>
+      <h2 id="trip-country-title">来到${c.country}</h2>
       <p class="trip-region">${travel.region}</p>
       ${countryMap(c)}
       <p>${travel.location}</p>
     </section>
     <section class="trip-culture trip-food-note" aria-labelledby="trip-food-title">
-      <h4 id="trip-food-title">${c.dish}</h4>
+      <h2 id="trip-food-title">${c.dish}</h2>
       <p class="trip-taste">${c.taste}</p>
       <section class="trip-recipe" aria-labelledby="trip-recipe-title">
-        <h5 id="trip-recipe-title">${level.dishName}的做法</h5>
+        <h3 id="trip-recipe-title">${level.dishName}的做法</h3>
         <p><strong>材料</strong> ${recipe.ingredients}</p>
         <ol class="trip-copy-steps">${recipe.steps.map((step) => `<li>${step}</li>`).join('')}</ol>
         <p class="trip-recipe-note"><strong>注意</strong> ${recipe.note}</p>
@@ -140,7 +125,8 @@ export function renderTripTask(host, level, selected, onChoice, onStart) {
     </section>
   </div>`;
   const start = `<button class="button primary" id="startCode" type="button">${taskStartLabel}</button>`;
-  renderStructuredTask(host, task, start, `<div class="trip-hero">${art(c.art, c.alt)}<p>${c.dish}</p></div>`);
+  const visual = `<div class="trip-hero">${art(c.art, c.alt)}<p>${c.dish}</p></div>`;
+  renderStructuredTask(host, task, start, visual + travelNotes);
 
   function update() {
     const ready = choices.every(([id]) => selected[id]);
