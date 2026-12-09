@@ -22,14 +22,5 @@
 }
 .bridge-sample .task-board .board-marker.build { font-size: clamp(9px, 3.8cqi, .75rem); }
 
-/* Additional typography and layout still piloted on formal level 4. */
-.bridge-sample.type-pilot :is(.board-status, .run-status) {
-  font: var(--type-secondary);
-}
-.bridge-sample.type-pilot :is(.stage-card .board-frame, .board-contact[data-contact="empty"]) {
-  font: var(--type-caption); font-variant-numeric: tabular-nums;
-}
-
+/* Editor geometry for the existing compact block sample. */
 .bridge-sample.type-pilot .code-page { --palette-base: 214px; --palette-open-width: 257px; --lane-minimum: 166px; }
-.bridge-sample.type-pilot :is(.stage-card > .stage-title, .result-header) { min-height: 52px; }
-.bridge-sample.type-pilot #resultBody .res-where { font: var(--type-secondary); }

@@ -10,3 +10,6 @@ export { createResponsiveCategories } from './src/categories.js';
 export { mountSingleRoleCourse } from './src/single-role.js';
 export { applyGreenCourseTheme, createGreenEditor, renderGreenTask } from './src/green-course.js';
 export * from './task-page.js';
+
+export * from './src/program-display.js';
+export { bindWorkspaceFeedback, stepFeedback, errorFeedback, playSound } from './src/feedback.js';

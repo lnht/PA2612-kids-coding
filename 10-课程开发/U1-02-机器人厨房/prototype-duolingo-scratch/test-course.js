@@ -119,7 +119,7 @@ async function verifyCourse({ open, loadProgram, openEditor, capture, text, corr
   await loadProgram(rice, friedRice(8));
   await runOnce(rice);
   await closeWin(rice);
-  assert.match(await text(rice, '.food-status'), /已翻炒 8 下 · 已装盘/);
+  assert.match(await text(rice, '[data-stage-metric="kitchen"] dd'), /已翻炒 8 下 · 已装盘/);
   assert.equal(await rice.evaluate(() => window.__P1__.runner.state.trace.find((event) => event.kind === 'repeatEnd').count), 8);
   await rice.reload();
   await openEditor(rice);
@@ -255,7 +255,8 @@ async function verifyCourse({ open, loadProgram, openEditor, capture, text, corr
   assert.ok(await lunch.$('#btnTaskHelp svg'));
   assert.equal(await text(lunch, '#codePage .palette-head h2'), '程序积木');
   await runOnce(lunch);
-  assert.match(await text(lunch, '.boxes'), /小份餐盒.*炒了 4 下.*大份餐盒.*炒了 6 下/s);
+  assert.match(await text(lunch, '[data-stage-metric="box-0"]'), /小份餐盒：.*炒了 4 下/);
+  assert.match(await text(lunch, '[data-stage-metric="box-1"]'), /大份餐盒：.*炒了 6 下/);
   assert.equal(await lunch.$$eval('.lunchbox-tray > span', (boxes) => boxes.length), 2);
   await closeWin(lunch);
   assert.equal(await text(lunch, '#totalCount'), '15');
@@ -266,7 +267,7 @@ async function verifyCourse({ open, loadProgram, openEditor, capture, text, corr
   const creative = await open(1024, 768, true, '#l08');
   await openEditor(creative);
   assert.equal(await text(creative, '#taskTitle'), '创意菜');
-  assert.equal(await creative.$$eval('.food-progress li', (items) => items.length), 6);
+  assert.equal(await creative.$$eval('[data-stage-metric^="ingredient-"]', (items) => items.length), 6);
 
   await loadProgram(creative, [...cook, 'kc_add_tomato', creativeUntil, serve]);
   await stepToEnd(creative);
@@ -285,7 +286,7 @@ async function verifyCourse({ open, loadProgram, openEditor, capture, text, corr
   await loadProgram(creative, [...cook, ...creativeFoods, creativeUntil, serve]);
   await runOnce(creative);
   assert.equal(await text(creative, '#ptrLabel'), '等待起菜名');
-  assert.equal(await creative.$$eval('.food-progress li.ready', (items) => items.length), 3);
+  assert.equal(await creative.$$eval('[data-stage-metric^="ingredient-"][data-state="complete"]', (items) => items.length), 3);
   assert.equal(await text(creative, '#totalCount'), '15');
   assert.equal(await creative.$('.win-dialog'), null);
   await capture(creative, 'course-creative-name-ipad');

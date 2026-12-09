@@ -27,6 +27,9 @@ body.lesson-green {
 .lesson-green .topbar-with-mission .lesson-nav { grid-area: 1 / 2; justify-self: center; }
 .lesson-green .topbar-with-mission .topbar-end { grid-area: 1 / 3; }
 .lesson-green .topbar-start { --topbar-start-gap: 12px; gap: var(--topbar-start-gap); }
+.lesson-green .topbar-start { --home-button-size: 44px; --home-icon-size: 30px; }
+.lesson-green.kitchen-course { --course-logo-ink-inset: .405%; }
+.lesson-green.bridge-sample { --course-logo-ink-inset: .625%; }
 .lesson-green .topbar-end { gap: 8px; }
 .lesson-green :is(.wordmark:not(.course-brand), .topbar .quiet, .topbar .total-stars, .lesson-nav) {
   border: 1px solid var(--panel-line); border-radius: 999px;
@@ -34,16 +37,19 @@ body.lesson-green {
   box-shadow: 0 3px 0 var(--edge-depth), 0 5px 7px #4a30151a, inset 0 1px #fff;
 }
 .lesson-green .platform-home {
-  display: grid; place-items: center; flex: 0 0 44px;
-  inline-size: 44px; min-block-size: 44px; border-radius: 10px;
+  display: grid; place-items: center; flex: 0 0 var(--home-button-size);
+  inline-size: var(--home-button-size); min-block-size: var(--home-button-size); border-radius: 10px;
 }
-.lesson-green .platform-home img { display: block; width: 30px; height: 30px; }
+.lesson-green .platform-home img { display: block; width: var(--home-icon-size); height: var(--home-icon-size); }
 .lesson-green .platform-home:hover img { transform: translateY(-1px); }
 .lesson-green .platform-home:active img { transform: translateY(1px); }
 .lesson-green .platform-home + .course-brand { position: relative; }
-.lesson-green .platform-home + .course-brand::before {
-  content: ''; position: absolute; inset-block-start: 50%;
-  inset-inline-start: calc(var(--topbar-start-gap) / -2); transform: translate(-50%, -50%);
+.lesson-green .topbar-divider {
+  position: absolute; inset-block-start: 50%;
+  /* Measure the gap between the painted artwork edges, including transparent padding. */
+  --home-trailing-space: calc((var(--home-button-size) - var(--home-icon-size)) / 2 + var(--home-icon-size) * .09375);
+  inset-inline-start: calc((var(--course-logo-ink-inset, .5%) - var(--topbar-start-gap) - var(--home-trailing-space)) / 2);
+  transform: translate(-50%, -50%);
   inline-size: 3px; block-size: 22px; border-radius: 3px; pointer-events: none;
   background: #e6cfa8; box-shadow: 1px 1px 0 #d6bb8e, inset 1px 0 #fff2d8;
 }
@@ -108,14 +114,81 @@ body.lesson-green {
 .lesson-green .code-main::after {
   inset-inline-start: var(--dock-width); inset-inline-end: 0; background: var(--brand-surface);
 }
+.lesson-green .editor-viewport {
+  display: flex; flex: 1 1 0; min-height: 0;
+  overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: none;
+  border-radius: 0 0 26px 26px;
+}
+.lesson-green .editor-sheet {
+  display: flex; flex-direction: column; flex: 0 0 auto; width: 100%; min-height: 0;
+}
+.lesson-green .code-page:not([data-lanes="1"]) .editor-sheet {
+  min-width: calc(var(--dock-width) + var(--lanes) * var(--editor-lane-min-width, 100px) + var(--program-scrollbar-width, 16px));
+}
+.lesson-green .code-page[data-lanes="2"] { --editor-lane-min-width: 92px; }
+.lesson-green .code-page[data-lanes="4"] { --editor-lane-min-width: 110px; }
+.lesson-green .code-main[data-lane-overflow] .editor-sheet {
+  background: var(--brand-surface);
+}
+.lesson-green .palette-visible .editor-subhead { position: relative; }
+.lesson-green .palette-visible .code-main[data-lane-overflow] .editor-subhead::after {
+  content: ''; position: absolute; inset: 0 auto 0 0;
+  width: var(--lane-left, var(--dock-width)); background: var(--tool-well); pointer-events: none;
+  translate: var(--editor-scroll-x, 0px);
+}
+.lesson-green .palette-visible .code-main[data-lane-overflow] .module-categories {
+  position: relative; z-index: 1; translate: var(--editor-scroll-x, 0px);
+}
+.lesson-green .palette-visible .code-main[data-lane-overflow] .lane-divider {
+  clip-path: inset(0 0 0 max(0px,
+    calc(var(--lane-left, var(--dock-width)) + var(--editor-scroll-x, 0px) - var(--lane-boundary))));
+}
+.lesson-green .palette-visible .code-main[data-lane-overflow] #ws .blocklyFlyout {
+  translate: var(--editor-scroll-x, 0px);
+}
+.lesson-green .palette-visible .code-main[data-lane-overflow] #ws .blocklyFlyoutBackground {
+  fill: var(--tool-well) !important;
+}
+.lesson-green .palette-visible .code-main[data-lane-overflow] #ws .blocklyFlyoutScrollbar {
+  translate: calc(var(--editor-scroll-x, 0px) - var(--panel-gap)) 0;
+}
+.lesson-green .program-footer {
+  position: absolute; inset: auto 0 0 var(--dock-width); z-index: 3;
+  border-radius: 0 0 26px 26px; background: var(--brand-surface); container-type: inline-size;
+}
+.lesson-green .lane-scroll:not([hidden]) {
+  display: flex; align-items: center; gap: 4px;
+  padding: 0 6px;
+}
+.lesson-green .lane-scroll-arrow {
+  display: grid; place-items: center; flex: 0 0 44px; height: 36px; padding: 0;
+  border: 0; border-radius: var(--lesson-action-radius); background: transparent; color: var(--title-ink);
+}
+.lesson-green .lane-scroll-arrow:disabled { opacity: .35; }
+.lesson-green .lane-scroll-arrow:not(:disabled):hover { background: var(--selection-tint); }
+.lesson-green .lane-scroll-arrow:first-child .icon { rotate: 90deg; }
+.lesson-green .lane-scroll-arrow:last-child .icon { rotate: -90deg; }
+.lesson-green .lane-scroll-track {
+  position: relative; flex: 1 1 0; min-width: 0; height: 32px;
+  touch-action: none;
+}
+.lesson-green .lane-scroll-track::before,
+.lesson-green .lane-scroll-thumb::before {
+  content: ''; position: absolute; inset: 10px 0; border-radius: 6px;
+}
+.lesson-green .lane-scroll-track::before { background: #eee5d8; }
+.lesson-green .lane-scroll-thumb { position: absolute; height: 100%; }
+.lesson-green .lane-scroll-thumb::before { background: #9b866b; border: 1px solid #f8f2e8; }
+.lesson-green .lane-scroll-track[data-scrollable] { cursor: pointer; }
+.lesson-green .lane-scroll-track:not([data-scrollable]) .lane-scroll-thumb { opacity: .4; }
 .lesson-green .stage { min-height: 0; padding: 0; background: none; display: block; justify-items: normal; width: 100%; }
 .lesson-green .lane-divider {
-  position: absolute; z-index: 2; pointer-events: none; top: 0; bottom: 0; left: var(--lane-boundary);
+  position: absolute; z-index: 2; pointer-events: none; top: 0; bottom: var(--program-footer-height, 0px); left: var(--lane-boundary);
   border-left: 2px dashed #ad9a81;
 }
 .lesson-green .editor-canvas { --canvas-start: var(--dock-width); background: transparent; }
 .lesson-green .editor-canvas::before {
-  content: ''; position: absolute; inset: 0 0 0 var(--canvas-start); pointer-events: none;
+  content: ''; position: absolute; inset: 0 0 var(--program-footer-height, 0px) var(--canvas-start); pointer-events: none;
   background: radial-gradient(circle at center, #b9aa958a 0 .85px, transparent 1px) 0 0 / 19px 19px;
 }
 .lesson-green #ws svg.blocklySvg { background-color: transparent !important; }
@@ -137,13 +210,35 @@ body.lesson-green {
 .lesson-green #ws .ctrl { --block-depth: #81470875; }
 .lesson-green #ws .cond { --block-depth: #5a3c9c75; }
 .lesson-green .runbar {
-  position: relative; flex-wrap: wrap; background: transparent; border-top: 0; margin-left: var(--dock-width);
+  position: relative; flex-wrap: wrap; background: transparent; border-top: 1px solid #d1a35d;
   padding: 8px 10px 16px; min-height: 77px;
+}
+.lesson-green .runbar::before {
+  content: ''; position: absolute; inset: 0 10px auto; height: 1px;
+  background: linear-gradient(90deg, transparent, #f1d59f 20% 80%, transparent);
+  pointer-events: none;
 }
 .lesson-green .run-actions { flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 .lesson-green .run-actions :is(.quiet, .button) {
-  min-width: 44px; min-height: 44px; border-radius: 13px;
+  min-width: var(--lesson-touch-size); min-height: var(--lesson-touch-size); border-radius: var(--lesson-action-radius);
   padding-inline: 9px; font: var(--type-control); font-weight: 850; white-space: nowrap;
+}
+@container (max-width: 289px) {
+  .lesson-green .runbar { padding-inline: 5px; }
+  .lesson-green .run-actions { gap: 4px; width: 100%; }
+  .lesson-green .run-actions :is(.quiet, .button) { padding-inline: 6px; }
+  .lesson-green .program-footer .run-actions :is(#btnStep, #btnRun) { font-size: .875rem; }
+  .lesson-green .program-footer .run-actions #btnRun { width: min(96px, 100%); min-width: 0; }
+}
+@container (min-width: 200px) and (max-width: 224px) {
+  .lesson-green .runbar { padding-inline: 4px; }
+  .lesson-green .run-actions { gap: 3px; }
+  .lesson-green .run-actions :is(.quiet, .button) { padding-inline: 4px; }
+  .lesson-green .program-footer .run-actions #btnRun { width: 76px; }
+  .lesson-green #btnRun .icon { display: none; }
+}
+@container (max-width: 199px) {
+  .lesson-green .program-footer .run-actions #btnRun { width: min(124px, 100%); }
 }
 .lesson-green #btnClear { font: var(--type-secondary); }
 .lesson-green .run-actions .quiet,
@@ -152,7 +247,7 @@ body.lesson-green {
   box-shadow: 0 3px 0 var(--edge-depth), 0 5px 6px #4a30152a;
 }
 .lesson-green #btnRun {
-  width: max(124px, 7.75rem); min-height: var(--lesson-run-height); height: var(--lesson-run-height); justify-content: center;
+  width: max(124px, 7.75rem); justify-content: center;
   background-color: var(--green); background-image: var(--leaf-face); border-color: #427422;
   box-shadow: inset 0 2px #a9c783, 0 5px 0 var(--green-edge), 0 7px 7px #32211940;
 }
@@ -241,24 +336,19 @@ body.lesson-green {
   .lesson-green .topbar-with-mission .course-brand { display: none; }
 }
 @media (max-width: 650px) {
-  .lesson-green .code-page { overflow-x: auto; container-type: inline-size; }
-  .lesson-green .code-main { min-width: 535px; }
-  .lesson-green .palette-visible .code-main { min-width: 660px; }
   .lesson-green .code-page[data-lanes="1"] { --palette-open-width: 204px; }
-  .lesson-green .code-page[data-lanes="1"] .code-main { min-width: 0; }
-  /* Keep the controls within the visible page while the program can scroll sideways. */
+  .lesson-green .code-page:not([data-lanes="1"]) { --palette-open-width: 180px; }
   .lesson-green .runbar {
-    position: sticky; left: 15px; align-self: flex-start;
-    width: 100cqi; margin-left: 0; display: grid;
+    display: grid;
     grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(1.25rem, auto) auto;
-    gap: 4px; padding: 6px 9px 10px;
-    background: var(--brand-surface); border: 1px solid var(--panel-line); border-radius: 13px;
+    gap: 4px; padding: 6px 5px 10px;
   }
   .lesson-green .run-actions { grid-row: 2; }
-  .lesson-green .code-page[data-lanes="1"] .runbar { position: relative; left: auto; width: 100%; }
+  .lesson-green #btnRun { width: auto; min-width: min(124px, 100%); }
 }
 @media (max-width: 374px) {
   .lesson-green .code-page[data-lanes="1"] { --palette-open-width: 155px; }
+  .lesson-green .code-page:not([data-lanes="1"]) { --palette-open-width: 166px; }
 }
 @media (max-width: 520px) {
   .lesson-green { --lesson-header-font: 14px; }
@@ -373,7 +463,7 @@ body.lesson-green {
 }
 .lesson-green .task-footer #startCode {
   min-height: 48px; min-width: 136px; justify-content: center;
-  border-radius: clamp(14px, 1.9vw, 29px); background: var(--leaf-face); border-color: var(--green-edge);
+  border-radius: var(--lesson-action-radius); background: var(--leaf-face); border-color: var(--green-edge);
   box-shadow: inset 0 1px #b0c58cbd, 0 4px 0 var(--green-edge), 0 6px 6px #26371826;
 }
 .lesson-green .task-footer #startCode:hover { background: #41742d; }
@@ -399,6 +489,12 @@ body.lesson-green {
   --type-control: 600 1rem/1.375rem var(--type-family);
   --type-secondary: 600 .875rem/1.25rem var(--type-family);
   --type-caption: 600 .75rem/1.125rem var(--type-family);
+  --type-stage-status: 700 .875rem/1.25rem var(--type-family);
+  --type-stage-detail: 500 .875rem/1.25rem var(--type-family);
+  --type-board-coordinate: 700 .875rem/1.25rem var(--type-family);
+  --type-board-marker: 750 .625rem/.875rem var(--type-family);
+  --type-result-summary: 700 1rem/1.5rem var(--type-family);
+  --type-result-log: 450 .9375rem/1.5 var(--type-family);
 }
 
 .lesson-green :is(.editor-head h2, .stage-card > .stage-title, .result-title) {
@@ -406,9 +502,6 @@ body.lesson-green {
 }
 .lesson-green :is(.task-brief .task-story, #resultBody) {
   font: var(--type-body);
-}
-.lesson-green #resultBody :is(.res-head, .result-empty strong) {
-  font: var(--type-control);
 }
 
 .lesson-green .task-page .task-brief h1 {

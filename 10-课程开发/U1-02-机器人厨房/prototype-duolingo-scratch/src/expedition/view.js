@@ -1,4 +1,5 @@
 import { programReference, renderStructuredTask, taskStartLabel } from '../../../../lesson-kit/task-page.js';
+import { renderStageStatus } from '../../../../lesson-kit/src/green-course.js';
 import journeyArt from '../assets/story-journey.webp';
 import east from '../assets/world-food-east.webp';
 import west from '../assets/world-food-west.webp';
@@ -146,15 +147,19 @@ export function renderTripTask(host, level, selected, onChoice, onStart) {
 }
 
 export function renderTripStage(host, w, level, motion) {
-  const entries = expeditionBoard(w);
+  const items = expeditionBoard(w).map(([label, value], index) => ({
+    id: 'kitchen-' + index, label, symbol: 'pan',
+    value: Array.isArray(value) ? value.join(' / ') : String(value),
+    progress: Array.isArray(value) ? value : undefined,
+  }));
+  items.push({ id: 'served', symbol: 'plate', label: '已上桌', value: w.served.length + ' 道' });
   host.innerHTML = `<div class="trip-stage" aria-label="${level.chapter.dish}的厨房状态">
     ${kitchenScene(w, motion)}
-    <dl>${entries.map(([label, value]) => `<div><dt>${label}</dt><dd>${Array.isArray(value)
-      ? `<meter min="0" max="${value[1]}" value="${Math.min(value[0], value[1])}" aria-label="${label}"></meter> ${value.join(' / ')}`
-      : value}</dd></div>`).join('')}</dl>
-    <div class="trip-served"><strong>已上桌 ${w.served.length}</strong>${foodPreview(w)}${w.served.length
-      ? `<ul>${w.served.map((dish) => `<li>${dish}</li>`).join('')}</ul>` : '<p>正在等你的第一道成品。</p>'}</div>
+    <div class="kitchen-status"></div>
+    ${w.served.length ? `<div class="trip-served stage-annotation">${foodPreview(w)}<ul>${w.served.map((dish) =>
+      `<li>${dish}</li>`).join('')}</ul></div>` : ''}
   </div>`;
+  renderStageStatus(host.querySelector('.kitchen-status'), { items });
 }
 
 function kitchenScene(w, motion) {
@@ -170,7 +175,7 @@ function kitchenScene(w, motion) {
 }
 
 function kitchenProp(w) {
-  const label = (text) => `<span class="prop-label">${text}</span>`;
+  const label = (text) => `<span class="prop-label stage-annotation">${text}</span>`;
   const disk = (className) => `<span class="prop-disk ${className}"></span>`;
   if (w.id === 'l09') {
     const note = w.customerOrder ? label(w.customerOrder + '订单') : '';

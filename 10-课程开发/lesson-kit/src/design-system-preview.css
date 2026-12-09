@@ -1,0 +1,29 @@
+.preview-options {
+  display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center;
+  padding: 8px clamp(12px, 3vw, 32px); background: #faf4e9;
+}
+.preview-options label, .design-preview .preview-buttons { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.preview-options select, .design-preview #previewSound { min-block-size: 44px; }
+.design-preview #stage { display: grid; gap: 12px; }
+.design-preview .feedback-demo-card[aria-pressed="true"] { background: #f7ebd4; outline: 2px solid var(--brand-primary); }
+.design-preview #previewPlaySound { justify-self: start; }
+@media (min-width: 960px) {
+  .lesson-green.design-preview .code-page { height: calc(100dvh - var(--lesson-header) - 60px); }
+}
+.preview-comparison { max-width: 1120px; margin: 0 auto; padding: 16px 20px 30px; }
+.preview-comparison-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 12px; margin-block-start: 10px; }
+.preview-comparison-grid > section { padding: 16px; border: 1px solid var(--line); border-radius: 16px; }
+.preview-comparison h3 { margin-block-end: 12px; }
+.preview-comparison .button { margin-block: 3px; }
+.preview-comparison .feedback-demo-card { min-height: 48px; }
+.design-preview :is(.preview-reference, .preview-dialog-reference) .button {
+  border: 2px solid #e6dfd3; border-bottom-width: 4px; border-radius: 12px; box-shadow: none;
+}
+.design-preview :is(.preview-reference, .preview-dialog-reference) .button.primary {
+  background: #48b80a; color: #fff; border-color: #368f06;
+}
+.design-preview .preview-reference .feedback-demo-card { border-radius: 16px; }
+.design-preview :is(.preview-reference, .preview-dialog-reference) .button:active {
+  transform: translateY(2px); border-bottom-width: 2px; box-shadow: none;
+}
+.design-preview .dialog.preview-dialog-reference { border: 2px solid #e6dfd3; border-radius: 16px; box-shadow: none; }

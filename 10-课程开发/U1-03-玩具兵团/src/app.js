@@ -6,6 +6,7 @@ import {
   bindProgramDelete, openCourseStorage, createProgramPreview, sizeProgramPreview, blockKey,
   compile, fingerprintOf, createEventRunner, icon, modal, openLessonPicker,
   openLessonWin, platformHomeHref, renderLessonTopbar, updateLessonStars,
+  applyProgramDisplay, blockScale, programDisplay, bindWorkspaceFeedback, errorFeedback, playSound, stepFeedback,
 } from '../../lesson-kit/index.js';
 import { definitions, levels, messageName, roleNames } from './level.js';
 import { currentRank } from './campaign.js';
@@ -16,7 +17,7 @@ import { judge } from './levels/judge.js';
 import { renderCourseMap, renderHelp, renderPickerLevels, renderTask } from './pages.js';
 import { mountRadioPractice } from './radio-practice.js';
 import { mountStage } from './stage.js';
-import { renderRewardStar } from '../../lesson-kit/src/green-course.js';
+import { programLane, renderRewardStar } from '../../lesson-kit/src/green-course.js';
 import { stageArt as art } from './stage-art.js';
 import courseWordmark from './assets/course-wordmark.webp';
 import stylesheet from './bridge.css';
@@ -76,7 +77,7 @@ let awaitingFinish = false;
 let paletteOpen = false;
 let status = 'idle';
 
-applyGreenCourseTheme();
+applyGreenCourseTheme({ feedback: true });
 const sheet = document.createElement('style');
 sheet.textContent = [stylesheet, taskStyles, typeStyles, pickerStyles, campaignStyles].join('\n');
 document.head.append(sheet);
@@ -87,6 +88,7 @@ document.title = '第 3 课 · 玩具兵团';
 $('.stage-col').setAttribute('aria-label', '棋盘与运行结果');
 $('#btnClear').textContent = '重置';
 const greenEditor = createGreenEditor();
+greenEditor.watchCanvas(resizeEditor);
 const { button: paletteButton, categories, laneLabels } = greenEditor;
 const laneX = (index) => layout.inset + layout.width * index;
 const nameOf = (actor) => level.roleNames?.[actor] ?? roleNames[actor];
@@ -94,6 +96,20 @@ const artOf = (actor) => art.teams.green[actorType(level.board, actor)].src;
 const taskVisuals = { nameOf, artOf };
 const namesForStage = () => Object.fromEntries(level.roles.map((actor) => [actor, nameOf(actor)]));
 // A nested condition with two icons must still fit a four-role lane on narrow screens.
+const brigadeDisplay = {
+  'first-radio': { layout: 'stage-first', density: 'comfort', blocks: 'large' },
+  'wrong-radio': { layout: 'balanced', density: 'comfort', blocks: 'standard' },
+  'two-receivers': { layout: 'code-first', density: 'compact', blocks: 'standard' },
+  'two-routes': { layout: 'code-first', density: 'compact', blocks: 'standard' },
+  'two-orders': { layout: 'balanced', density: 'compact', blocks: 'standard' },
+  'stair-hill': { layout: 'balanced', density: 'comfort', blocks: 'standard' },
+  'ridge-pass': { layout: 'code-first', density: 'compact', blocks: 'standard' },
+  'canyon-relay': { layout: 'code-first', density: 'compact', blocks: 'compact' },
+  summit: { layout: 'code-first', density: 'compact', blocks: 'compact' },
+  hill: { layout: 'code-first', density: 'compact', blocks: 'standard' },
+  'final-flag': { layout: 'code-first', density: 'compact', blocks: 'compact' },
+};
+const display = () => programDisplay({ programDisplay: brigadeDisplay[level?.id] }, { layout: 'compatible' });
 const baseMinScale = () => ({ 4: 0.30, 3: 0.40 }[level.roles.length] ?? 0.50);
 const actorAt = (x) => level.roles[Math.min(Math.max(Math.floor(x / layout.width), 0), level.roles.length - 1)];
 const isEventRoot = (block) => ['start', 'receive', 'receiveAll'].includes(describe(block.type)?.kind);
@@ -149,9 +165,10 @@ function arrangeLanes() {
 function resizeEditor() {
   if (!workspace || $('#codePage').hidden) return;
   const canvas = $('.editor-canvas');
+  const flyout = workspace.getToolbox().getFlyout();
+  if (paletteOpen) flyout.reflow();
   Blockly.svgResize(workspace);
-  const paletteWidth = paletteOpen ? workspace.getToolbox().getFlyout().getWidth() ||
-    Number.parseFloat(getComputedStyle(canvas).getPropertyValue('--palette')) : 0;
+  const paletteWidth = paletteOpen ? flyout.getWidth() : 0;
   const usableWidth = Math.max(1, canvas.clientWidth - paletteWidth - scrollbarWidth);
   const rootsWidth = Math.max(0, ...workspace.getTopBlocks(false).map((root) => root.getHeightWidth().width + layout.inset));
   const nominalWidth = Math.max(level.roles.length === 3 ? 300 : 236, rootsWidth + layout.inset);
@@ -160,8 +177,11 @@ function resizeEditor() {
   const sharedRow = matchMedia('(min-width: 960px)').matches;
   const stageWidth = sharedRow ? $('.stage-col').clientWidth : 0;
   const reclaimed = stageWidth * 0.25;
-  const baseRoom = (usableWidth + paletteWidth - basePalette - reclaimed) / level.roles.length;
-  const preferred = Math.min(baseMaxScale, Math.max(baseMinScale(), baseRoom / nominalWidth)) * blockGrowth;
+  const chosenDisplay = display();
+  const baseRoom = (chosenDisplay.layout === 'compatible'
+    ? usableWidth + paletteWidth - basePalette - reclaimed
+    : usableWidth) / level.roles.length;
+  const preferred = blockScale(Math.min(baseMaxScale, Math.max(baseMinScale(), baseRoom / nominalWidth)) * blockGrowth, chosenDisplay);
   const laneRoom = usableWidth / level.roles.length;
   const scale = rootsWidth ? Math.min(preferred, Math.max(1, laneRoom - 4) / rootsWidth) : preferred;
   if (Math.abs(workspace.scale - scale) > 0.001) workspace.setScale(scale);
@@ -305,9 +325,11 @@ function actionDetail(actor, key, amount, target, result) {
 function focusBlock(id) {
   const block = workspace.getBlockById(id);
   if (!block?.getSvgRoot()) return;
+  greenEditor.revealLaneBlock(block.getSvgRoot());
   const bounds = block.getSvgRoot().getBoundingClientRect();
   const canvas = $('#ws').getBoundingClientRect();
-  if (bounds.top < canvas.top || bounds.top > canvas.bottom - 50) {
+  const end = $('.program-footer').getBoundingClientRect().top;
+  if (bounds.top < canvas.top || bounds.top > end - 50) {
     const view = workspace.getMetricsManager().getViewMetrics();
     const scroll = workspace.getMetricsManager().getScrollMetrics();
     const next = workspace.scrollY - (bounds.top - canvas.top - 14);
@@ -404,7 +426,9 @@ const runner = createEventRunner({
           '先让导弹车收到坦克的攻击口令，再发射导弹。' };
       }
     }
+    const hadFlag = world.flagTaken;
     const result = applyAction(world, actor, key, amount, target);
+    if (!hadFlag && world.flagTaken) playSound('goal-check');
     if (result.ok) {
       let motion, during;
       if (result.path) {
@@ -495,6 +519,7 @@ const runner = createEventRunner({
   onHighlight(id) {
     workspace.highlightBlock(id);
     focusBlock(id);
+    stepFeedback(workspace, id);
   },
 });
 
@@ -648,6 +673,7 @@ function finish() {
   active = undefined;
   verdict = judge(world, level);
   status = verdict.ok ? 'passed' : 'failed';
+  if (!verdict.ok) errorFeedback($('#resultBody'));
   if (!verdict.ok) {
     if (world.flagTaken) verdict.text = '旗子已拿到。本次运行有规则错误。' + verdict.text;
     return;
@@ -705,11 +731,11 @@ function stepRun() {
 }
 
 function openCode() {
+  greenEditor.resetLaneScroll();
   $('#stageTitle').textContent = level.title;
   $('#codePage').style.setProperty('--lanes', level.roles.length);
   $('#codePage').dataset.lanes = String(level.roles.length);
-  laneLabels.innerHTML = level.roles.map((id) => '<div data-actor="' + id + '"><img src="' +
-    artOf(id) + '" alt=""><span>' + nameOf(id) + '</span></div>').join('');
+  laneLabels.replaceChildren(...level.roles.map((id) => programLane(nameOf(id), artOf(id), id)));
   $('.editor-canvas').querySelectorAll('.lane-divider').forEach((node) => node.remove());
   $('.editor-canvas').insertAdjacentHTML('beforeend', level.roles.slice(1).map(() => '<div class="lane-divider" aria-hidden="true"></div>').join(''));
   const types = [...(level.starterActor ? [] : ['start']), 'receive', ...level.blocks]
@@ -729,7 +755,8 @@ function openCode() {
   } : null;
   stage = mountStage($('#stage'), level.board, level.roles, art, onTarget);
   starterBlock = aimingBlock = undefined;
-  workspace = createProgramWorkspace('ws', toolbox, 0.69 * blockGrowth, { minScale: baseMinScale(), withGrid: false });
+  workspace = createProgramWorkspace('ws', toolbox, blockScale(0.69 * blockGrowth, display()),
+    { minScale: blockScale(baseMinScale(), display()), withGrid: false });
   categories.mount(workspace, toolbox);
   bindProgramDelete(workspace, $('#toast'));
   setPalette(true);
@@ -744,6 +771,7 @@ function openCode() {
   }
   keepDraft();
   resetRun();
+  bindWorkspaceFeedback(workspace);
   workspace.addChangeListener((event) => {
     if (event.type === 'selected') {
       const block = event.newElementId && workspace.getBlockById(event.newElementId);
@@ -785,7 +813,7 @@ const totalStars = () => levels.reduce((sum, item) => sum + creditedStars(item.i
 function useLessonTopbar() {
   $('#topbar').classList.toggle('topbar-with-mission', Boolean(level));
   renderLessonTopbar($('#topbar'), {
-    title: '玩具兵团', brandWordmark: courseWordmark, renderStar: renderRewardStar, level, count: levels.length, page: route.view,
+    title: '玩具兵团', sound: true, brandWordmark: courseWordmark, renderStar: renderRewardStar, level, count: levels.length, page: route.view,
     mapHref: '#map', homeHref: null, platformHref, earned: level ? stars(level.id) : 0, total: totalStars(),
     onPage: (view) => { location.hash = level.id + (view === 'code' ? '/code' : ''); },
     onPicker: () => openLessonPicker({
@@ -828,6 +856,7 @@ function showRoute() {
   if (helpDialog) removeExamples(helpDialog);
   removeExamples($('#taskPage'));
   level = nextLevel;
+  applyProgramDisplay(display());
   route = { view: !level ? 'map' : view === 'code' ? 'code' : 'task' };
   document.body.classList.toggle('type-pilot', level?.id === typographyPilot);
   document.body.classList.toggle('show-task', route.view === 'task');
@@ -892,6 +921,7 @@ function applyProgramReset(sectionsToRemove) {
     Blockly.Events.enable();
   }
   workspace.clearUndo();
+  if (sectionsToRemove.length) playSound('block-delete');
   resizeEditor();
   workspace.scroll(0, 0, false);
   keepDraft();

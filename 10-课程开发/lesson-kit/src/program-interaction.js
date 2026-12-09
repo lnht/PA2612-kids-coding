@@ -5,6 +5,26 @@ export function programInteraction(Blockly, startInset) {
   const workspaces = new WeakMap();
 
   class ProgramMetrics extends Blockly.MetricsManager {
+    footerHeight() {
+      const editor = this.workspace_.getInjectionDiv()?.closest('.code-main');
+      return editor?.querySelector('.program-footer')?.offsetHeight ?? 0;
+    }
+
+    getViewMetrics(inWorkspaceUnits) {
+      const view = super.getViewMetrics(inWorkspaceUnits);
+      if (!this.fullPaletteHeight) {
+        const scale = inWorkspaceUnits ? this.workspace_.scale : 1;
+        view.height = Math.max(0, view.height - this.footerHeight() / scale);
+      }
+      return view;
+    }
+
+    withPaletteHeight(position) {
+      this.fullPaletteHeight = true;
+      try { return position(); }
+      finally { this.fullPaletteHeight = false; }
+    }
+
     getScrollMetrics(inWorkspaceUnits, view = this.getViewMetrics(), content = this.getContentMetrics()) {
       const scale = inWorkspaceUnits ? this.workspace_.scale : 1;
       const bottom = content.top + content.height;
@@ -17,8 +37,11 @@ export function programInteraction(Blockly, startInset) {
 
   class EdgeDragger extends Blockly.dragging.Dragger {
     onDragStart(event) {
+      const fromPalette = this.draggable.workspace?.isFlyout;
       const block = super.onDragStart(event);
       this.workspace = block.workspace;
+      this.viewport = this.workspace?.getInjectionDiv().closest('.editor-viewport');
+      this.initialScrollX = fromPalette ? 0 : this.viewport?.scrollLeft ?? 0;
       this.singleMove = workspaces.get(this.workspace)?.isArmed(block);
       this.singleMoveReverted = false;
       this.initialScrollY = this.workspace?.scrollY ?? 0;
@@ -33,8 +56,22 @@ export function programInteraction(Blockly, startInset) {
     }
 
     updatePosition(event) {
+      // A new block is created at the flyout's unpinned SVG position.
+      const laneShift = (this.viewport?.scrollLeft ?? 0) - this.initialScrollX;
       const scrollShift = this.initialScrollY - (this.workspace?.scrollY ?? this.initialScrollY);
-      super.onDrag(event, new Blockly.utils.Coordinate(this.delta.x, this.delta.y + scrollShift));
+      super.onDrag(event, new Blockly.utils.Coordinate(this.delta.x + laneShift, this.delta.y + scrollShift));
+    }
+
+    programBounds() {
+      const bounds = this.workspace.getParentSvg().getBoundingClientRect();
+      const viewport = this.viewport?.getBoundingClientRect() ?? bounds;
+      const flyout = this.workspace.getToolbox()?.getFlyout();
+      const pinnedWidth = flyout?.isVisible() ? flyout.getWidth() + (this.viewport?.scrollLeft ?? 0) : 0;
+      return {
+        left: Math.max(bounds.left + pinnedWidth, viewport.left),
+        right: Math.min(bounds.right, viewport.right),
+        top: bounds.top, bottom: bounds.bottom - this.workspace.getMetricsManager().footerHeight(),
+      };
     }
 
     scheduleScroll() {
@@ -43,9 +80,8 @@ export function programInteraction(Blockly, startInset) {
         const workspace = this.workspace;
         if (!this.pointer || !workspace?.isDragging()) return;
         const { clientX, clientY } = this.pointer;
-        const bounds = workspace.getParentSvg().getBoundingClientRect();
-        const left = bounds.left + (workspace.getToolbox()?.getFlyout()?.getWidth() ?? 0);
-        if (clientX < left || clientX > bounds.right || clientY < bounds.top || clientY > bounds.bottom) return;
+        const bounds = this.programBounds();
+        if (clientX < bounds.left || clientX > bounds.right || clientY < bounds.top || clientY > bounds.bottom) return;
         const upper = Math.max(0, (bounds.top + EDGE_ZONE - clientY) / EDGE_ZONE);
         const lower = Math.max(0, (clientY - bounds.bottom + EDGE_ZONE) / EDGE_ZONE);
         const metrics = workspace.getMetricsManager();
@@ -70,10 +106,8 @@ export function programInteraction(Blockly, startInset) {
 
     shouldReturnToStart(coordinate, block) {
       if (this.singleMove) {
-        const bounds = this.workspace.getParentSvg().getBoundingClientRect();
-        const flyout = this.workspace.getToolbox()?.getFlyout();
-        const left = bounds.left + (flyout?.getWidth() ?? 0);
-        const outside = coordinate.x < left || coordinate.x > bounds.right ||
+        const bounds = this.programBounds();
+        const outside = coordinate.x < bounds.left || coordinate.x > bounds.right ||
           coordinate.y < bounds.top || coordinate.y > bounds.bottom;
         this.singleMoveReverted = outside || super.shouldReturnToStart(coordinate, block);
         return this.singleMoveReverted;

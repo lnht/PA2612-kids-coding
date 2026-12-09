@@ -57,8 +57,20 @@ class FixedPalette extends Blockly.VerticalFlyout {
     return this.isVisible() ? super.getWidth() : 0;
   }
 
+  position() {
+    this.targetWorkspace?.getMetricsManager().withPaletteHeight(() => super.position());
+  }
+
   reflowInternal_() {
-    this.width_ = Number.parseFloat(getComputedStyle(this.targetWorkspace.getInjectionDiv()).getPropertyValue('--palette'));
+    const host = this.targetWorkspace.getInjectionDiv();
+    const header = host.closest('.code-main')?.querySelector('.editor-head');
+    const palette = header?.querySelector('.palette-head');
+    const declared = Number.parseFloat(getComputedStyle(host).getPropertyValue('--palette'));
+    // A CSS clamp remains an expression when read as a custom property.
+    if (Number.isFinite(declared)) this.width_ = declared;
+    else if (palette) this.width_ = Math.round(
+      palette.getBoundingClientRect().width + (parseFloat(getComputedStyle(header).columnGap) || 0),
+    );
     this.position();
     this.targetWorkspace.resizeContents();
     this.targetWorkspace.recordDragTargets();

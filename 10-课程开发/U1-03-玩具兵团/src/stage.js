@@ -1,4 +1,5 @@
 import { actorType, boardCells, cellAt, colOf, directions, enemyNames, questionName, questionNumber, rowOf, teamHeadings } from './world.js';
+import { renderStageStatus } from '../../lesson-kit/src/green-course.js';
 
 const pieceImage = ({ src, facing }) => '<img src="' + src + '" data-art-facing="' + facing + '" alt="">';
 
@@ -29,27 +30,27 @@ export function mountStage(container, board, roles, art, onTarget) {
     return '<div class="bridge-cell ' + terrain + '" data-cell="' + cell + '"></div>';
   });
   const marks = [
-    marker(board.build, 'build', '<span>架桥区</span>'),
+    marker(board.build, 'build', '<span class="stage-marker">架桥区</span>'),
     marker(board.flag, 'flag', '<img src="' + art.flag + '" alt="">'),
     marker(board.bridgeCell, 'bridge-deck'),
-    ...Object.entries(board.stations ?? {}).map(([cell, name]) => marker(cell, 'station', '<span>' + name + '</span>')),
+    ...Object.entries(board.stations ?? {}).map(([cell, name]) => marker(cell, 'station', '<span class="stage-marker">' + name + '</span>')),
   ];
   frame.innerHTML =
-    '<div class="board-cols" aria-hidden="true">' +
+    '<div class="board-cols stage-coordinate" aria-hidden="true">' +
     Array.from({ length: board.columns }, (_, j) => '<span>' + (j + 1) + '</span>').join('') +
-    '</div><div class="board-rows" aria-hidden="true">' +
+    '</div><div class="board-rows stage-coordinate" aria-hidden="true">' +
     Array.from({ length: board.rows }, (_, i) => '<span>' + cellAt(i, 0)[0] + '</span>').join('') +
     '</div><div class="bridge-board" role="img">' + tiles.join('') + marks.join('') +
     '<div class="enemy-layer"></div>' +
     roles.map((id) => '<div class="board-unit bridge-actor" data-actor="' + id + '" aria-hidden="true">' +
-      pieceImage(art.teams.green[actorType(board, id)]) + '<span class="heading"></span><span class="actor-mark"></span></div>').join('') +
-    '</div>' + (board.canyon ? '<div class="canyon-legend"><i aria-hidden="true"></i>峡谷范围</div>' : '');
+      pieceImage(art.teams.green[actorType(board, id)]) + '<span class="heading"></span><span class="actor-mark stage-marker"></span></div>').join('') +
+    '</div>' + (board.canyon ? '<div class="canyon-legend stage-annotation"><i aria-hidden="true"></i>峡谷范围</div>' : '');
   if (onTarget) frame.insertAdjacentHTML('beforeend',
     '<div class="target-grid" hidden aria-label="选择导弹坐标">' + cells.map((cell) =>
       '<button type="button" data-target-cell="' + cell + '" style="' + cellStyle(cell) + '" aria-label="导弹坐标 ' + cell +
         '" title="' + cell + '"></button>').join('') + '</div>');
   const status = document.createElement('div');
-  status.className = 'board-status';
+  status.className = 'stage-status-bar';
   container.replaceChildren(frame, status);
   const field = frame.querySelector('.bridge-board');
   const deck = frame.querySelector('.bridge-deck');
@@ -86,7 +87,7 @@ export function mountStage(container, board, roles, art, onTarget) {
       const caption = hidden ? '未探明（飞机或坦克）' : enemyNames[enemy] ?? '已清除';
       intel.push((number ? questionName(board, cell) + ' ' : '') + caption);
       const data = ' data-cell="' + cell + '" data-contact="' + state + '" aria-hidden="true"';
-      const badge = number ? '<span class="question-number">' + number + '</span>' : '';
+      const badge = number ? '<span class="question-number stage-marker">' + number + '</span>' : '';
       if (hidden) {
         return '<div class="opponent board-contact"' + data + ' style="' + cellStyle(cell) + '">' +
           '<img class="mystery-card" src="' + art.mysteryCard + '" alt="">' + badge + '</div>';
@@ -108,20 +109,25 @@ export function mountStage(container, board, roles, art, onTarget) {
       sprite.querySelector('.actor-mark').textContent = names[id].match(/^坦克([0-9]+)$/)?.[1] ?? '';
       return names[id] + '在 ' + cell + ' 朝' + directions[heading].label;
     });
-    const supply = board.ammo !== undefined ? '导弹 ' + world.ammo + ' 枚' : board.build ?
-      (world.bridge ? '桥已架好' : '等待架桥') : (world.flagTaken ? '已夺旗' : '等待夺旗');
-    status.innerHTML = '<span class="board-supply" data-ammo="' + world.ammo + '">' + supply + '</span>' +
-      (board.hides ? '<span class="radar-status"><i></i>已探明 ' + world.radar.size + '/' + board.hides.length + '</span>' : '') +
-      '<span><i class="team ours"></i>绿队</span><span><i class="team theirs"></i>红队</span>' +
-      (onTarget ? '<span class="target-hint">点击棋盘选择导弹坐标</span>' : '');
+    const state = world.flagTaken ? '已夺旗' : board.build && !world.bridge ? '等待架桥' : '等待夺旗';
+    const metrics = [];
+    if (board.ammo !== undefined) metrics.push({ id: 'ammo', symbol: 'ammo', label: '导弹', value: world.ammo + ' 枚' });
+    if (board.hides?.length) metrics.push({ id: 'recon', symbol: 'radar', label: '已探明', value: world.radar.size + '/' + board.hides.length });
+    renderStageStatus(status, {
+      items: [{ id: 'mission', symbol: 'flag', label: '任务状态', value: state, complete: world.flagTaken }, ...metrics],
+      instruction: onTarget && { id: 'target', symbol: 'target', label: '坐标选择', value: '点击棋盘选择导弹坐标' },
+    });
     const terrain = board.canyon ? ['峡谷格 ' + board.canyon.cells.join('、')] : [];
-    field.setAttribute('aria-label', positions.concat(intel, terrain, supply, world.flagTaken ? '已夺旗' : '旗台').join('，'));
+    field.setAttribute('aria-label', positions.concat(
+      intel, terrain, '旗台 ' + board.flag, state, metrics.map(({ label, value }) => label + ' ' + value),
+    ).join('，'));
   }
 
   function pickTarget(cell) {
     if (!targetGrid) return;
     targetGrid.hidden = !cell;
-    status.classList.toggle('is-picking', Boolean(cell));
+    const instruction = status.querySelector('.stage-instruction');
+    if (instruction) instruction.hidden = !cell;
     for (const button of targetGrid.children) button.dataset.selected = String(button.dataset.targetCell === cell);
   }
 

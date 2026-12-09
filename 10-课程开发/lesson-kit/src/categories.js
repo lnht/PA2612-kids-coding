@@ -24,6 +24,18 @@ export function createResponsiveCategories(filters) {
     revealSelected();
   }
 
+  function resize() {
+    const width = filters.clientWidth;
+    const count = filters.children.length;
+    if (!width || !count) return;
+    const style = getComputedStyle(filters);
+    const touchSize = parseFloat(style.getPropertyValue('--lesson-touch-size'));
+    const gap = parseFloat(style.columnGap);
+    const columns = count * (touchSize + gap) - gap <= width ? count : Math.ceil(count / 2);
+    filters.style.setProperty('--category-columns', columns);
+    revealSelected();
+  }
+
   filters.addEventListener('wheel', (event) => {
     if (event.deltaX || event.ctrlKey || event.shiftKey) return;
     const before = filters.scrollLeft;
@@ -38,8 +50,8 @@ export function createResponsiveCategories(filters) {
       editor = workspace;
       selected = 0;
       bindProgramFilters(filters, toolbox, select);
-      filters.style.setProperty('--category-count', toolbox.contents.length);
+      resize();
     },
-    resize: revealSelected,
+    resize,
   };
 }

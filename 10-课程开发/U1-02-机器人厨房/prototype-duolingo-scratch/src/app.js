@@ -2,8 +2,10 @@ import { classroomContent, renderStructuredTask, storyCard, taskInstructions, ta
 import { kitchenStory } from './task-pilot.js';
 import { kitchenTask } from './kitchen-task.js';
 import { icon, modal, openLessonPicker, platformHomeHref, renderLessonTopbar, updateLessonStars } from '../../../lesson-kit/src/lesson-shell.js';
-import { applyGreenCourseTheme, createGreenEditor, renderRewardStar } from '../../../lesson-kit/src/green-course.js';
+import { applyGreenCourseTheme, createGreenEditor, programLane, renderRewardStar } from '../../../lesson-kit/src/green-course.js';
 import kitchenStyles from './kitchen.css';
+import { applyProgramDisplay, blockScale, programDisplay } from '../../../lesson-kit/src/program-display.js';
+import { bindWorkspaceFeedback, errorFeedback, playSound, stepFeedback, winFeedback } from '../../../lesson-kit/src/feedback.js';
 import { NO_ACTION, NO_ACTION_MESSAGE, noActionBlock } from '../../../lesson-kit/src/no-action.js';
 import * as Blockly from 'blockly/core';
 import robotChefArt from './assets/robot-chef.webp';
@@ -71,7 +73,7 @@ function renderTopbar() {
   topbar.classList.toggle('topbar-with-mission', Boolean(LEVEL));
   renderLessonTopbar(topbar, {
     title: '机器人厨师', platformHref: platformHomeHref(__PLATFORM_BUNDLE__), brandWordmark: robotChefWordmark, linkBrandToMap: true,
-    renderStar: renderRewardStar, level: LEVEL, compactPosition: LEVEL && LEVEL.index + '/' + LEVEL_COUNT, count: LEVEL_COUNT,
+    sound: true, renderStar: renderRewardStar, level: LEVEL, compactPosition: LEVEL && LEVEL.index + '/' + LEVEL_COUNT, count: LEVEL_COUNT,
     page: S.page, earned: S.starsCurrent, total: totalStars(), onPage: switchPage, onPicker: openLevelMap,
   });
 }
@@ -246,7 +248,28 @@ function switchPage(id) {
 
 const narrow = window.matchMedia('(max-width: 650px)');
 const tight = window.matchMedia('(min-width: 901px) and (max-width: 1100px)');
-const programScale = () => narrow.matches ? 0.66 : tight.matches ? 0.672 : 0.736;
+const kitchenDisplay = {
+  l01: { layout: 'balanced', density: 'comfort', blocks: 'large' },    // 顺序叠放
+  l02: { layout: 'balanced', density: 'comfort', blocks: 'large' },    // 第一次填写重复次数
+  l03: { layout: 'stage-first', density: 'comfort', blocks: 'standard' }, // 对照两份鸡蛋的颜色
+  l04: { layout: 'balanced', density: 'comfort', blocks: 'standard' },
+  l05: { layout: 'code-first', density: 'comfort', blocks: 'standard' }, // 多道工序依次执行
+  l06: { layout: 'code-first', density: 'compact', blocks: 'standard' }, // 条件分支与订单状态
+  l07: { layout: 'code-first', density: 'compact', blocks: 'compact' }, // 内外循环与双份出餐
+  l08: { layout: 'balanced', density: 'compact', blocks: 'standard' }, // 自选食材、火候与命名
+  l09: { layout: 'balanced', density: 'compact', blocks: 'standard' }, // 三张订单与馅料分支
+  l10: { layout: 'code-first', density: 'compact', blocks: 'compact' }, // 外层循环内同时有条件和分支
+  l11: { layout: 'code-first', density: 'compact', blocks: 'compact' }, // 温度与饼边的嵌套判断
+  l12: { layout: 'code-first', density: 'compact', blocks: 'compact' }, // 两次变色判断、循环与翻面
+  l13: { layout: 'balanced', density: 'comfort', blocks: 'standard' }, // 短程序需辨认炉内左右火候
+  l14: { layout: 'code-first', density: 'compact', blocks: 'compact' }, // 同一循环的四个分支
+  l15: { layout: 'code-first', density: 'compact', blocks: 'compact' }, // 鱼、菜、汤、米饭的阶段判断
+  l16: { layout: 'balanced', density: 'comfort', blocks: 'standard' }, // 两段清晰工序与铺层状态
+  l17: { layout: 'code-first', density: 'compact', blocks: 'compact' }, // 队列中分别检查馅和酱
+  l18: { layout: 'code-first', density: 'compact', blocks: 'compact' }, // 多段嵌套、炉温与摆盘
+};
+const display = () => programDisplay({ programDisplay: kitchenDisplay[LEVEL?.id] }, { layout: 'compatible' });
+const programScale = () => blockScale(narrow.matches ? 0.66 : tight.matches ? 0.672 : 0.736, display());
 
 function createWorkspace() {
   const toolbox = buildToolbox(LEVEL.blocks.filter((type) => !LEVEL.legacyBlocks?.includes(type)), describe);
@@ -279,6 +302,7 @@ function createWorkspace() {
   workspace.clearUndo();
   fitProgram();
   workspace.addChangeListener(watchProgram);
+  bindWorkspaceFeedback(workspace);
   resetRun();
 }
 
@@ -349,7 +373,8 @@ function focusBlock(id) {
   revealWideBlock(block);
   const bounds = block.getSvgRoot().getBoundingClientRect();
   const area = $('#ws').getBoundingClientRect();
-  if (bounds.top < area.top || bounds.bottom > area.bottom) {
+  const end = $('.program-footer').getBoundingClientRect().top;
+  if (bounds.top < area.top || bounds.bottom > end) {
     const offset = bounds.top - area.top - START_INSET;
     workspace.scroll(0, workspace.scrollY - offset, false);
   }
@@ -357,7 +382,10 @@ function focusBlock(id) {
 
 function highlight(id) {
   workspace.highlightBlock(id);
-  if (id) focusBlock(id);
+  if (id) {
+    focusBlock(id);
+    stepFeedback(workspace, id);
+  }
 }
 
 let markedId = null;
@@ -511,7 +539,12 @@ function finishTrial(verdict, trace) {
   markBlame(v.blameId, v.symptom);
   if (v.blameId && S.hintOn) focusBlock(v.blameId);
   renderStage();
-  if (v.ok && (firstWin || S.runMode === 'all')) showWin(v, firstWin);
+  if (v.ok) {
+    if (!LEVEL.chapter) playSound('goal-check');
+    if (firstWin || S.runMode === 'all') showWin(v, firstWin);
+  } else if (!v.needsName) {
+    errorFeedback($('#resultBody .feedback'));
+  }
 }
 const runner = createRunner({
   describe,
@@ -519,6 +552,7 @@ const runner = createRunner({
     const servedBefore = LEVEL.chapter ? S.world.served.length : 0;
     const { state, ...result } = advanceWorld(S.world, key);
     S.world = state;
+    if (result.ok && LEVEL.chapter && S.world.served.length > servedBefore) playSound('goal-check');
     S.stageMotion = result.noMotion ? '' : result.input ? 'wait' : !result.ok ? 'error'
       : LEVEL.chapter && S.world.served.length > servedBefore ? 'serve'
         : key.endsWith('_rotate') ? 'turn'
@@ -695,6 +729,7 @@ function showWin(verdict, firstWin) {
     name: 'win-dialog',
   });
   if (verdict.dishName) dialog.querySelector('.dish-name').textContent = verdict.dishName;
+  winFeedback(dialog);
   dialog.addEventListener('close', () => {
     if (LEVEL === level && dialog.returnValue === 'next') location.hash = next?.id ?? '';
   }, { once: true });
@@ -805,8 +840,12 @@ function persistProgram() {
 }
 
 function route() {
-  const next = levels.find((level) => '#' + level.id === location.hash) ?? null;
-  if (next && next === LEVEL) return;
+  const [levelId, view] = location.hash.slice(1).split('/');
+  const next = levels.find((level) => level.id === levelId && (!view || view === 'code')) ?? null;
+  if (next && next === LEVEL) {
+    switchPage(view === 'code' ? 'code' : 'task');
+    return;
+  }
   stopPlayback();
   S.orderDialog = null;
   S.verdict = null;
@@ -821,6 +860,7 @@ function route() {
   markedId = null;
   lastFingerprint = '';
   LEVEL = next;
+  applyProgramDisplay(display());
   document.body.classList.toggle('expedition-page', Boolean(LEVEL?.chapter));
   $('#mapPage').hidden = Boolean(LEVEL);
   $('#taskPage').hidden = true;
@@ -846,10 +886,11 @@ function route() {
   renderTask();
   switchPage('task');
   $('#taskPage').scrollTop = 0;
+  if (view === 'code') switchPage('code');
 }
 
 function boot() {
-  applyGreenCourseTheme();
+  applyGreenCourseTheme({ feedback: true });
   document.body.classList.add('kitchen-course');
   const sheet = document.createElement('style');
   sheet.textContent = kitchenStyles;
@@ -859,7 +900,8 @@ function boot() {
   codePage.style.setProperty('--lanes', '1');
   codePage.style.setProperty('--program-scrollbar-width', Blockly.Scrollbar.scrollbarThickness + 'px');
   greenEditor = createGreenEditor();
-  greenEditor.laneLabels.innerHTML = '<div data-actor="chef"><span>阿厨</span></div>';
+  greenEditor.watchCanvas(resizeEditor);
+  greenEditor.laneLabels.replaceChildren(programLane('阿厨', robotChefArt, 'chef'));
   setPalette(true);
   $('#btnTaskHelp').onclick = openTaskHelp;
   $('#btnPalette').onclick = () => setPalette(!S.paletteOpen);

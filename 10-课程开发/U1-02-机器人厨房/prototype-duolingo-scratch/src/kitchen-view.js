@@ -1,5 +1,6 @@
 import { kitchenArt } from './kitchen-blocks.js';
 import { ingredientNames } from './world/kitchen.js';
+import { renderStageStatus } from '../../../lesson-kit/src/green-course.js';
 
 export function burgerStack(layers, recipe = false) {
   return `<ol class="burger-stack${recipe ? ' recipe' : ''}" aria-label="${recipe ? '汉堡从下到上的食材' : '台面上的汉堡'}">${layers.map((item) =>
@@ -63,10 +64,20 @@ export function renderWorld(root, view) {
       </div>
       ${scene(view)}
     </div>
-    <p class="food-status">${view.status}</p>
-    ${view.lunchboxes ? `<ul class="food-progress boxes" aria-label="餐盒进度">${['小份', '大份'].map((label, index) =>
-      `<li class="${view.lunchboxes[index] ? 'ready' : ''}"><strong>${label}餐盒</strong><span>${view.lunchboxes[index] ? `炒了 ${view.lunchboxes[index].stirs} 下 · 已装盒` : '待完成'}</span></li>`).join('')}</ul>` : ''}
-    ${view.ingredients ? `<ul class="food-progress" aria-label="食材状态">${view.ingredients.map(({ label, present, ready, waiting, done }) =>
-      `<li class="${ready ? 'ready' : ''}"><strong>${label}</strong><span>${present ? (ready ? done : waiting) : '待用'}</span></li>`).join('')}</ul>` : ''}
+    <div class="kitchen-status"></div>
   `;
+  const items = [{ id: 'kitchen', symbol: 'pan', label: '厨房状态', value: view.status, complete: view.served }];
+  if (view.lunchboxes) {
+    for (const [index, label] of ['小份餐盒', '大份餐盒'].entries()) {
+      const box = view.lunchboxes[index];
+      items.push({ id: 'box-' + index, symbol: 'plate', label, value: box ? '炒了 ' + box.stirs + ' 下 · 已装盒' : '待完成', complete: Boolean(box) });
+    }
+  }
+  if (view.ingredients) {
+    view.ingredients.forEach(({ label, present, ready, waiting, done }, index) => {
+      const value = present ? (ready ? done : waiting) : '待用';
+      items.push({ id: 'ingredient-' + index, symbol: 'pan', label, value, complete: ready });
+    });
+  }
+  renderStageStatus(root.querySelector('.kitchen-status'), { items });
 }

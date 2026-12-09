@@ -4,7 +4,7 @@ import { createProgramWorkspace, createProgramPreview, sizeProgramPreview } from
 import { createRunner, topBlockOf } from './engine.js';
 import { icon, modal, openLessonPicker, openLessonWin, renderLessonTopbar, updateLessonStars } from './lesson-shell.js';
 import { openCourseStorage } from './storage.js';
-import { applyGreenCourseTheme, createGreenEditor, renderGreenRouteMap, renderGreenTask } from './green-course.js';
+import { applyGreenCourseTheme, createGreenEditor, programLane, renderGreenRouteMap, renderGreenTask } from './green-course.js';
 
 export function mountSingleRoleCourse({ id, title, mapIcon, role = { label: '机器人', icon: mapIcon }, definitions, levels, world, storageKey = id + '.v1' }) {
   const $ = (selector) => document.querySelector(selector);
@@ -36,14 +36,8 @@ export function mountSingleRoleCourse({ id, title, mapIcon, role = { label: '机
   document.body.classList.add('green-single-course');
   document.body.style.setProperty('--program-scrollbar-width', '19px');
   const editor = createGreenEditor();
-  const roleLabel = document.createElement('div');
-  const roleArt = document.createElement('img');
-  const roleName = document.createElement('span');
-  roleArt.src = role.icon;
-  roleArt.alt = '';
-  roleName.textContent = role.label;
-  roleLabel.append(roleArt, roleName);
-  editor.laneLabels.append(roleLabel);
+  editor.watchCanvas(resizeEditor);
+  editor.laneLabels.append(programLane(role.label, role.icon));
   const codePage = $('#codePage');
   codePage.dataset.lanes = '1';
   codePage.style.setProperty('--lanes', '1');

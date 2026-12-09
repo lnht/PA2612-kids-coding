@@ -33,7 +33,7 @@ async function bundle(debug, entryPoint, platform) {
       __MEDIA_BASE__: JSON.stringify(MEDIA_BASE),
       __RENDERER__: JSON.stringify(process.env.RENDERER || 'zelos'),
     },
-    loader: { '.webp': 'dataurl', '.svg': 'base64', '.css': 'text' },
+    loader: { '.webp': 'dataurl', '.mp3': 'dataurl', '.svg': 'base64', '.css': 'text' },
     legalComments: 'none',
   });
   return r.outputFiles[0].contents;

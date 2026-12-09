@@ -286,7 +286,9 @@ async function run() {
     await page.waitForFunction((originalHeight) => {
       const flyout = document.querySelector('.blocklyFlyoutBackground').getBoundingClientRect();
       const viewHeight = window.__P1__.workspace.getMetrics().viewHeight;
-      return Math.abs(flyout.height - originalHeight) <= 1 && Math.abs(viewHeight - originalHeight) <= 1;
+      const footer = document.querySelector('.program-footer').getBoundingClientRect();
+      return Math.abs(flyout.height - originalHeight) <= 1 &&
+        Math.abs(viewHeight + footer.height - originalHeight) <= 1;
     }, {}, flyoutHeight);
 
     const longStack = [...correct, ...Array(5).fill('kc_mix')];
@@ -298,7 +300,7 @@ async function run() {
       return { left: metrics.scrollLeft, top: metrics.scrollTop,
         horizontal: metrics.scrollWidth - metrics.viewWidth,
         vertical: metrics.scrollHeight - metrics.viewHeight,
-        pointer: [bounds.right - 90, bounds.top + bounds.height / 2] };
+        pointer: [bounds.right - 90, bounds.top + metrics.viewHeight / 2] };
     });
     assert.equal(limits.left, 0);
     assert.equal(limits.top, 0);

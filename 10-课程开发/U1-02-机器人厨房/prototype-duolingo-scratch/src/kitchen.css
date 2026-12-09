@@ -116,12 +116,7 @@
 .trip-passport { margin: 18px 0 30px; padding: 11px 15px; border: 1px solid #c9dfd5; border-radius: 13px; background: #f2f9f5; }
 .trip-passport ul { margin: 8px 0 5px; padding-left: 24px; }
 .trip-passport a { color: #236b50; font-weight: 750; }
-.trip-stage dl { display: grid; gap: 5px; margin: 0; }
-.trip-stage dl div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 3px 6px; padding: 5px 8px; border-radius: 8px; background: white; font-size: 13px; }
-.trip-stage dt { font-weight: 750; }
-.trip-stage dd { margin: 0; }
-.trip-stage meter { width: 46px; }
-.trip-served { background: #fff0d9; padding: 7px 9px; border-radius: 8px; font-size: 13px; }
+.trip-served { background: #fff0d9; padding: 7px 9px; border-radius: 8px; }
 .trip-served ul, .trip-served p { margin: 4px 0 0; }
 .trip-served ul { padding-left: 18px; }
 .trip-plate { display: flex; flex-wrap: wrap; gap: 5px; padding: 5px 10px; width: fit-content; border: 1px solid #dddad3; background: white; border-radius: 10px; }
@@ -194,13 +189,11 @@
 .side-plate { position: absolute; right: -6px; top: -17px; z-index: 2; width: 40px; height: 25px; border-radius: 50%; border: 3px solid #9d80cb; background: white; }
 .side-plate::after { content: ""; position: absolute; inset: 4px 6px; border-radius: 50%; background: #ffcd49; }
 .served-dish { display: block; width: min(100%, 380px); height: auto; border-radius: 9px; aspect-ratio: 3/2; object-fit: cover; }
-.food-status { min-height: 22px; font-size: 13px; font-weight: 750; text-align: center; color: #382c50; }
 .trace, .feedback { background: #edf9f3; border-radius: 10px; padding: 9px 10px; }
 .trace { display: flex; flex-wrap: wrap; align-items: center; column-gap: 7px; }
 .trace strong, .res-head.ok { color: #12613b; }
 .trace .icon { width: 15px; height: 15px; color: #1b7f50; }
 .feedback.bad { background: #fff0ef; }
-.res-head { font-size: 16px; font-weight: 820; }
 .res-head.bad { color: var(--red); }
 .res-text, .res-guide { margin-top: 4px; }
 .res-where { color: #882535; text-align: left; min-height: 44px; text-underline-offset: 3px; background: transparent; border: 0; padding: 0; font-weight: 730; text-decoration: underline; }
@@ -277,9 +270,6 @@ a.course-card:active { transform: translateY(2px); box-shadow: 0 1px 0 #d2e4da; 
 .creative .food.tomato { width: 33%; height: 41%; right: 9%; bottom: 12%; }
 .creative .food.meat { width: 41%; left: 50%; top: 10%; }
 .creative .food.meat.curled { height: 40%; }
-.food-progress { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; gap: 4px; margin: 0; padding: 0; list-style: none; }
-.food-progress li { display: grid; justify-items: center; padding: 4px; border: 1px solid #c7bce4; border-radius: 7px; background: #f4efff; color: #382c50; text-align: center; font-size: 12px; }
-.food-progress li.ready { border-color: #9fd2b4; background: #e8f8ee; color: #135c3d; }
 .dish-form { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 6px; margin-top: 8px; }
 .dish-label { grid-column: 1 / -1; font-size: 14px; font-weight: 700; }
 .dish-form input { min-width: 0; padding: 6px; color: var(--ink); border: 1px solid #a4b3bb; border-radius: 9px; }
@@ -306,7 +296,6 @@ a.course-card:active { transform: translateY(2px); box-shadow: 0 1px 0 #d2e4da; 
   border: 3px solid #3b986d; border-radius: 10px; background: radial-gradient(ellipse, #ffe287 48%, #fff4d5 52%);
   box-shadow: inset 0 0 0 2px #b0e2bc, 0 4px 0 #226b53; }
 .lunchbox-tray span:last-child { transform: translateY(4px); }
-.food-progress.boxes { grid-template-columns: repeat(2, minmax(0,1fr)); }
 .food.veg { width: 27%; height: 29%; border-radius: 50%; border: 2px solid; }
 .food.veg.corn { left: 15%; bottom: 7%; background: #ffcf45; border-color: #bd8d25; }
 .food.veg.mushroom { left: 38%; bottom: 16%; background: #d9b5a0; border-color: #965d47; }

@@ -305,32 +305,35 @@ async function verifyRunbarLayout(page) {
       visible: left >= 0 && top >= 0 && right <= innerWidth && bottom <= innerHeight && button.contains(hit),
     };
   }));
-  let sizes;
   await page.setViewport({ width: 1024, height: 768 });
   for (const id of Object.keys(lessonData)) {
     await page.goto(candidate + '#' + id + '/code');
     await page.waitForSelector('#codePage:not([hidden]) #ws .blocklySvg');
-    const actual = (await readButtons()).map(({ size }) => size);
-    sizes ??= actual;
-    assert.deepEqual(actual, sizes, id);
+    assert.deepEqual((await readButtons()).map(({ size }) => size[1]), [44, 44, 44], id);
   }
-  assert.deepEqual(sizes.map(([, height, fontSize, icon]) => [height, fontSize, icon]),
-    [[44, '14px', 0], [44, '16px', 0], [53, '16px', 16]]);
-  assert.equal(sizes[2][0], 124);
   await openMission(page, 'final-flag', '决战总旗台');
   for (const [width, height] of [[1676, 829], [1280, 720], [1024, 768], [651, 768], [650, 768], [320, 700], [390, 844]]) {
     await page.setViewport({ width, height });
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     const buttons = await readButtons();
-    assert.deepEqual(buttons.map(({ size }) => size), sizes, width + ' 按钮尺寸');
+    assert.deepEqual(buttons.map(({ size }) => size[1]), [44, 44, 44], width + ' 按钮高度');
     assert.ok(buttons.every(({ visible }) => visible), width + ' 运行按钮不可点');
   }
   await loadSavedFixture(page, 'final-flag');
   const before = await rect(page, '#btnRun');
-  const scrolled = await page.$eval('#codePage', (node) => {
-    node.scrollLeft = node.scrollWidth;
-    return node.scrollLeft;
-  });
-  assert.ok(scrolled > 0, '终关四泳道在窄屏仍可横向滚动');
+  const beforeHelp = await rect(page, '#btnTaskHelp');
+  const beforeLabel = await rect(page, '.lane-labels > div:last-child');
+  const beforeDivider = await rect(page, '.lane-divider:last-child');
+  await page.focus('.lane-scroll-track');
+  await page.keyboard.press('End');
+  await page.waitForFunction(() => document.querySelector('#programViewport').scrollLeft > 0);
+  const scrolled = await page.$eval('#programViewport', (node) => node.scrollLeft);
+  const afterLabel = await rect(page, '.lane-labels > div:last-child');
+  const afterDivider = await rect(page, '.lane-divider:last-child');
+  assert.equal(beforeLabel.left - afterLabel.left, scrolled);
+  assert.equal(beforeDivider.left - afterDivider.left, scrolled);
+  assert.equal(await page.$eval('#codePage', (node) => node.scrollLeft), 0);
+  assert.deepEqual(await rect(page, '#btnTaskHelp'), beforeHelp);
   assert.deepEqual(await rect(page, '#btnRun'), before, '滚动时运行按钮保持原位');
   assert.ok((await readButtons()).every(({ visible }) => visible));
   await resetProgram(page, 'cancel');
@@ -361,7 +364,7 @@ async function verifyEditorHeaderLayout(page) {
     await page.setViewport({ width, height });
     await page.evaluate(() => {
       window.scrollTo(0, 0);
-      document.querySelector('.code-page').scrollLeft = 0;
+      document.querySelector('#programViewport').scrollLeft = 0;
       return new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     });
     const layout = await page.$eval('.code-main', (editor) => {
@@ -372,7 +375,7 @@ async function verifyEditorHeaderLayout(page) {
       const firstLane = bounds('.lane-labels > div');
       const canvas = bounds('.editor-canvas');
       return {
-        headerHeight: canvas.top - bounds('.editor-head').top,
+        subheadHeight: canvas.top - bounds('.editor-head').bottom,
         canvasHeight: canvas.height,
         guide: [bounds('#btnTaskHelp').width, bounds('#btnTaskHelp').height],
         toggle: [bounds('#btnPalette').width, bounds('#btnPalette').height],
@@ -383,7 +386,7 @@ async function verifyEditorHeaderLayout(page) {
           return box.width >= 44 && box.height >= 44 &&
             row.left >= leftPanel.left && row.right <= leftPanel.right && row.right <= firstLane.left;
         }),
-        aligned: buttons.every((control) => {
+        aligned: buttons.filter((control) => Math.abs(control.getBoundingClientRect().top - buttons[0].getBoundingClientRect().top) < 0.5).every((control) => {
           const frame = control.getBoundingClientRect();
           const style = getComputedStyle(control, '::before');
           return style.content !== 'none' &&
@@ -401,26 +404,29 @@ async function verifyEditorHeaderLayout(page) {
         rows: new Set(buttons.map((control) => control.getBoundingClientRect().top)).size,
       };
     });
-    assert.equal(layout.headerHeight, 100, width + ' 顶部占高');
+    assert.ok(Math.abs(layout.subheadHeight - Math.max(1, layout.rows) * 48) < 0.5, width + ' 分类区占高');
     assert.ok(layout.guide[0] <= 110 && layout.guide[1] === 44);
     assert.deepEqual(layout.toggle, [44, 44]);
     assert.equal(layout.laneHeight, 36);
-    assert.ok(layout.fits && layout.rows <= 1, width + ' 分类控件越出模块栏');
+    assert.ok(layout.fits && layout.rows <= 2, width + ' 分类控件越出模块栏');
     assert.ok(layout.aligned, width + ' 分类控件须与泳道标签等高对齐');
     assert.ok(layout.touchEdges, width + ' 分类控件须保留触控区域');
-    if (width === 1024) assert.ok(layout.canvasHeight >= 494);
+    if (width === 1024) assert.ok(layout.canvasHeight >= 494 - (Math.max(1, layout.rows) - 1) * 48);
     return layout;
   }
 
   await page.setViewport({ width: 981, height: 768 });
   await openMission(page, 'final-flag', '决战总旗台');
-  assert.equal((await checkHeader(981, 768)).visibleCount, 6);
+  const narrowHeader = await checkHeader(981, 768);
+  assert.equal(narrowHeader.visibleCount, 6);
+  assert.equal(narrowHeader.rows, 2);
   assert.equal(await page.$('#moduleCategorySelect'), null);
   await selectEditorCategory(page, 3);
   assert.ok(await page.$('.blocklyFlyout .toy_repeat'));
   for (const [width, height] of [[1676, 829], [981, 768], [1024, 768], [1280, 720], [390, 844]]) {
     const layout = await checkHeader(width, height);
-    assert.ok(layout.visibleCount > 0);
+    assert.equal(layout.visibleCount, 6);
+    if (width === 1676) assert.equal(layout.rows, 1);
     assert.equal(await page.$eval('#moduleFilters [aria-pressed="true"]', (node) => node.dataset.category), '3');
   }
   await page.click('#btnPalette');
@@ -428,11 +434,6 @@ async function verifyEditorHeaderLayout(page) {
   await page.click('#btnPalette');
   assert.equal((await checkHeader(390, 844)).visibleCount, 6);
   assert.ok(await page.$('.blocklyFlyout .toy_repeat'));
-  const filterRow = await rect(page, '#moduleFilters');
-  await page.$eval('#moduleFilters', (node) => { node.scrollLeft = 0; });
-  await page.mouse.move(filterRow.left + 15, filterRow.top + 20);
-  await page.mouse.wheel({ deltaY: 200 });
-  await page.waitForFunction(() => document.querySelector('#moduleFilters').scrollLeft > 0);
   await selectEditorCategory(page, 5);
   assert.ok(await page.$('.blocklyFlyout .toy_last_report'));
   assert.equal(await page.$eval('#moduleFilters [aria-pressed="true"]', (node) => node.dataset.category), '5');
@@ -548,7 +549,11 @@ async function verifyTaskPages(page) {
     if (id === 'hill') {
       assert.match(await page.$eval('#taskPage .task-goal', (node) => node.textContent), /一架飞机和一辆坦克.*也可能是两辆坦克/);
     }
-    assert.equal(await page.$$('#taskPage details').then((nodes) => nodes.length), 1);
+    assert.equal(await page.$$('#taskPage details.task-reference').then((nodes) => nodes.length), 1);
+    const guidance = await page.$$eval('#taskPage .radio-guide details', (cards) =>
+      cards.map((card) => [card.open, card.querySelector('summary').getBoundingClientRect().height]));
+    assert.equal(guidance.length, id === 'wrong-radio' ? 2 : 0, id);
+    assert.ok(guidance.every(([open, height]) => !open && height >= 48), id);
     const task = await rect(page, '#taskPage .pilot-brief');
     const explanation = await rect(page, '#taskPage .pilot-help');
     const button = await rect(page, '#startCode');
@@ -783,7 +788,7 @@ async function verifyPlayableLevels(page) {
         assert.match(radar, scenario.id === 'A' ? /敌方坦克/ : /敌方飞机/);
         assert.equal((await readEventNames(page, 'missile')).length, 1);
         assert.equal((await readEventNames(page, 'shell')).length, 1);
-        assert.equal(await page.$eval('#stage .board-supply', (supply) => supply.dataset.ammo), '0');
+        assert.equal(await page.$eval('#stage [data-stage-metric="ammo"] dd', (supply) => supply.textContent), '0 枚');
       }
       if (id === 'stair-hill') {
         assert.equal((await readEventNames(page, 'repeat')).length, 4);
@@ -806,7 +811,7 @@ async function verifyPlayableLevels(page) {
         assert.equal(missiles.length, plane ? 1 : 0);
         if (plane) assert.match(missiles[0], new RegExp(plane));
         assert.equal((await readEventNames(page, 'shell')).length, plane ? 1 : 2);
-        assert.equal(await page.$eval('#stage .board-supply', (supply) => supply.dataset.ammo), plane ? '0' : '1');
+        assert.equal(await page.$eval('#stage [data-stage-metric="ammo"] dd', (supply) => supply.textContent), plane ? '0 枚' : '1 枚');
         assert.equal(await actor(page, 'tank'), 'C7');
       }
     }
@@ -1247,7 +1252,7 @@ async function verifyHillDispatch(page) {
   });
   await run(0, 'failed');
   assert.match(await summary(page), /导弹要瞄准口令指定的未知敌人1（D5）/);
-  assert.equal(await page.$eval('#stage .board-supply', (node) => node.dataset.ammo), '1');
+  assert.equal(await page.$eval('#stage [data-stage-metric="ammo"] dd', (node) => node.textContent), '1 枚');
 
   await load((blocks) => {
     const tank = tankBlock(blocks);
@@ -1366,7 +1371,7 @@ async function verifyLearningFailures(page) {
   await sampleNextRun(page, 0.75);
   await stepToEnd(page, 'failed');
   assert.ok(await page.$('#stage [data-contact="tank"][data-cell="B8"]'));
-  assert.equal(await page.$eval('#stage .board-supply', (supply) => supply.dataset.ammo), '0');
+  assert.equal(await page.$eval('#stage [data-stage-metric="ammo"] dd', (supply) => supply.textContent), '0 枚');
   assert.equal(await hasFlag(page), false);
 
   // If the hidden target is a tank, a legal alternative can clear both targets without a missile.
@@ -1436,7 +1441,7 @@ async function verifyLearningFailures(page) {
   });
   await stepToEnd(page, 'failed');
   assert.match(await summary(page), /还没收到两路有效回报/);
-  assert.equal(await page.$eval('#stage .board-supply', (supply) => supply.dataset.ammo), '1');
+  assert.equal(await page.$eval('#stage [data-stage-metric="ammo"] dd', (supply) => supply.textContent), '1 枚');
   assert.deepEqual(await readEventNames(page, 'missile'), []);
   await visit('summit', (blocks) => {
     const foot = blocks.find(({ id }) => id === 'script-foot-start');
@@ -1485,7 +1490,7 @@ async function verifyLauncherStarterAndLanes(page) {
     assert.equal((await page.$$('#stage .target-grid:not([hidden])')).length, 0);
     await stepToEnd(page, 'failed');
     assert.match(await summary(page), /只能用在导弹车的泳道/);
-    assert.equal(await page.$eval('#stage .board-supply', (node) => node.dataset.ammo), '1');
+    assert.equal(await page.$eval('#stage [data-stage-metric="ammo"] dd', (node) => node.textContent), '1 枚');
     assert.ok(await page.$('#stage [data-contact="tank"][data-cell="B8"]'));
   }
   console.log('PASS 教学 3 导弹车固定开始、旧草稿无损迁移；坦克和士兵的导弹模块标红且禁止发射');
@@ -1746,7 +1751,7 @@ async function verifySummitLayout(page) {
       if (expanded !== open) await page.click('#btnPalette');
       await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       const lanes = await rect(page, '.lane-labels');
-      const workspace = await rect(page, '.editor-canvas');
+      const workspace = await rect(page, '#programViewport');
       const stage = await rect(page, '.stage-card');
       const run = await rect(page, '#btnRun');
       assert.ok(stage.left > workspace.right && stage.right < width && stage.bottom < height);

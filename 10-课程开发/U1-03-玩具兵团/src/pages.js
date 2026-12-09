@@ -29,10 +29,20 @@ function taskContent(level, visuals) {
     '<img src="' + taskWarning + '" alt="" width="22" height="22"><strong>坦克的行进积木最多 ' +
     level.routeBlockLimit + ' 个，超出即判本次试跑失败。</strong></aside>' : '';
   const examplesMarkup = level.id === 'canyon-relay' ? '' : section('程序积木示例', examples(level, visuals));
+  const guide = level.id === 'wrong-radio' ? `<section class="task-section radio-guide">
+    <h3>坦克怎么没动</h3>
+    <details><summary>试一试：先检查消息名</summary>
+      <ol><li>想一想：士兵发「准备出发」，坦克等「桥已修好」，坦克会动吗？</li>
+      <li>比较两条消息，再用下面的「先猜，再单步看」观察同名消息怎样送达。</li>
+      <li>换成另一条可用的消息，预测谁会收到。只改一边时，结果会怎样？</li></ol>
+    </details>
+    <details><summary>家长提示</summary>
+      <p>先请孩子用手指指出发送积木和接收积木。可以问：「它在等什么？你改了哪一边？另一边现在是什么？」等孩子预测后再让孩子单步观察。</p></details>
+  </section>` : '';
   return {
     ...task,
     extraBrief: warning + '<p class="task-campaign-details"><span>过关授衔 · ' + level.rank + '</span></p>',
-    extraClassroom: renderRadioPractice(level, visuals) + examplesMarkup,
+    extraClassroom: guide + renderRadioPractice(level, visuals) + examplesMarkup,
   };
 }
 

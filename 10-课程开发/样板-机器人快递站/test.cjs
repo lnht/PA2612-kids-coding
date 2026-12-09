@@ -55,8 +55,9 @@ async function run() {
     assert.deepEqual(await page.evaluate(() => {
       const box = selector => document.querySelector(selector).getBoundingClientRect();
       return [box('.editor-head').height + box('.editor-subhead').height,
-        box('.stage-col').left >= box('.code-main').right, box('#btnRun').height];
-    }), [100, true, 53]);
+        box('.stage-col').left >= box('.code-main').right, box('#btnRun').height,
+        box('#btnStep').height, document.querySelector('.lane-scroll').hidden];
+    }), [100, true, 44, 44, true]);
     for (const type of ['parcel_pick', 'parcel_move', 'parcel_deliver']) await addAction(page, type);
     await page.click('#btnClear');
     await page.waitForSelector('.dialog[open] [value="cancel"]');

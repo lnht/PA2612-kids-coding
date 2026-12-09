@@ -1,8 +1,9 @@
 :root {
   --lesson-touch-size: 44px;
+  --lesson-action-radius: 12px;
+  --lesson-category-radius: 8px;
   --lesson-compact-header: 52px;
   --lesson-compact-subheader: 48px;
   --lesson-lane-label: 36px;
-  --lesson-run-height: 53px;
   --lesson-control-font: 600 1rem/1.375rem system-ui, "PingFang SC", sans-serif;
 }

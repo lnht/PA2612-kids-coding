@@ -4,7 +4,7 @@
   color: var(--title-ink);
 }
 .bridge-sample .task-board .bridge-board { margin-top: 4px; }
-.bridge-sample .task-board :is(.board-status, .heading) { display: none; }
+.bridge-sample .task-board :is(.stage-status-bar, .heading) { display: none; }
 .bridge-sample .radio-practice { font: var(--type-body); }
 .bridge-sample .radio-practice > h3 { font: var(--type-section); }
 .radio-practice-roles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-block: 10px; }
