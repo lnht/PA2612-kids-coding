@@ -1,0 +1,164 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net">
+  <diagram id="overview" name="能力体系全景">
+    <mxGraphModel page="1" pageWidth="1680" pageHeight="760" background="#FFFFFF" grid="1">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="游戏创造与在线学习平台能力体系全景图" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=PingFang SC;verticalAlign=middle;text;strokeColor=none;fillColor=none;align=left;fontSize=36;fontColor=#172F43;fontStyle=1;spacing=0;">
+          <mxGeometry as="geometry" x="32" y="16" width="1600" height="58" />
+        </mxCell>
+        <mxCell id="sub" value="内容设计交付教学意图，系统开发交付可运行课程，学习平台按统一协议接入各门课。" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=PingFang SC;verticalAlign=middle;text;strokeColor=none;fillColor=none;align=left;fontSize=20;fontColor=#30485B;fontStyle=0;spacing=0;">
+          <mxGeometry as="geometry" x="32" y="83" width="1600" height="35" />
+        </mxCell>
+        <mxCell id="creation" value="" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=PingFang SC;verticalAlign=middle;rounded=1;arcSize=7;fillColor=#F1F7F5;strokeColor=#A7C7BC;strokeWidth=1;">
+          <mxGeometry as="geometry" x="32" y="157" width="949" height="516" />
+        </mxCell>
+        <mxCell id="learning" value="" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=PingFang SC;verticalAlign=middle;rounded=1;arcSize=7;fillColor=#EDF4FA;strokeColor=#ADC7DB;strokeWidth=1;">
+          <mxGeometry as="geometry" x="1270" y="157" width="370" height="516" />
+        </mxCell>
+        <mxCell id="creator-title" value="游戏创造平台" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=PingFang SC;verticalAlign=middle;text;strokeColor=none;fillColor=none;align=left;fontSize=27;fontColor=#116957;fontStyle=1;spacing=0;">
+          <mxGeometry as="geometry" x="55" y="178" width="850" height="40" />
+        </mxCell>
+        <mxCell id="learn-title" value="在线编程学习平台" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=PingFang SC;verticalAlign=middle;text;strokeColor=none;fillColor=none;align=left;fontSize=26;fontColor=#235980;fontStyle=1;spacing=0;">
+          <mxGeometry as="geometry" x="1294" y="178" width="326" height="40" />
+        </mxCell>
+        <mxCell id="content" value="" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=PingFang SC;verticalAlign=middle;rounded=1;arcSize=7;fillColor=#FFFFFF;strokeColor=#9ABFB2;strokeWidth=1;">
+          <mxGeometry as="geometry" x="56" y="259" width="253" height="156" />
+        </mxCell>
+        <mxCell id="contenth" value="课程内容创造" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=PingFang SC;verticalAlign=middle;text;strokeColor=none;fillColor=none;align=center;fontSize=21;fontColor=#116957;fontStyle=1;spacing=0;">
+          <mxGeometry as="geometry" x="68" y="272" width="229" height="34" />
+        </mxCell>
+        <mxCell id="contentk" value="课程内容设计 Skill" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=PingFang SC;verticalAlign=middle;text;strokeColor=none;fillColor=none;align=center;fontSize=15;fontColor=#116957;fontStyle=0;spacing=0;">
+          <mxGeometry as="geometry" x="66" y="313" width="233" height="25" />
+        </mxCell>
+        <mxCell id="contentbody" value="确定学习目标、故事与关卡&lt;br&gt;定义通过条件与观察点" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=PingFang SC;verticalAlign=middle;text;strokeColor=none;fillColor=none;align=center;fontSize=16;fontColor=#172F43;fontStyle=0;spacing=0;">
+          <mxGeometry as="geometry" x="64" y="348" width="237" height="50" />
+        </mxCell>
+        <mxCell id="contentpack" value="" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=PingFang SC;verticalAlign=middle;rounded=1;arcSize=7;fillColor=#FFF8E4;strokeColor=#D6B56A;strokeWidth=1;">
+          <mxGeometry as="geometry" x="351" y="259" width="213" height="156" />
+        </mxCell>
+        <mxCell id="contentpackh" value="课程设计内容包" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=PingFang SC;verticalAlign=middle;text;strokeColor=none;fillColor=none;align=center;fontSize=21;fontColor=#815B16;fontStyle=1;spacing=0;">
+          <mxGeometry as="geometry" x="363" y="272" width="189" height="34" />
+        </mxCell>
+        <mxCell id="contentpackk" value="内容交付物" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=PingFang SC;verticalAlign=middle;text;strokeColor=none;fillColor=none;align=center;fontSize=15;fontColor=#815B16;fontStyle=0;spacing=0;">
+          <mxGeometry as="geometry" x="361" y="313" width="193" height="25" />
+        </mxCell>
+        <mxCell id="contentpackbody" value="课程总文件 · 逐关设计&lt;br&gt;包清单 · 素材要求与参考" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=PingFang SC;verticalAlign=middle;text;strokeColor=none;fillColor=none;align=center;fontSize=16;fontColor=#172F43;fontStyle=0;spacing=0;">
+          <mxGeometry as="geometry" x="359" y="348" width="197" height="50" />
+        </mxCell>
+        <mxCell id="system" value="" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=PingFang SC;verticalAlign=middle;rounded=1;arcSize=7;fillColor=#FFFFFF;strokeColor=#9ABFB2;strokeWidth=1;">
+          <mxGeometry as="geometry" x="612" y="259" width="344" height="156" />
+        </mxCell>
+        <mxCell id="systemh" value="课程系统创造" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=PingFang SC;verticalAlign=middle;text;strokeColor=none;fillColor=none;align=center;fontSize=21;fontColor=#116957;fontStyle=1;spacing=0;">
+          <mxGeometry as="geometry" x="624" y="272" width="320" height="34" />
+        </mxCell>
+        <mxCell id="systemk" value="少儿编程平台开发 Skill" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=PingFang SC;verticalAlign=middle;text;strokeColor=none;fillColor=none;align=center;fontSize=15;fontColor=#116957;fontStyle=0;spacing=0;">
+          <mxGeometry as="geometry" x="622" y="313" width="324" height="25" />
+        </mxCell>
+        <mxCell id="systembody" value="装配积木、舞台、规则与素材&lt;br&gt;构建、试玩、验证、打包" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=PingFang SC;verticalAlign=middle;text;strokeColor=none;fillColor=none;align=center;fontSize=16;fontColor=#172F43;fontStyle=0;spacing=0;">
+          <mxGeometry as="geometry" x="620" y="348" width="328" height="50" />
+        </mxCell>
+        <mxCell id="syspack" value="" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=PingFang SC;verticalAlign=middle;rounded=1;arcSize=7;fillColor=#FFF8E4;strokeColor=#D6B56A;strokeWidth=1;">
+          <mxGeometry as="geometry" x="1015" y="259" width="218" height="156" />
+        </mxCell>
+        <mxCell id="syspackh" value="课程系统包" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=PingFang SC;verticalAlign=middle;text;strokeColor=none;fillColor=none;align=center;fontSize=21;fontColor=#815B16;fontStyle=1;spacing=0;">
+          <mxGeometry as="geometry" x="1027" y="272" width="194" height="34" />
+        </mxCell>
+        <mxCell id="syspackk" value="可插拔运行单元" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=PingFang SC;verticalAlign=middle;text;strokeColor=none;fillColor=none;align=center;fontSize=15;fontColor=#815B16;fontStyle=0;spacing=0;">
+          <mxGeometry as="geometry" x="1025" y="313" width="198" height="25" />
+        </mxCell>
+        <mxCell id="syspackbody" value="课程入口 · 程序 · 资源&lt;br&gt;标识与版本 · 接入信息" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=PingFang SC;verticalAlign=middle;text;strokeColor=none;fillColor=none;align=center;fontSize=16;fontColor=#172F43;fontStyle=0;spacing=0;">
+          <mxGeometry as="geometry" x="1023" y="348" width="202" height="50" />
+        </mxCell>
+        <mxCell id="loader" value="" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=PingFang SC;verticalAlign=middle;rounded=1;arcSize=7;fillColor=#FFFFFF;strokeColor=#A7C3DA;strokeWidth=1;">
+          <mxGeometry as="geometry" x="1294" y="259" width="322" height="156" />
+        </mxCell>
+        <mxCell id="loaderh" value="课程接入与运行" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=PingFang SC;verticalAlign=middle;text;strokeColor=none;fillColor=none;align=center;fontSize=21;fontColor=#235980;fontStyle=1;spacing=0;">
+          <mxGeometry as="geometry" x="1306" y="272" width="298" height="34" />
+        </mxCell>
+        <mxCell id="loaderk" value="共享运行环境" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=PingFang SC;verticalAlign=middle;text;strokeColor=none;fillColor=none;align=center;fontSize=15;fontColor=#235980;fontStyle=0;spacing=0;">
+          <mxGeometry as="geometry" x="1304" y="313" width="302" height="25" />
+        </mxCell>
+        <mxCell id="loaderbody" value="识别课程包，登记课程入口&lt;br&gt;按需加载、运行与替换课程" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=PingFang SC;verticalAlign=middle;text;strokeColor=none;fillColor=none;align=center;fontSize=16;fontColor=#172F43;fontStyle=0;spacing=0;">
+          <mxGeometry as="geometry" x="1302" y="348" width="306" height="50" />
+        </mxCell>
+        <mxCell id="flow0" source="content" target="contentpack" edge="1" parent="1" style="exitX=1;exitY=0.5;entryX=0;entryY=0.5;edgeStyle=orthogonalEdgeStyle;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#395D71;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="flow1" source="contentpack" target="system" edge="1" parent="1" style="exitX=1;exitY=0.5;entryX=0;entryY=0.5;edgeStyle=orthogonalEdgeStyle;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#395D71;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="flow2" source="system" target="syspack" edge="1" parent="1" style="exitX=1;exitY=0.5;entryX=0;entryY=0.5;edgeStyle=orthogonalEdgeStyle;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#395D71;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="flow3" source="syspack" target="loader" edge="1" parent="1" style="exitX=1;exitY=0.5;entryX=0;entryY=0.5;edgeStyle=orthogonalEdgeStyle;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#395D71;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="std" value="" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=PingFang SC;verticalAlign=middle;rounded=1;arcSize=7;fillColor=#FFFFFF;strokeColor=#C2D2D4;strokeWidth=1;">
+          <mxGeometry as="geometry" x="56" y="496" width="253" height="144" />
+        </mxCell>
+        <mxCell id="stdh" value="课程内容设计标准" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=PingFang SC;verticalAlign=middle;text;strokeColor=none;fillColor=none;align=center;fontSize=19;fontColor=#172F43;fontStyle=1;spacing=0;">
+          <mxGeometry as="geometry" x="68" y="513" width="229" height="30" />
+        </mxCell>
+        <mxCell id="stdb" value="大纲与知识图谱&lt;br&gt;课程、关卡的设计步骤和质量标准" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=PingFang SC;verticalAlign=middle;text;strokeColor=none;fillColor=none;align=center;fontSize=15;fontColor=#3C5364;fontStyle=0;spacing=0;">
+          <mxGeometry as="geometry" x="63" y="554" width="239" height="66" />
+        </mxCell>
+        <mxCell id="protocol1" value="" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=PingFang SC;verticalAlign=middle;rounded=1;arcSize=7;fillColor=#FFFFFF;strokeColor=#C2D2D4;strokeWidth=1;">
+          <mxGeometry as="geometry" x="351" y="496" width="213" height="144" />
+        </mxCell>
+        <mxCell id="protocol1h" value="内容包协议" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=PingFang SC;verticalAlign=middle;text;strokeColor=none;fillColor=none;align=center;fontSize=19;fontColor=#172F43;fontStyle=1;spacing=0;">
+          <mxGeometry as="geometry" x="363" y="513" width="189" height="30" />
+        </mxCell>
+        <mxCell id="protocol1b" value="约定内容结构、必填字段&lt;br&gt;附件引用与定稿版本" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=PingFang SC;verticalAlign=middle;text;strokeColor=none;fillColor=none;align=center;fontSize=15;fontColor=#3C5364;fontStyle=0;spacing=0;">
+          <mxGeometry as="geometry" x="358" y="554" width="199" height="66" />
+        </mxCell>
+        <mxCell id="kit" value="" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=PingFang SC;verticalAlign=middle;rounded=1;arcSize=7;fillColor=#FFFFFF;strokeColor=#C2D2D4;strokeWidth=1;">
+          <mxGeometry as="geometry" x="612" y="496" width="344" height="144" />
+        </mxCell>
+        <mxCell id="kith" value="少儿编程课程开发套件" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=PingFang SC;verticalAlign=middle;text;strokeColor=none;fillColor=none;align=center;fontSize=19;fontColor=#172F43;fontStyle=1;spacing=0;">
+          <mxGeometry as="geometry" x="624" y="513" width="320" height="30" />
+        </mxCell>
+        <mxCell id="kitb" value="设计体系与组件 · 课程运行框架&lt;br&gt;积木引擎 · 素材库 · 样板与验证工具" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=PingFang SC;verticalAlign=middle;text;strokeColor=none;fillColor=none;align=center;fontSize=15;fontColor=#3C5364;fontStyle=0;spacing=0;">
+          <mxGeometry as="geometry" x="619" y="554" width="330" height="66" />
+        </mxCell>
+        <mxCell id="protocol2" value="" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=PingFang SC;verticalAlign=middle;rounded=1;arcSize=7;fillColor=#FFFFFF;strokeColor=#C2D2D4;strokeWidth=1;">
+          <mxGeometry as="geometry" x="1015" y="496" width="218" height="144" />
+        </mxCell>
+        <mxCell id="protocol2h" value="系统包接入协议" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=PingFang SC;verticalAlign=middle;text;strokeColor=none;fillColor=none;align=center;fontSize=19;fontColor=#172F43;fontStyle=1;spacing=0;">
+          <mxGeometry as="geometry" x="1027" y="513" width="194" height="30" />
+        </mxCell>
+        <mxCell id="protocol2b" value="约定标识、入口、资源&lt;br&gt;及加载与运行要求" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=PingFang SC;verticalAlign=middle;text;strokeColor=none;fillColor=none;align=center;fontSize=15;fontColor=#3C5364;fontStyle=0;spacing=0;">
+          <mxGeometry as="geometry" x="1022" y="554" width="204" height="66" />
+        </mxCell>
+        <mxCell id="services" value="" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=PingFang SC;verticalAlign=middle;rounded=1;arcSize=7;fillColor=#FFFFFF;strokeColor=#C2D2D4;strokeWidth=1;">
+          <mxGeometry as="geometry" x="1294" y="496" width="322" height="144" />
+        </mxCell>
+        <mxCell id="servicesh" value="平台共用服务" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=PingFang SC;verticalAlign=middle;text;strokeColor=none;fillColor=none;align=center;fontSize=19;fontColor=#172F43;fontStyle=1;spacing=0;">
+          <mxGeometry as="geometry" x="1306" y="513" width="298" height="30" />
+        </mxCell>
+        <mxCell id="servicesb" value="角色权限 · 进度与学习记录&lt;br&gt;家长与教师查看学习表现" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=PingFang SC;verticalAlign=middle;text;strokeColor=none;fillColor=none;align=center;fontSize=15;fontColor=#3C5364;fontStyle=0;spacing=0;">
+          <mxGeometry as="geometry" x="1301" y="554" width="308" height="66" />
+        </mxCell>
+        <mxCell id="stdup" source="std" target="content" edge="1" parent="1" style="exitX=0.5;exitY=0;entryX=0.5;entryY=1;edgeStyle=orthogonalEdgeStyle;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#6E8191;dashed=1;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="protocol1up" source="protocol1" target="contentpack" edge="1" parent="1" style="exitX=0.5;exitY=0;entryX=0.5;entryY=1;edgeStyle=orthogonalEdgeStyle;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#6E8191;dashed=1;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="kitup" source="kit" target="system" edge="1" parent="1" style="exitX=0.5;exitY=0;entryX=0.5;entryY=1;edgeStyle=orthogonalEdgeStyle;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#6E8191;dashed=1;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="protocol2up" source="protocol2" target="syspack" edge="1" parent="1" style="exitX=0.5;exitY=0;entryX=0.5;entryY=1;edgeStyle=orthogonalEdgeStyle;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#6E8191;dashed=1;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="servicesup" source="services" target="loader" edge="1" parent="1" style="exitX=0.5;exitY=0;entryX=0.5;entryY=1;edgeStyle=orthogonalEdgeStyle;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#6E8191;dashed=1;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="note" value="目标架构  ·  实线表示从设计到运行的交付顺序，虚线表示规范、工具或共用服务支撑。" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=PingFang SC;verticalAlign=middle;text;strokeColor=none;fillColor=none;align=left;fontSize=15;fontColor=#536A7C;fontStyle=0;spacing=0;">
+          <mxGeometry as="geometry" x="32" y="697" width="1600" height="31" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
