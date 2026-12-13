@@ -47,11 +47,11 @@ metadata:
 完整仓库调用示例：“按已接受的厨房试填包 V0.1.0，将 l04 接入离线候选。请交付孩子能从地图进入的页面、正确和错误程序的实际结果、家长观察点与合成成果。”需要拆解关卡规则、选择实现位置或设计反例时，读取[课程系统开发示例](references/课程系统开发示例-V0.2.0.md)。
 
 <!-- 仓库专用 -->
-首次复现先执行历史入口 `node 02_产品平台与工具/少儿编程教学平台/构建与验证/build-design-candidate.cjs` 生成 V0.4.0-rc.10，再从项目根目录执行下列命令。
+首次复现先执行框架构建入口 `node 02_产品平台与工具/少儿编程教学平台/构建与验证/build-design-candidate.cjs` 生成 V0.1.4，再从项目根目录执行下列命令。
 
 ```sh
-node '03_平台开发工程/src/G1试点/build-candidate.cjs'
-node '03_平台开发工程/src/G1试点/verify-candidate.cjs'
+node '03_平台开发工程/src/v0.4.0/build-candidate.cjs'
+node '03_平台开发工程/src/v0.4.0/verify-candidate.cjs'
 ```
 
 试点在平台应用的 dist 下生成同名候选目录和 ZIP。可将 ZIP 解压后设置 G1_CANDIDATE_DIR 指向含 index.html 的目录，重跑同一核验。此命令用临时浏览器档案和合成草稿。试点构建固定已接受的输入快照；接手另一门课时选择该课接入点，并把其内容包中的通过条件转成相应验例。

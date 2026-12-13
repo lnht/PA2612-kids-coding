@@ -10,7 +10,7 @@ from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 BUNDLE = '少儿编程教学平台'
-VERSION = 'E-v1.0.3'
+VERSION = 'V0.6.0'
 RECEIPT = 'courses.lock.json'
 HISTORY = '装配历史.json'
 HEX = re.compile('[0-9a-f]{64}')

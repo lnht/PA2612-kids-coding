@@ -4,7 +4,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { execFileSync } = require('node:child_process');
 const { buildGreenLessonHtml } = require('../../平台基础框架/构建与验证/build.cjs');
-const recipe = require('../../../03_平台开发工程/src/v1.0.1/candidate.cjs');
+const recipe = require('../../../03_平台开发工程/src/v0.4.1/candidate.cjs');
 const platform = path.resolve(__dirname, '..');
 const framework = path.resolve(platform, '../平台基础框架');
 const name = '少儿编程平台_' + recipe.version;
@@ -21,7 +21,7 @@ async function build(destination) {
     const car = await fs.readFile(recipe.car);
     assert.equal(sha(car), recipe.carSha256, '第一课兼容输入不匹配');
     const source = path.join(platform, 'src');
-    const index = await fs.readFile(path.resolve(__dirname, '../../../03_平台开发工程/src/v1.0.1/三课首页.html'), 'utf8');
+    const index = await fs.readFile(path.resolve(__dirname, '../../../03_平台开发工程/src/v0.4.1/三课首页.html'), 'utf8');
     assert.ok(index.includes('__PLATFORM_VERSION__') && index.includes('<!--CANDIDATE_LINK-->'), '首页缺少装配标记');
     const [kitchen, brigade, preview] = await Promise.all([
       recipe.kitchen(), recipe.brigade(),

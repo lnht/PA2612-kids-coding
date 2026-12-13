@@ -9,11 +9,11 @@ async function main() {
   const folder = path.join(path.resolve(process.argv[2]), '少儿编程教学平台');
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'course-e-'));
   try {
-    await verifyPlatform(folder, 'E-v1.0.3', checkCourseActions);
+    await verifyPlatform(folder, 'V0.6.0', checkCourseActions);
     execFileSync('python3', ['-m', 'zipfile', '-e', folder + '.zip', tmp]);
     const html = path.join(tmp, path.basename(folder), 'courses/night-post/night-post.html');
     execFileSync(process.execPath, [
-      path.resolve(__dirname, '../../../03_平台开发工程/src/v1.0.2/test-night-post.cjs'),
+      path.resolve(__dirname, '../../../03_平台开发工程/src/v0.5.0/test-night-post.cjs'),
       path.resolve(__dirname, '../../平台基础框架'), html,
     ], {stdio:'inherit'});
   } finally {

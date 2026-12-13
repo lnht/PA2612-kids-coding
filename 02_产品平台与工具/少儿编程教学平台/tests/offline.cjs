@@ -3,7 +3,7 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { defaultOutput, name, version } = require('../build/offline.cjs');
 const { verifyPlatform } = require('./verify-platform.cjs');
-const { verifyG1, loadDraft, defaults, run } = require('../../../03_平台开发工程/src/G1试点/verify-candidate.cjs');
+const { verifyG1, loadDraft, defaults, run } = require('../../../03_平台开发工程/src/v0.4.0/verify-candidate.cjs');
 
 async function checkCourseActions(page, extracted, home) {
   const failed = [];
