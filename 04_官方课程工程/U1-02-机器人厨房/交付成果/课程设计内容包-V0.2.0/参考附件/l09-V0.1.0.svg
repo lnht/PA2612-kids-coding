@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 694 707" width="694" height="707" role="img"><title>三个饭团，三张订单参考解</title><rect width="694" height="707" fill="white"/><style>text{font:15px sans-serif;fill:#193329;text-anchor:middle}.flow-edge{fill:none;stroke:#396254;stroke-width:2}.flow-signal{stroke-dasharray:5 3}.flow-arrowhead{fill:#396254}.flow-action rect,.flow-terminal rect,.flow-lane{fill:#ecf6ee;stroke:#478468}.flow-decision polygon{fill:#fff4cd;stroke:#ab842c}.flow-edge-label{font-size:13px;paint-order:stroke;stroke:white;stroke-width:3px}.caption{font-weight:bold}</style><text class="caption" x="339.0" y="29">阿厨流程图</text><g transform="translate(8 42)">
+        <defs><marker id="flow-arrow-l09-0" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto">
+          <path class="flow-arrowhead" d="M0 0L7 3.5L0 7Z"/>
+        </marker></defs>
+        <path class="flow-edge" d="M331 45V67" marker-end="url(#flow-arrow-l09-0)"/>
+    <path class="flow-edge" d="M331 151V163" marker-end="url(#flow-arrow-l09-0)"/>
+    <text class="flow-edge-label" x="316" y="161">否</text><path class="flow-edge" d="M331 198V220" marker-end="url(#flow-arrow-l09-0)"/>
+    <path class="flow-edge" d="M331 255V277" marker-end="url(#flow-arrow-l09-0)"/>
+    <path class="flow-edge" d="M208 319H187V375" marker-end="url(#flow-arrow-l09-0)"/>
+    <text class="flow-edge-label" x="171" y="312">是</text><path class="flow-edge" d="M187 410V426H331V436" marker-end="url(#flow-arrow-l09-0)"/>
+    <path class="flow-edge" d="M454 319H475V375" marker-end="url(#flow-arrow-l09-0)"/>
+    <text class="flow-edge-label" x="491" y="312">否</text><path class="flow-edge" d="M475 410V426H331V436" marker-end="url(#flow-arrow-l09-0)"/>
+    <path class="flow-edge" d="M331 436V458" marker-end="url(#flow-arrow-l09-0)"/>
+    <path class="flow-edge" d="M331 493V515" marker-end="url(#flow-arrow-l09-0)"/>
+    <path class="flow-edge" d="M331 550v12H632V109H454" marker-end="url(#flow-arrow-l09-0)"/>
+    <path class="flow-edge" d="M208 109H30V567H331V576" marker-end="url(#flow-arrow-l09-0)"/>
+    <text class="flow-edge-label" x="29" y="101">是</text><path class="flow-edge" d="M331 576V598" marker-end="url(#flow-arrow-l09-0)"/>
+    <g class="flow-terminal"><rect x="220.5" y="10" width="221" height="35" rx="17.5"/><text dominant-baseline="central"><tspan x="331" y="27.5">开始</tspan></text></g><g class="flow-decision"><polygon points="331,67 454,109 331,151 208,109"/><text dominant-baseline="central"><tspan x="331" y="109">重复 3 次做满了吗？</tspan></text></g><g class="flow-action"><rect x="220.5" y="163" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="331" y="180.5">取下一张订单</tspan></text></g><g class="flow-action"><rect x="220.5" y="220" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="331" y="237.5">取一份米饭</tspan></text></g><g class="flow-decision"><polygon points="331,277 454,319 331,361 208,319"/><text dominant-baseline="central"><tspan x="331" y="319">这张要鲑鱼？</tspan></text></g><g class="flow-action"><rect x="76.5" y="375" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="187" y="392.5">放一份鲑鱼</tspan></text></g><g class="flow-action"><rect x="364.5" y="375" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="475" y="392.5">放一颗梅干</tspan></text></g><g class="flow-action"><rect x="220.5" y="458" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="331" y="475.5">捏一个饭团</tspan></text></g><g class="flow-action"><rect x="220.5" y="515" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="331" y="532.5">装进一个便当</tspan></text></g><g class="flow-terminal"><rect x="220.5" y="598" width="221" height="35" rx="17.5"/><text dominant-baseline="central"><tspan x="331" y="615.5">结束</tspan></text></g>
+      </g></svg>

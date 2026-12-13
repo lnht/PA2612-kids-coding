@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 406 583" width="406" height="583" role="img"><title>蛋炒饭参考解</title><rect width="406" height="583" fill="white"/><style>text{font:15px sans-serif;fill:#193329;text-anchor:middle}.flow-edge{fill:none;stroke:#396254;stroke-width:2}.flow-signal{stroke-dasharray:5 3}.flow-arrowhead{fill:#396254}.flow-action rect,.flow-terminal rect,.flow-lane{fill:#ecf6ee;stroke:#478468}.flow-decision polygon{fill:#fff4cd;stroke:#ab842c}.flow-edge-label{font-size:13px;paint-order:stroke;stroke:white;stroke-width:3px}.caption{font-weight:bold}</style><text class="caption" x="195.0" y="29">阿厨流程图</text><g transform="translate(8 42)">
+        <defs><marker id="flow-arrow-l02-0" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto">
+          <path class="flow-arrowhead" d="M0 0L7 3.5L0 7Z"/>
+        </marker></defs>
+        <path class="flow-edge" d="M187 45V67" marker-end="url(#flow-arrow-l02-0)"/>
+    <path class="flow-edge" d="M187 102V124" marker-end="url(#flow-arrow-l02-0)"/>
+    <path class="flow-edge" d="M187 159V181" marker-end="url(#flow-arrow-l02-0)"/>
+    <path class="flow-edge" d="M187 216V238" marker-end="url(#flow-arrow-l02-0)"/>
+    <path class="flow-edge" d="M187 322V334" marker-end="url(#flow-arrow-l02-0)"/>
+    <text class="flow-edge-label" x="172" y="332">否</text><path class="flow-edge" d="M187 369v12H344V280H310" marker-end="url(#flow-arrow-l02-0)"/>
+    <path class="flow-edge" d="M64 280H30V386H187V395" marker-end="url(#flow-arrow-l02-0)"/>
+    <text class="flow-edge-label" x="29" y="272">是</text><path class="flow-edge" d="M187 395V417" marker-end="url(#flow-arrow-l02-0)"/>
+    <path class="flow-edge" d="M187 452V474" marker-end="url(#flow-arrow-l02-0)"/>
+    <g class="flow-terminal"><rect x="76.5" y="10" width="221" height="35" rx="17.5"/><text dominant-baseline="central"><tspan x="187" y="27.5">开始</tspan></text></g><g class="flow-action"><rect x="76.5" y="67" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="187" y="84.5">倒油</tspan></text></g><g class="flow-action"><rect x="76.5" y="124" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="187" y="141.5">放米饭</tspan></text></g><g class="flow-action"><rect x="76.5" y="181" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="187" y="198.5">打鸡蛋</tspan></text></g><g class="flow-decision"><polygon points="187,238 310,280 187,322 64,280"/><text dominant-baseline="central"><tspan x="187" y="280">重复 8 次做满了吗？</tspan></text></g><g class="flow-action"><rect x="76.5" y="334" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="187" y="351.5">翻炒一次</tspan></text></g><g class="flow-action"><rect x="76.5" y="417" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="187" y="434.5">装盘</tspan></text></g><g class="flow-terminal"><rect x="76.5" y="474" width="221" height="35" rx="17.5"/><text dominant-baseline="central"><tspan x="187" y="491.5">结束</tspan></text></g>
+      </g></svg>

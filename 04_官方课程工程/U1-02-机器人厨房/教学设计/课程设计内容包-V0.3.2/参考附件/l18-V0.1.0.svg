@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 1006" width="496" height="1006" role="img"><title>我的招牌芝士面包参考解</title><rect width="496" height="1006" fill="white"/><style>text{font:15px sans-serif;fill:#193329;text-anchor:middle}.flow-edge{fill:none;stroke:#396254;stroke-width:2}.flow-signal{stroke-dasharray:5 3}.flow-arrowhead{fill:#396254}.flow-action rect,.flow-terminal rect,.flow-lane{fill:#ecf6ee;stroke:#478468}.flow-decision polygon{fill:#fff4cd;stroke:#ab842c}.flow-edge-label{font-size:13px;paint-order:stroke;stroke:white;stroke-width:3px}.caption{font-weight:bold}</style><text class="caption" x="240.0" y="29">阿厨流程图</text><g transform="translate(8 42)">
+        <defs><marker id="flow-arrow-l18-0" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto">
+          <path class="flow-arrowhead" d="M0 0L7 3.5L0 7Z"/>
+        </marker></defs>
+        <path class="flow-edge" d="M232 45V67" marker-end="url(#flow-arrow-l18-0)"/>
+    <path class="flow-edge" d="M232 151V163" marker-end="url(#flow-arrow-l18-0)"/>
+    <text class="flow-edge-label" x="217" y="161">否</text><path class="flow-edge" d="M232 198V220" marker-end="url(#flow-arrow-l18-0)"/>
+    <path class="flow-edge" d="M232 304V316" marker-end="url(#flow-arrow-l18-0)"/>
+    <text class="flow-edge-label" x="217" y="314">否</text><path class="flow-edge" d="M232 351v12H389V262H355" marker-end="url(#flow-arrow-l18-0)"/>
+    <path class="flow-edge" d="M109 262H75V368H232V377" marker-end="url(#flow-arrow-l18-0)"/>
+    <text class="flow-edge-label" x="74" y="254">是</text><path class="flow-edge" d="M232 377V399" marker-end="url(#flow-arrow-l18-0)"/>
+    <path class="flow-edge" d="M232 483V495" marker-end="url(#flow-arrow-l18-0)"/>
+    <text class="flow-edge-label" x="217" y="493">否</text><path class="flow-edge" d="M232 530v12H389V441H355" marker-end="url(#flow-arrow-l18-0)"/>
+    <path class="flow-edge" d="M109 441H75V547H232V556" marker-end="url(#flow-arrow-l18-0)"/>
+    <text class="flow-edge-label" x="74" y="433">是</text><path class="flow-edge" d="M232 556V578" marker-end="url(#flow-arrow-l18-0)"/>
+    <path class="flow-edge" d="M232 613V635" marker-end="url(#flow-arrow-l18-0)"/>
+    <path class="flow-edge" d="M232 719V731" marker-end="url(#flow-arrow-l18-0)"/>
+    <text class="flow-edge-label" x="217" y="729">否</text><path class="flow-edge" d="M232 766v12H389V677H355" marker-end="url(#flow-arrow-l18-0)"/>
+    <path class="flow-edge" d="M109 677H75V783H232V792" marker-end="url(#flow-arrow-l18-0)"/>
+    <text class="flow-edge-label" x="74" y="669">是</text><path class="flow-edge" d="M232 792V814" marker-end="url(#flow-arrow-l18-0)"/>
+    <path class="flow-edge" d="M232 849v12H434V109H355" marker-end="url(#flow-arrow-l18-0)"/>
+    <path class="flow-edge" d="M109 109H30V866H232V875" marker-end="url(#flow-arrow-l18-0)"/>
+    <text class="flow-edge-label" x="29" y="101">是</text><path class="flow-edge" d="M232 875V897" marker-end="url(#flow-arrow-l18-0)"/>
+    <g class="flow-terminal"><rect x="121.5" y="10" width="221" height="35" rx="17.5"/><text dominant-baseline="central"><tspan x="232" y="27.5">开始</tspan></text></g><g class="flow-decision"><polygon points="232,67 355,109 232,151 109,109"/><text dominant-baseline="central"><tspan x="232" y="109">决赛订单全部交齐？</tspan></text></g><g class="flow-action"><rect x="121.5" y="163" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="232" y="180.5">拌一盘量的面团</tspan></text></g><g class="flow-decision"><polygon points="232,220 355,262 232,304 109,262"/><text dominant-baseline="central"><tspan x="232" y="262">这一盘的数量够了？</tspan></text></g><g class="flow-action"><rect x="121.5" y="316" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="232" y="333.5">搓一个芝士面团</tspan></text></g><g class="flow-decision"><polygon points="232,399 355,441 232,483 109,441"/><text dominant-baseline="central"><tspan x="232" y="441">烤炉已经预热好？</tspan></text></g><g class="flow-action"><rect x="121.5" y="495" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="232" y="512.5">预热 5 秒</tspan></text></g><g class="flow-action"><rect x="121.5" y="578" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="232" y="595.5">把一盘送进炉</tspan></text></g><g class="flow-decision"><polygon points="232,635 355,677 232,719 109,677"/><text dominant-baseline="central"><tspan x="232" y="677">芝士面包烤好了？</tspan></text></g><g class="flow-action"><rect x="121.5" y="731" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="232" y="748.5">烤 5 秒</tspan></text></g><g class="flow-action"><rect x="121.5" y="814" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="232" y="831.5">取出一盘并上桌</tspan></text></g><g class="flow-terminal"><rect x="121.5" y="897" width="221" height="35" rx="17.5"/><text dominant-baseline="central"><tspan x="232" y="914.5">结束</tspan></text></g>
+      </g></svg>

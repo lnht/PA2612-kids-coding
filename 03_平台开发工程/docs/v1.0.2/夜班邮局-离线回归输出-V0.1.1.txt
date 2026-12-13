@@ -1,0 +1,24 @@
+first-letter K01 信送到了！收件格亮起“送到”。
+first-letter K02 信送到了！收件格亮起“送到”。
+first-letter K03 阿邮手上没有信，放不下。
+first-letter K04 阿邮手上没有信，放不下。
+first-letter K05 这里不是收件格，信没有放下，还在阿邮手上。
+first-letter K06 格道到头了。
+first-letter K07 信还在阿邮手里。最后还要让它把信放下。
+first-letter 参考解 信送到了！收件格亮起“送到”。
+first-letter 插入观察 信送到了！收件格亮起“送到”。
+moon-desk K01 信送到了！收件格亮起“送到”。
+moon-desk K02 信送到了！收件格亮起“送到”。
+moon-desk K03 这里不是收件格，信没有放下，还在阿邮手上。
+moon-desk K04 这里不是收件格，信没有放下，还在阿邮手上。
+moon-desk K05 阿邮手上没有信，放不下。
+moon-desk K06 这里不是收件格，信没有放下，还在阿邮手上。
+moon-desk K07 重复框里还没有动作。
+moon-desk K08 这里不是收件格，信没有放下，还在阿邮手上。
+moon-desk 早放 这里不是收件格，信没有放下，还在阿邮手上。
+moon-desk 重复放空信 阿邮手上没有信，放不下。
+moon-desk 双击删除重复放信、刷新、平铺重试 信送到了！收件格亮起“送到”。
+moon-desk 重复两次 信送到了！收件格亮起“送到”。
+moon-desk 多走一格 这里不是收件格，信没有放下，还在阿邮手上。
+moon-desk 框内观察与移动 信送到了！收件格亮起“送到”。
+PASS 地图、两关、反馈、草稿恢复、合法变体、失败后修改、首通和重复计奖，零 HTTP 请求及页面异常

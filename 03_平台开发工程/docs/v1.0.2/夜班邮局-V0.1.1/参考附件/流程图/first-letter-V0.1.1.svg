@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="560" viewBox="0 0 420 560" role="img" aria-labelledby="t d">
+<title id="t">一封信，一格灯 · 参考流程图</title>
+<desc id="d">开始 → 取信 → 向右一格（0 格到 1 格）→ 放信 → 信在 1 格收件窗口 → 送到</desc>
+<style>text{font-family:"PingFang SC","Noto Sans CJK SC",sans-serif;font-size:16px;fill:#000}#sub{font-size:12px}rect,circle{fill:#fff;stroke:#000;stroke-width:2}line,path{stroke:#000;stroke-width:2;fill:none}</style>
+<rect x="130" y="20" width="160" height="48" rx="24"/>
+<text x="210" y="50" text-anchor="middle">开始</text>
+<line x1="210" y1="68" x2="210" y2="92"/>
+<path d="M210 92 l-6 -10 h12 z" fill="#000"/>
+<rect x="120" y="92" width="180" height="52" rx="6"/>
+<text x="210" y="116" text-anchor="middle">取信</text>
+<text id="sub" x="210" y="134" text-anchor="middle">阿邮在 0 格，信在取件台</text>
+<line x1="210" y1="144" x2="210" y2="176"/>
+<path d="M210 176 l-6 -10 h12 z" fill="#000"/>
+<rect x="110" y="176" width="200" height="56" rx="6"/>
+<text x="210" y="200" text-anchor="middle">向右一格</text>
+<text id="sub" x="210" y="220" text-anchor="middle">阿邮从 0 格走到 1 格</text>
+<line x1="210" y1="232" x2="210" y2="264"/>
+<path d="M210 264 l-6 -10 h12 z" fill="#000"/>
+<rect x="120" y="264" width="180" height="52" rx="6"/>
+<text x="210" y="288" text-anchor="middle">放信</text>
+<text id="sub" x="210" y="306" text-anchor="middle">阿邮在 1 格，正是收件格</text>
+<line x1="210" y1="316" x2="210" y2="348"/>
+<path d="M210 348 l-6 -10 h12 z" fill="#000"/>
+<rect x="90" y="348" width="240" height="56" rx="6"/>
+<text x="210" y="382" text-anchor="middle">信落在 1 格收件窗口</text>
+<line x1="210" y1="404" x2="210" y2="436"/>
+<path d="M210 436 l-6 -10 h12 z" fill="#000"/>
+<rect x="130" y="436" width="160" height="48" rx="24"/>
+<text x="210" y="466" text-anchor="middle">送到 · 得 1 星</text>
+<text x="210" y="520" text-anchor="middle" id="sub">合法变化：任意位置加“看一眼”，结果不变。</text>
+<text x="210" y="540" text-anchor="middle" id="sub">失败对照：第一块就放信（手上没信）；先走再取信（取不到）；走两格再放（2 格不是收件格）；不放信（信在手上）；走四格（格道到头）。</text>
+</svg>

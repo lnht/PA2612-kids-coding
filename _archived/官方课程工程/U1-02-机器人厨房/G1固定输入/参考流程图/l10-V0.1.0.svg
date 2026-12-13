@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 694 772" width="694" height="772" role="img"><title>卷一张会变软的米纸参考解</title><rect width="694" height="772" fill="white"/><style>text{font:15px sans-serif;fill:#193329;text-anchor:middle}.flow-edge{fill:none;stroke:#396254;stroke-width:2}.flow-signal{stroke-dasharray:5 3}.flow-arrowhead{fill:#396254}.flow-action rect,.flow-terminal rect,.flow-lane{fill:#ecf6ee;stroke:#478468}.flow-decision polygon{fill:#fff4cd;stroke:#ab842c}.flow-edge-label{font-size:13px;paint-order:stroke;stroke:white;stroke-width:3px}.caption{font-weight:bold}</style><text class="caption" x="339.0" y="29">阿厨流程图</text><g transform="translate(8 42)">
+        <defs><marker id="flow-arrow-l10-0" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto">
+          <path class="flow-arrowhead" d="M0 0L7 3.5L0 7Z"/>
+        </marker></defs>
+        <path class="flow-edge" d="M331 45V67" marker-end="url(#flow-arrow-l10-0)"/>
+    <path class="flow-edge" d="M331 151V163" marker-end="url(#flow-arrow-l10-0)"/>
+    <text class="flow-edge-label" x="316" y="161">否</text><path class="flow-edge" d="M331 198V220" marker-end="url(#flow-arrow-l10-0)"/>
+    <path class="flow-edge" d="M331 304V316" marker-end="url(#flow-arrow-l10-0)"/>
+    <text class="flow-edge-label" x="316" y="314">否</text><path class="flow-edge" d="M331 351v12H488V262H454" marker-end="url(#flow-arrow-l10-0)"/>
+    <path class="flow-edge" d="M208 262H174V368H331V377" marker-end="url(#flow-arrow-l10-0)"/>
+    <text class="flow-edge-label" x="173" y="254">是</text><path class="flow-edge" d="M331 377V399" marker-end="url(#flow-arrow-l10-0)"/>
+    <path class="flow-edge" d="M208 441H187V497" marker-end="url(#flow-arrow-l10-0)"/>
+    <text class="flow-edge-label" x="171" y="434">是</text><path class="flow-edge" d="M187 532V548H331V558" marker-end="url(#flow-arrow-l10-0)"/>
+    <path class="flow-edge" d="M454 441H475V497" marker-end="url(#flow-arrow-l10-0)"/>
+    <text class="flow-edge-label" x="491" y="434">否</text><path class="flow-edge" d="M475 532V548H331V558" marker-end="url(#flow-arrow-l10-0)"/>
+    <path class="flow-edge" d="M331 558V580" marker-end="url(#flow-arrow-l10-0)"/>
+    <path class="flow-edge" d="M331 615v12H632V109H454" marker-end="url(#flow-arrow-l10-0)"/>
+    <path class="flow-edge" d="M208 109H30V632H331V641" marker-end="url(#flow-arrow-l10-0)"/>
+    <text class="flow-edge-label" x="29" y="101">是</text><path class="flow-edge" d="M331 641V663" marker-end="url(#flow-arrow-l10-0)"/>
+    <g class="flow-terminal"><rect x="220.5" y="10" width="221" height="35" rx="17.5"/><text dominant-baseline="central"><tspan x="331" y="27.5">开始</tspan></text></g><g class="flow-decision"><polygon points="331,67 454,109 331,151 208,109"/><text dominant-baseline="central"><tspan x="331" y="109">重复 2 次做满了吗？</tspan></text></g><g class="flow-action"><rect x="220.5" y="163" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="331" y="180.5">拿一张米纸</tspan></text></g><g class="flow-decision"><polygon points="331,220 454,262 331,304 208,262"/><text dominant-baseline="central"><tspan x="331" y="262">米纸已柔软？</tspan></text></g><g class="flow-action"><rect x="220.5" y="316" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="331" y="333.5">浸水 1 秒</tspan></text></g><g class="flow-decision"><polygon points="331,399 454,441 331,483 208,441"/><text dominant-baseline="central"><tspan x="331" y="441">这张要虾？</tspan></text></g><g class="flow-action"><rect x="76.5" y="497" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="187" y="514.5">放一份虾和米粉</tspan></text></g><g class="flow-action"><rect x="364.5" y="497" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="475" y="514.5">放一份豆腐和米粉</tspan></text></g><g class="flow-action"><rect x="220.5" y="580" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="331" y="597.5">卷好一卷</tspan></text></g><g class="flow-terminal"><rect x="220.5" y="663" width="221" height="35" rx="17.5"/><text dominant-baseline="central"><tspan x="331" y="680.5">结束</tspan></text></g>
+      </g></svg>

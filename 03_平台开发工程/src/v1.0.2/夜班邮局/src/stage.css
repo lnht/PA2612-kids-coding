@@ -1,0 +1,55 @@
+/* 夜班邮局课内样式：格道舞台、状态读数、任务页与打印入口。只在本课生效。 */
+.night-post .post-lane {
+  display: grid; grid-template-columns: repeat(var(--cells, 4), minmax(0, 1fr)); gap: 4px;
+  width: 100%; margin: 0; padding: 7px; list-style: none;
+  border: 2px solid #1d1d1b; border-radius: 12px; background: #f7f3e6;
+}
+.night-post .post-cell {
+  position: relative; display: grid; justify-items: center; align-content: end; gap: 3px;
+  min-height: 82px; padding: 18px 2px 5px; border: 1px solid #b9ad94; border-radius: 6px;
+  background: #fffdf6; color: #1d1d1b; font-size: 12px; font-weight: 700; text-align: center;
+}
+.night-post .post-cell[data-reception] { border: 3px solid #1d1d1b; background: #fff6d8; }
+.night-post .post-cell[data-reception="done"] { background: #e8f6df; }
+.night-post .post-cell[aria-current="step"] { outline: 3px solid #4c8331; outline-offset: -4px; }
+.night-post .post-cell-number {
+  position: absolute; left: 4px; top: 3px; font-size: 11px; font-weight: 800; color: #6b5b45;
+}
+.night-post .post-cell-name { min-height: 15px; }
+.night-post .post-cell-art { width: min(80%, 40px); height: 40px; object-fit: contain; }
+.night-post .post-cell-moon { position: absolute; right: 3px; top: 2px; width: 16px; height: 16px; }
+.night-post .post-lane-caption { width: 100%; margin-top: 6px; color: #43594f; font-size: 13px; text-align: center; }
+.night-post .np-metrics {
+  display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; padding: 0 2px;
+  color: #35433c; font-size: 12px;
+}
+.night-post .np-metric { padding: 3px 7px; border: 1px solid #d8e2d2; border-radius: 999px; background: #f4faf1; }
+.night-post .np-board { width: 100%; }
+.night-post .np-map-intro { margin-top: 8px; color: #43594f; }
+.night-post .np-scene, .night-post .np-goal { margin: 0 0 10px; line-height: 1.7; }
+.night-post .np-pre { margin-top: 10px; padding: 8px 10px; border: 1px dashed #b9c9ad; border-radius: 10px; background: #f7faf4; }
+.night-post .np-reference { margin-top: 12px; border-top: 1px solid #dde6d8; padding-top: 8px; }
+.night-post .np-reference summary { min-height: 44px; cursor: pointer; font-weight: 800; color: #155a3a; }
+.night-post .np-reference ol { margin: 6px 0 10px; padding-left: 1.4em; line-height: 1.65; }
+.night-post .np-diagram { margin: 0; }
+.night-post .np-diagram img { width: 100%; max-width: 420px; height: auto; border: 1px solid #c9cfc4; border-radius: 8px; background: #fff; }
+.night-post .np-diagram figcaption { margin-top: 4px; color: #526270; font-size: 12px; }
+.night-post .np-print { margin-top: 12px; }
+.night-post .np-print summary { min-height: 44px; cursor: pointer; font-weight: 800; }
+.night-post .np-print-body p { line-height: 1.6; }
+.night-post .np-print-body h4 { margin: 10px 0 2px; font-size: 15px; }
+.night-post .np-paper-lane {
+  display: grid; grid-template-columns: repeat(4, 1fr); margin: 6px 0 10px;
+  border: 2px solid #1d1d1b; text-align: center; font-size: 12px;
+}
+.night-post .np-paper-lane div { height: 46px; padding: 4px; border-right: 1px solid #1d1d1b; }
+.night-post .np-paper-lane div:last-child { border-right: 0; }
+.night-post .np-paper-lane .hot { border-inline: 3px solid #1d1d1b; font-weight: 800; }
+.night-post .np-paper-lane small { display: block; font-size: 10px; color: #6b5b45; }
+.night-post .np-print-note { color: #526270; font-size: 12px; }
+.night-post .np-dialog h3 { margin: 12px 0 3px; font-size: 16px; }
+.night-post .np-dialog strong { color: #155a3a; }
+.night-post .np-dialog details { margin-top: 10px; border-top: 1px solid #e2d9c7; padding-top: 6px; }
+.night-post .np-dialog summary { min-height: 44px; cursor: pointer; font-weight: 800; }
+.night-post .np-dialog ol { padding-left: 1.4em; line-height: 1.65; }
+.night-post .res-where { margin-top: 4px; }

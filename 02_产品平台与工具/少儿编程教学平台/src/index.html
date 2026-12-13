@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="version" content="__PLATFORM_VERSION__">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<script>
+if (location.protocol === "https:" || location.protocol === "http:") {
+  var manifest = document.createElement("link");
+  manifest.rel = "manifest";
+  manifest.href = "manifest.json";
+  document.head.appendChild(manifest);
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="apple-touch-icon" href="favicon.svg">
+<meta name="theme-color" content="#ffffff">
+<title>少儿编程平台</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  background:linear-gradient(170deg,#f4f8fd 0%,#eef4fa 45%,#fdf6ee 100%);
+  color:#26323f;user-select:none;-webkit-user-select:none;
+  display:flex;flex-direction:column;padding:max(16px,env(safe-area-inset-top)) 18px max(16px,env(safe-area-inset-bottom));
+}
+.top{flex:0 0 auto;text-align:center;padding:4px 0 2px}
+.top h1{margin:0;font-size:clamp(19px,3.2vw,26px);font-weight:800;letter-spacing:.04em;color:#3b2f26}
+.top p{margin:6px 0 0;font-size:13px;color:#8b8177;font-weight:600}
+
+/* 卡片区：2 个游戏时居中大卡，多了自动变网格 */
+.list{
+  flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  display:grid;gap:clamp(12px,2vw,20px);padding:14px 0;margin:0 auto;width:100%;
+  grid-template-columns:repeat(auto-fit,minmax(230px,1fr));
+  align-content:center;justify-content:center;
+}
+/* 卡片最多两列、居中，避免大屏上被拉得过宽 */
+@media (min-aspect-ratio:1/1) and (min-width:1000px){
+  .list{max-width:1180px}
+}
+
+.game{
+  position:relative;width:100%;min-width:0;min-height:clamp(150px,34vh,268px);
+  border:none;border-radius:24px;padding:16px 14px;cursor:pointer;overflow:hidden;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;
+  font-family:inherit;transition:transform .14s ease;
+  background:linear-gradient(160deg,#f3f6fa 0%,#e8eef6 100%);
+  box-shadow:0 6px 20px rgba(59,47,38,.09);
+}
+.game:active{transform:scale(.975)}
+.game:focus-visible{outline:3px solid #2f80ed;outline-offset:3px}
+.game[data-theme="blue"]{background:linear-gradient(160deg,#eaf3ff 0%,#d9e8ff 100%)}
+.game[data-theme="warm"]{background:linear-gradient(160deg,#fff3e6 0%,#ffe4cc 100%)}
+.game[data-theme="green"]{background:linear-gradient(160deg,#ecf9ef 0%,#d6f0de 100%)}
+.game[data-theme="purple"]{background:linear-gradient(160deg,#f4edfc 0%,#e6dbf7 100%)}
+
+.game .art{width:clamp(64px,12vh,104px);height:clamp(64px,12vh,104px);flex:0 0 auto}
+.game .art svg{width:100%;height:100%;display:block}
+
+.game .name{font-size:clamp(16px,2.4vw,21px);font-weight:800;letter-spacing:.03em;color:#2b3a4a}
+.game .tip{font-size:11.5px;font-weight:600;color:#7d8894;line-height:1.45;text-align:center;
+  max-width:15em;margin-top:-3px}
+
+.game .prog{
+  position:absolute;right:11px;bottom:10px;display:flex;align-items:center;gap:4px;
+  font-size:11.5px;font-weight:800;color:#9a8e82;background:rgba(255,255,255,.72);
+  padding:3px 8px;border-radius:20px;
+}
+.game .prog .star{width:11px;height:11px;display:block;color:#ffc61a}
+.game .prog .star svg{width:100%;height:100%;display:block}
+.game .prog .done{color:#2e9e5b}
+
+.game .lv{
+  position:absolute;left:11px;top:10px;font-size:10.5px;font-weight:800;color:#98a2ad;
+  background:rgba(255,255,255,.7);padding:3px 8px;border-radius:20px;
+}
+
+.foot{flex:0 0 auto;text-align:center;font-size:11px;color:#a99f95;line-height:1.65;padding-top:4px}
+.foot b{color:#8b8177}
+
+/* 竖屏 / 窄屏：卡片压扁一点，保证 3–4 个也能一屏看见 */
+@media (max-aspect-ratio:1/1),(max-width:760px){
+  body{padding:max(12px,env(safe-area-inset-top)) 13px max(12px,env(safe-area-inset-bottom))}
+  .top h1{font-size:19px}
+  .top p{font-size:12px;margin-top:4px}
+  .list{grid-template-columns:1fr;gap:11px;padding:8px 0;align-content:start;max-width:none}
+  .game{min-height:0;padding:12px 14px 12px 12px;border-radius:20px;
+    display:grid;grid-template-columns:58px 1fr;grid-template-rows:auto auto;
+    column-gap:12px;row-gap:2px;align-items:center;justify-items:start;text-align:left}
+  .game .art{grid-column:1;grid-row:1;width:52px;height:52px}
+  .game .name{grid-column:2;grid-row:1;font-size:17px}
+  .game .tip{grid-column:2;grid-row:2;font-size:11px;text-align:left;max-width:none;margin:0}
+  .game .lv{left:auto;right:62px;top:9px}
+  .foot{font-size:10.5px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+<style>
+body > .top, #app > .top { position: relative; isolation: isolate; background-color: #fff; }
+body > .top::before, #app > .top::before {
+  content: ''; position: absolute; z-index: -1; top: -64px; bottom: 0; left: 50%;
+  width: 100vw; transform: translateX(-50%); background-color: #fff; pointer-events: none;
+}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <h1>少儿编程平台</h1>
+  <p>点一个，开始</p>
+</div>
+
+<div class="list" id="list"></div>
+
+<div class="foot" id="foot">少儿编程平台 · __PLATFORM_VERSION__<!--CANDIDATE_LINK--></div>
+
+<script>
+"use strict";
+
+var GAMES = __COURSE_CARDS__;
+
+/* ============================================================
+   ②  图标（纯 SVG，不用 emoji，苹果安卓显示一致）
+   ============================================================ */
+var ICONS = {
+  pot:
+    '<svg viewBox="0 0 100 100" fill="none">'+
+      '<path d="M18 40h64" stroke="#8a5a33" stroke-width="3" stroke-linecap="round" opacity=".35"/>'+
+      '<path d="M22 20c0-6 8-6 8 0s-8 6-8 0M40 14c0-7 9-7 9 0s-9 7-9 0M59 20c0-6 8-6 8 0s-8 6-8 0"'+
+        ' stroke="#e0a86a" stroke-width="3.5" stroke-linecap="round"/>'+
+      '<rect x="14" y="45" width="72" height="10" rx="5" fill="#8a5a33"/>'+
+      '<rect x="88" y="46" width="10" height="7" rx="3.5" fill="#8a5a33"/>'+
+      '<rect x="2" y="46" width="10" height="7" rx="3.5" fill="#8a5a33"/>'+
+      '<path d="M20 55h60c0 22-13 32-30 32S20 77 20 55z" fill="#a86f42"/>'+
+      '<path d="M26 60h48c-1 13-9 20-24 20s-23-7-24-20z" fill="#c98b55"/>'+
+      '<circle cx="42" cy="70" r="5" fill="#f2c14e"/>'+
+      '<circle cx="58" cy="68" r="5" fill="#f2c14e"/>'+
+      '<circle cx="50" cy="78" r="4.5" fill="#6fbf4a"/>'+
+    '</svg>',
+  car:
+    '<svg viewBox="0 0 100 100" fill="none">'+
+      '<g stroke="#b9d3f2" stroke-width="1.6" opacity=".85">'+
+        '<path d="M8 74h84M8 60h84M8 88h84"/><path d="M24 46v50M40 46v50M56 46v50M72 46v50"/>'+
+      '</g>'+
+      '<rect x="26" y="26" width="48" height="34" rx="11" fill="#2f80ed"/>'+
+      '<rect x="34" y="33" width="32" height="16" rx="6" fill="#cfe4ff"/>'+
+      '<rect x="22" y="30" width="6" height="12" rx="3" fill="#1b4f8f"/>'+
+      '<rect x="72" y="30" width="6" height="12" rx="3" fill="#1b4f8f"/>'+
+      '<rect x="22" y="44" width="6" height="12" rx="3" fill="#1b4f8f"/>'+
+      '<rect x="72" y="44" width="6" height="12" rx="3" fill="#1b4f8f"/>'+
+      '<path d="M50 8v13" stroke="#2f80ed" stroke-width="4.5" stroke-linecap="round"/>'+
+      '<path d="m43 16 7 8 7-8" stroke="#2f80ed" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>'+
+    '</svg>',
+  sandwich:
+    '<svg viewBox="0 0 100 100" fill="none">'+
+      '<path d="M10 82h80" stroke="#e6cbb0" stroke-width="4" stroke-linecap="round"/>'+
+      '<path d="M20 68h60c3 0 5-2 5-5v-2H15v2c0 3 2 5 5 5z" fill="#e8ae63"/>'+
+      '<path d="M15 61h70v-5c0-2-2-4-4-4H19c-2 0-4 2-4 4v5z" fill="#dd5f57"/>'+
+      '<path d="M76 57c4 0 7 2 7 5s-3 4-7 3z" fill="#dd5f57"/>'+
+      '<path d="M18 52h64c3 0 5-3 5-6 0-9-9-15-22-15H35c-13 0-22 6-22 15 0 3 2 6 5 6z" fill="#f2c684"/>'+
+      '<path d="M24 43c4-6 12-9 26-9s22 3 26 9" stroke="#fbe0b8" stroke-width="3.5" stroke-linecap="round"/>'+
+      '<circle cx="42" cy="40" r="1.9" fill="#fdf0d8"/><circle cx="54" cy="37" r="1.9" fill="#fdf0d8"/>'+
+      '<circle cx="63" cy="42" r="1.9" fill="#fdf0d8"/>'+
+    '</svg>',
+  /* 给以后的新游戏预留的通用图标：拼图 / 星星 / 小旗 */
+  puzzle:
+    '<svg viewBox="0 0 100 100" fill="none">'+
+      '<rect x="18" y="18" width="64" height="64" rx="12" fill="#9b7fe0"/>'+
+      '<circle cx="50" cy="18" r="9" fill="#9b7fe0"/><circle cx="82" cy="50" r="9" fill="#cfc0f5"/>'+
+      '<rect x="34" y="34" width="32" height="32" rx="7" fill="#efe7fd"/>'+
+    '</svg>',
+  star:
+    '<svg viewBox="0 0 100 100" fill="none">'+
+      '<path d="m50 12 11 24 26 3-19 18 5 26-23-13-23 13 5-26-19-18 26-3z" fill="#ffc61a"/>'+
+      '<path d="m50 26 6 13 14 2-10 10 3 14-13-7-13 7 3-14-10-10 14-2z" fill="#fff2b8"/>'+
+    '</svg>',
+  flag:
+    '<svg viewBox="0 0 100 100" fill="none">'+
+      '<path d="M28 88V14" stroke="#2e9e5b" stroke-width="6" stroke-linecap="round"/>'+
+      '<path d="M31 18h45l-11 15 11 15H31z" fill="#43c07a"/>'+
+    '</svg>'
+};
+
+/* ============================================================
+   ③  读进度：游戏存的是「已通关索引数组」，如 [0,1,3]
+   ============================================================ */
+function readStars(progress) {
+  try {
+    const saved = JSON.parse(localStorage.getItem(progress.key));
+    if (!saved) return 0;
+    if (progress.reader === 'indexes') {
+      return new Set(saved.filter(n => Number.isInteger(n) && n >= 0 && n < progress.total)).size;
+    }
+    return Object.entries(progress.awards).reduce((sum, [id, award]) => {
+      const ids = [id, ...(progress.aliases?.[id] || [])];
+      const earned = ids.some(key => (progress.reader === 'levels'
+        ? saved.levels?.[key]?.stars : saved.stars?.[key]) === award);
+      return sum + (earned ? award : 0);
+    }, 0);
+  } catch { return 0; }
+}
+
+/* ============================================================
+   ④  画卡片
+   ============================================================ */
+var STAR_SVG = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="m12 2 2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.3 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z"/></svg>';
+
+function html(value){
+  const span = document.createElement("span");
+  span.textContent = value;
+  return span.innerHTML;
+}
+
+function build(){
+  var list = document.getElementById("list");
+  var frag = document.createDocumentFragment();
+
+  GAMES.forEach(function(g){
+    var btn = document.createElement("button");
+    btn.className = "game";
+    btn.setAttribute("data-href", g.file);
+    if(g.theme) btn.setAttribute("data-theme", g.theme);
+
+    var got = readStars(g.progress);
+
+    btn.innerHTML =
+      '<span class="lv">' + html(g.by || "") + '</span>' +
+      '<div class="art">' + (ICONS[g.icon] || ICONS.star) + '</div>' +
+      '<div class="name">' + html(g.name) + '</div>' +
+      (g.tip ? '<div class="tip">' + html(g.tip) + '</div>' : '') +
+      '<div class="prog">' +
+        '<span class="star">' + STAR_SVG + '</span>' +
+        '<span class="' + (got >= g.progress.total ? "done" : "") + '">' + got + '/' + g.progress.total + '</span>' +
+      '</div>';
+
+    frag.appendChild(btn);
+  });
+
+  list.replaceChildren(frag);
+
+  /* 只有一张卡时不要拉成一整行 */
+  if(GAMES.length === 1){
+    list.style.gridTemplateColumns = "minmax(0,420px)";
+    list.style.justifyContent = "center";
+  }
+}
+
+/* ============================================================
+   ⑤  跳转：必须保留 ?sharecode=...
+   线上站点要求每个子页面都带它，丢了就 403。
+   本地 file:// 打开时文件名是中文的，需要映射。
+   ============================================================ */
+var LV = (location.search.match(/[?&]lv=(\d+)/) || [])[1];
+var IS_LOCAL = location.protocol === "file:";
+
+function go(file, extra){
+  var sc = (location.search.match(/[?&]sharecode=[^&]+/) || [""])[0].replace(/^[?&]/, "");
+  var parts = [];
+  if(sc) parts.push(sc);
+  if(extra) parts.push(extra);
+  location.href = file + (parts.length ? "?" + parts.join("&") : "");
+}
+
+function open(file){
+  /* ?lv=N 只对小车（U1-1）有意义，其它游戏忽略即可 */
+  var extra = (LV && GAMES.some(g => g.file === file && g.levelLink)) ? "lv=" + LV : "";
+  if(IS_LOCAL){
+    var f = file;
+    location.href = f + (extra ? "?" + extra : "");
+    return;
+  }
+  go(file, extra);
+}
+
+document.addEventListener("click", function(e){
+  var el = e.target.closest ? e.target.closest(".game") : null;
+  if(!el) return;
+  open(el.getAttribute("data-href"));
+});
+
+build();
+window.addEventListener('pageshow', build);
+</script>
+</body>
+</html>

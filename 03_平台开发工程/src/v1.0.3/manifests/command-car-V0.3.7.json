@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "platform": 1,
+  "id": "command-car",
+  "version": "0.3.7",
+  "entry": "U1-1.html",
+  "files": {
+    "U1-1.html": "0cb2c7ebb1d7b029e4b497406412c2b791f4fbf319c049f214a26b987f7cb016"
+  },
+  "licenses": [],
+  "progress": {
+    "key": "car-stars-v1",
+    "format": "car-index-v1",
+    "reader": "indexes",
+    "total": 20
+  },
+  "card": {
+    "name": "指挥小车",
+    "by": "第 1 课",
+    "icon": "car",
+    "theme": "blue",
+    "tip": "用箭头和数字，把车开到星星那儿"
+  },
+  "levelLink": true
+}

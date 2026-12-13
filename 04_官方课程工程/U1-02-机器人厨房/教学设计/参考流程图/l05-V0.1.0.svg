@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 406 876" width="406" height="876" role="img"><title>回锅肉参考解</title><rect width="406" height="876" fill="white"/><style>text{font:15px sans-serif;fill:#193329;text-anchor:middle}.flow-edge{fill:none;stroke:#396254;stroke-width:2}.flow-signal{stroke-dasharray:5 3}.flow-arrowhead{fill:#396254}.flow-action rect,.flow-terminal rect,.flow-lane{fill:#ecf6ee;stroke:#478468}.flow-decision polygon{fill:#fff4cd;stroke:#ab842c}.flow-edge-label{font-size:13px;paint-order:stroke;stroke:white;stroke-width:3px}.caption{font-weight:bold}</style><text class="caption" x="195.0" y="29">阿厨流程图</text><g transform="translate(8 42)">
+        <defs><marker id="flow-arrow-l05-0" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto">
+          <path class="flow-arrowhead" d="M0 0L7 3.5L0 7Z"/>
+        </marker></defs>
+        <path class="flow-edge" d="M187 45V67" marker-end="url(#flow-arrow-l05-0)"/>
+    <path class="flow-edge" d="M187 102V124" marker-end="url(#flow-arrow-l05-0)"/>
+    <path class="flow-edge" d="M187 208V220" marker-end="url(#flow-arrow-l05-0)"/>
+    <text class="flow-edge-label" x="172" y="218">否</text><path class="flow-edge" d="M187 255v12H344V166H310" marker-end="url(#flow-arrow-l05-0)"/>
+    <path class="flow-edge" d="M64 166H30V272H187V281" marker-end="url(#flow-arrow-l05-0)"/>
+    <text class="flow-edge-label" x="29" y="158">是</text><path class="flow-edge" d="M187 281V303" marker-end="url(#flow-arrow-l05-0)"/>
+    <path class="flow-edge" d="M187 338V360" marker-end="url(#flow-arrow-l05-0)"/>
+    <path class="flow-edge" d="M187 395V417" marker-end="url(#flow-arrow-l05-0)"/>
+    <path class="flow-edge" d="M187 452V474" marker-end="url(#flow-arrow-l05-0)"/>
+    <path class="flow-edge" d="M187 509V531" marker-end="url(#flow-arrow-l05-0)"/>
+    <path class="flow-edge" d="M187 615V627" marker-end="url(#flow-arrow-l05-0)"/>
+    <text class="flow-edge-label" x="172" y="625">否</text><path class="flow-edge" d="M187 662v12H344V573H310" marker-end="url(#flow-arrow-l05-0)"/>
+    <path class="flow-edge" d="M64 573H30V679H187V688" marker-end="url(#flow-arrow-l05-0)"/>
+    <text class="flow-edge-label" x="29" y="565">是</text><path class="flow-edge" d="M187 688V710" marker-end="url(#flow-arrow-l05-0)"/>
+    <path class="flow-edge" d="M187 745V767" marker-end="url(#flow-arrow-l05-0)"/>
+    <g class="flow-terminal"><rect x="76.5" y="10" width="221" height="35" rx="17.5"/><text dominant-baseline="central"><tspan x="187" y="27.5">开始</tspan></text></g><g class="flow-action"><rect x="76.5" y="67" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="187" y="84.5">放猪肉</tspan></text></g><g class="flow-decision"><polygon points="187,124 310,166 187,208 64,166"/><text dominant-baseline="central"><tspan x="187" y="166">肉煮好了？</tspan></text></g><g class="flow-action"><rect x="76.5" y="220" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="187" y="237.5">煮一轮</tspan></text></g><g class="flow-action"><rect x="76.5" y="303" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="187" y="320.5">捞到砧板</tspan></text></g><g class="flow-action"><rect x="76.5" y="360" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="187" y="377.5">切肉片</tspan></text></g><g class="flow-action"><rect x="76.5" y="417" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="187" y="434.5">倒油</tspan></text></g><g class="flow-action"><rect x="76.5" y="474" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="187" y="491.5">放肉片</tspan></text></g><g class="flow-decision"><polygon points="187,531 310,573 187,615 64,573"/><text dominant-baseline="central"><tspan x="187" y="573">肉片卷起？</tspan></text></g><g class="flow-action"><rect x="76.5" y="627" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="187" y="644.5">翻炒肉片一次</tspan></text></g><g class="flow-action"><rect x="76.5" y="710" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="187" y="727.5">装盘</tspan></text></g><g class="flow-terminal"><rect x="76.5" y="767" width="221" height="35" rx="17.5"/><text dominant-baseline="central"><tspan x="187" y="784.5">结束</tspan></text></g>
+      </g></svg>

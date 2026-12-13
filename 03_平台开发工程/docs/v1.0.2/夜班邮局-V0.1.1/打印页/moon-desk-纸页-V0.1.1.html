@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8">
+<title>月亮柜台的第二格 · 纸页 V0.1.1</title>
+<style>
+@page{size:A4 landscape;margin:12mm}
+body{font-family:"PingFang SC","Noto Sans CJK SC",sans-serif;font-size:12pt;color:#000;background:#fff;margin:0}
+section{break-before:page;page-break-before:always}
+section:first-of-type{break-before:auto;page-break-before:auto}
+h1{font-size:20pt;margin:0 0 2mm}
+p,li{line-height:1.45;margin:1mm 0}
+ul{margin:0 0 2mm 5mm;padding:0}
+main{display:grid;grid-template-columns:64mm 1fr;gap:6mm}
+.box{border:1.2pt solid #000;padding:3mm}
+.lane{display:grid;grid-template-rows:repeat(8,1fr);height:70mm;border-top:1.2pt solid #000}
+.lane span{border-bottom:0.6pt solid #555;min-height:8mm}
+.lane .fixed{font-weight:700;background:#eee}
+.rep{border:1.8pt dashed #000;margin:1mm 6mm 1mm 6mm;padding:1mm 2mm;min-height:12mm;font-size:10pt}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin:3mm 0;border:1.2pt solid #000;text-align:center}
+.grid div{border-right:1pt solid #000;padding:2mm 0;height:16mm}
+.grid div:last-child{border-right:none}
+.grid .hot{border:2.4pt solid #000;font-weight:700}
+.grid small{display:block;font-size:9pt}
+.note{font-size:10pt;margin-top:1mm}
+.write{border-bottom:0.8pt solid #000;display:inline-block;min-width:38mm}
+
+@media print {
+  @page { size:A4 landscape; margin:9mm 11mm }
+  main { grid-template-columns: 82mm 1fr; gap:5mm }
+  .box { padding:2mm 3mm }
+  section:first-of-type p, section:first-of-type li {line-height:1.24; margin:0.6mm 0}
+  .grid {margin:1mm 0} .grid div {height:auto;padding:1mm 0}
+  .lane {height:60mm;grid-template-rows:repeat(8,1fr)}
+  .lane span {min-height:0}
+}
+</style>
+<section>
+<h1>月亮柜台的第二格</h1>
+<p><b>今晚的任务：</b>让阿邮在 0 格取信，走到右边第 2 格，把信放在那里。</p>
+<main>
+<div class="box">
+<b>本关积木</b>
+<ul>
+<li>① 开始（已印好，不能拖）</li>
+<li>② 取信</li>
+<li>③ 向右一格（一次只走一格）</li>
+<li>④ 放信</li>
+<li>⑤ 重复 <span class="write" style="min-width:10mm"></span> 次（可填 1–20），框里放要做的事</li>
+<li>○ 看一眼（只是看看，框里框外都能放）</li>
+</ul>
+<b>规则</b>
+<ul>
+<li>只能在 0 格取信，只取一次。</li>
+<li>连写两次“向右一格”，或用“重复”，自己填次数。</li>
+<li>只能在亮灯格放信，放早了算送错，要重跑。</li>
+</ul>
+</div>
+<div class="box">
+<b>阿邮的主程序　开始 ↓</b>
+<p class="note">一行写一块积木（编号＋名字）。用重复时，把要做的事用铅笔圈进框里（可写几块），并在 ⑤ 后面填次数。留 8 行够写参考写法；复访把次数改成 3 只改一个数字，不用重写。</p>
+<div class="lane"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div></div>
+</main>
+<p style="margin-top:3mm"><b>格道（粗框是今晚亮灯的月亮柜台）</b></p>
+<div class="grid">
+<div><small>0 格</small>阿邮和信</div><div><small>1 格</small></div><div class="hot"><small>2 格</small>收件</div><div><small>3 格</small></div>
+</div>
+<p>我选：连写两次 □　用重复 □（填 <span class="write" style="min-width:10mm"></span> 次）　　我猜阿邮停在 <span class="write" style="min-width:14mm"></span> 格。</p>
+<p>运行后：阿邮停在第 <span class="write" style="min-width:12mm"></span> 格，信落在第 <span class="write" style="min-width:12mm"></span> 格。　第一次不一样的地方：<span class="write" style="min-width:40mm"></span></p>
+<p class="note">第 1 页 · 《夜班邮局》moon-desk · 孩子页（必印 1 张）· 包版本 V0.1.1　复访：把次数改成 3，先写你猜停第几格 <span class="write" style="min-width:10mm"></span></p>
+</section>
+<section>
+<h1>月亮柜台的第二格 · 家长页（选印）</h1>
+<p><b>题目（与屏幕相同）：</b>让阿邮在 0 格取信，走到右边第 2 格，把信放在那里。规则：只在 0 格取信、只取一次；可连写两次“向右一格”，也可用“重复”并自己填次数；只能在亮灯格放信，放早了算送错，要重跑。</p>
+<p><b>这关学什么：</b>算出要走两格；并发现“连写两次”和“重复 2 次”是一回事，次数填几就直接决定阿邮走几格。</p>
+<p><b>先问一句：</b>“你猜阿邮会停在哪一格？次数要不要改？”</p>
+<p><b>孩子卡住时：</b>先问“亮灯窗口在右边第几格？”；再问“重复填几次，阿邮才走两下？”。一次只问一句。</p>
+<p><b>参考（重复写法）：</b>开始 → 取信 → 重复 2 次（向右一格）→ 放信。</p>
+<p><b>参考（平铺写法，同样通过）：</b>开始 → 取信 → 向右一格 → 向右一格 → 放信。</p>
+<p><b>常见失败：</b>只走一格就放（1 格不是收件格）；走三格再放（走过头）；重复后又补一块“向右一格”；把“放信”放进重复框；重复框里空着（点运行会马上提示）；重复次数填成 1 或 3；先走再取信（取不到）。这些都在原位上指出来改，不必重搭。</p>
+<p><b>复访：</b>问“灯还在第 2 格，把重复次数改成 3，放信时会怎样？”孩子可在纸上或在屏上把次数改成 3 试一次：阿邮会停在 3 格，信没有送到，所以这一次不算做对。只记孩子怎么指，不要求改回。</p>
+<p><b>记录：</b>在 <span class="write" style="min-width:30mm"></span> 时，孩子先 <span class="write" style="min-width:38mm"></span>。我问／指／示范了 <span class="write" style="min-width:38mm"></span>。随后孩子自己 <span class="write" style="min-width:38mm"></span>。运行结果是 <span class="write" style="min-width:30mm"></span>。</p>
+<p class="note">第 2 页 · 《夜班邮局》moon-desk · 家长页（选印 1 张，可在屏幕阅读）· 包版本 V0.1.1 · 黑白 A4 横向</p>
+</section>
+</html>

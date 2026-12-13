@@ -1,0 +1,106 @@
+"""按清单声明检查完整文件集合、关卡标识和结构化字段。"""
+import argparse
+import json
+import re
+import runpy
+from pathlib import Path
+
+STANDARDS = Path(__file__).resolve().parents[1] / "设计规范与模板"
+TAGS = runpy.run_path(str(STANDARDS / "结构化内容标签/核对标签-V0.1.0.py"))
+BINDINGS = {
+    "V0.13.0": None,  # 此版在标签扩展中指定字典，正文没有机器绑定。
+    "V0.13.1": "课程设计内容包规范-V0.13.1.md",
+    "V0.14.0": "课程内容设计规范-V0.14.0.md",
+}
+ROW = re.compile(r"^\|[^|\n]+\| \[[^\]]+\]\(([^)]+)\) \| (V\d+\.\d+\.\d+) \|", re.M)
+
+
+def header(path, required):
+    match = re.match(r"\A---\n(.*?)\n---\n", path.read_text(), re.S)
+    if not match:
+        raise ValueError(f"{path.name} 缺少文件头")
+    fields = {}
+    for line in match[1].splitlines():
+        key, sep, value = line.partition(":")
+        if not sep or key in fields or not value.strip():
+            raise ValueError(f"{path.name} 的文件头行无效或重复：{line}")
+        fields[key] = value.strip()
+    missing = set(required) - fields.keys()
+    if missing:
+        raise ValueError(f"{path.name} 缺少 {sorted(missing)}")
+    return fields
+
+
+def inspect_package(package, pages=False):
+    manifests = list(package.glob("内容包清单-*.md"))
+    if len(manifests) != 1:
+        raise ValueError("包根需要一份内容包清单")
+    manifest = manifests[0]
+    meta = header(manifest, ["course_id", "course_file", "package_version", "standard_version", "package_status"])
+    version = meta["standard_version"]
+    if version not in BINDINGS:
+        raise ValueError("无法识别 standard_version " + version)
+    if manifest.name != f"内容包清单-{meta['package_version']}.md":
+        raise ValueError("清单名与 package_version 不符")
+    files = {p.relative_to(package).as_posix() for p in package.rglob("*") if p.is_file()}
+    listed = set()
+    for name, file_version in ROW.findall(manifest.read_text()):
+        if name in listed or not (package / name).resolve().is_relative_to(package.resolve()):
+            raise ValueError(f"文件表路径越界或重复：{name}")
+        suffix_version = re.search(r"-(V\d+\.\d+\.\d+)$", Path(name).stem)
+        if suffix_version and suffix_version[1] != file_version:
+            raise ValueError(f"文件表版本不符：{name} / {file_version}")
+        listed.add(name)
+    if files != listed:
+        raise ValueError(f"文件表差异：缺件 {sorted(listed-files)}，漏列 {sorted(files-listed)}")
+    course = meta["course_file"]
+    if course not in listed or course == manifest.name:
+        raise ValueError("course_file 未指向包内课程总文件：" + course)
+    levels = {}
+    structured = set()
+    for path in sorted((package / "关卡").glob("*.md")):
+        fields = header(path, ["course_id", "level_id", "file_version"])
+        key = fields["level_id"]
+        if key in levels or fields["course_id"] != meta["course_id"] or not path.stem.endswith("-" + fields["file_version"]):
+            raise ValueError(f"{path.name} 的关 ID 重复、课号或文件版本不符")
+        levels[key] = path
+        if "profile" in fields:
+            structured.add(key)
+        elif re.search(r'^```json\s*\{\s*"(?:task|program|assessment|restore)"\s*:', path.read_text(), re.M):
+            raise ValueError(f"{path.name} 含关卡源数据，文件头缺少 profile")
+    if not levels:
+        raise ValueError("关卡目录缺少关文件")
+    map_links = re.findall(r"\]\((关卡/[^)]+\.md)\)", (package / course).read_text())
+    if set(map_links) != {p.relative_to(package).as_posix() for p in levels.values()}:
+        raise ValueError("课程地图中的关文件与包内集合不符")
+    result = {"course_id": meta["course_id"], "standard_version": version, "package_version": meta["package_version"],
+              "files": len(files), "levels": len(levels), "structured_levels": sorted(structured)}
+    declarations = {"profile", "tag_model", "structured_levels"} & meta.keys()
+    if not structured and not declarations:
+        return result
+    if len(declarations) != 3:
+        raise ValueError("结构化包需同时声明 profile、tag_model、structured_levels")
+    match = re.fullmatch(r"\[([^\[\]]+)\]", meta["structured_levels"])
+    ids = [item.strip() for item in match[1].split(",")] if match else []
+    if not ids or len(set(ids)) != len(ids) or set(ids) != structured:
+        raise ValueError(f"structured_levels 与实际结构化关不符：声明 {ids}，实际 {sorted(structured)}")
+    profile_file = "结构化内容标签/平台标签体系-V0.1.0.json"
+    if BINDINGS[version]:
+        profile_file = TAGS["document"](STANDARDS / BINDINGS[version])["profile_file"]
+    profile = json.loads((STANDARDS / profile_file).read_text())
+    if meta["profile"] != f"{profile['id']}/{profile['version']}":
+        raise ValueError(f"{version} 无法使用 profile {meta['profile']}")
+    result["views"] = TAGS["check"](package, profile, pages)
+    return result
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("package", type=Path, nargs="+")
+    parser.add_argument("--pages", action="store_true", help="含结构化关时输出两个入口的儿童文字")
+    args = parser.parse_args()
+    for package in args.package:
+        try:
+            print(json.dumps(inspect_package(package, args.pages), ensure_ascii=False, indent=2))
+        except (ValueError, OSError, KeyError) as error:
+            parser.exit(1, f"{package}：{error}\n")

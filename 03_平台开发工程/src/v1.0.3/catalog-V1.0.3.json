@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "shell": {
+    "manifest.json": "2135df2a496cc36282ef59b07151fa00bc8f66f20d46af6da8309739593c0fb5",
+    "favicon.svg": "31368ddd95c1fec88c688c23376b3bb0f84fc83532c1622a9142023fdd69cc36",
+    "design-system.html": "52bdcb0bad3048ed37d8da0946439a2649778e5432bb4eabb52830ae4a58933a",
+    "licenses/Blockly/LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "home-template.html": "c2407256a8fa30a74c2e438dfc0723207565056bc35f4c75c6ef45bc98c002e6"
+  },
+  "courses": [
+    {
+      "id": "command-car",
+      "version": "0.3.7",
+      "manifest": "packages/command-car/course.json",
+      "sha256": "9911a1916cdea65dc9791d74cc9726612c9594f913d0f8048d877079e5570b5f",
+      "mount": ""
+    },
+    {
+      "id": "robot-kitchen",
+      "version": "0.3.7",
+      "manifest": "packages/robot-kitchen/course.json",
+      "sha256": "f5cf28907a490a1f9409bb5a3971e7765ba6215aaae741e3d7a23727ead79f86",
+      "mount": ""
+    },
+    {
+      "id": "toy-brigade",
+      "version": "0.3.7",
+      "manifest": "packages/toy-brigade/course.json",
+      "sha256": "743029f9afa790fd0b81ddbe9ae5d7714b9e82d0fe987dcca5495e5bc50d27f2",
+      "mount": ""
+    },
+    {
+      "id": "night-post",
+      "version": "0.1.1",
+      "manifest": "packages/night-post/course.json",
+      "sha256": "ade9ea83fd79352efdc6a7370222501077f89a6398d35df7097f66f7af8ecd7f",
+      "mount": "courses/night-post"
+    }
+  ]
+}

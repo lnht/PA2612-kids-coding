@@ -1,0 +1,85 @@
+{
+  "partial": [
+    "kc_start",
+    "kc_pour_oil",
+    "kc_add_egg",
+    {
+      "type": "kc_repeat_until",
+      "condition": "kc_egg_golden",
+      "body": [
+        "kc_stir_egg"
+      ]
+    },
+    "kc_plate_egg",
+    "kc_add_tomato",
+    {
+      "type": "kc_repeat_until",
+      "condition": "kc_tomato_soft",
+      "body": [
+        "kc_stir_tomato"
+      ]
+    }
+  ],
+  "early": [
+    "kc_start",
+    "kc_pour_oil",
+    "kc_add_egg",
+    "kc_plate_egg",
+    "kc_add_tomato",
+    {
+      "type": "kc_repeat_until",
+      "condition": "kc_tomato_soft",
+      "body": [
+        "kc_stir_tomato"
+      ]
+    },
+    "kc_pour_back",
+    "kc_mix",
+    "kc_serve"
+  ],
+  "flat": [
+    "kc_start",
+    "kc_pour_oil",
+    "kc_add_egg",
+    {
+      "type": "kc_repeat_until",
+      "condition": "kc_egg_golden",
+      "body": [
+        "kc_stir_egg"
+      ]
+    },
+    "kc_plate_egg",
+    "kc_add_tomato",
+    "kc_stir_tomato",
+    "kc_stir_tomato",
+    "kc_stir_tomato",
+    "kc_stir_tomato",
+    "kc_pour_back",
+    "kc_mix",
+    "kc_serve"
+  ],
+  "success": [
+    "kc_start",
+    "kc_pour_oil",
+    "kc_add_egg",
+    {
+      "type": "kc_repeat_until",
+      "condition": "kc_egg_golden",
+      "body": [
+        "kc_stir_egg"
+      ]
+    },
+    "kc_plate_egg",
+    "kc_add_tomato",
+    {
+      "type": "kc_repeat_until",
+      "condition": "kc_tomato_soft",
+      "body": [
+        "kc_stir_tomato"
+      ]
+    },
+    "kc_pour_back",
+    "kc_mix",
+    "kc_serve"
+  ]
+}

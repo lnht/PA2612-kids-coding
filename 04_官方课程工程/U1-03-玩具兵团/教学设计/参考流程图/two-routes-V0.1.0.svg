@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 924 1404" width="924" height="1404" role="img"><title>双路破阵参考解</title><rect width="924" height="1404" fill="white"/><style>text{font:15px sans-serif;fill:#193329;text-anchor:middle}.flow-edge{fill:none;stroke:#396254;stroke-width:2}.flow-signal{stroke-dasharray:5 3}.flow-arrowhead{fill:#396254}.flow-action rect,.flow-terminal rect,.flow-lane{fill:#ecf6ee;stroke:#478468}.flow-decision polygon{fill:#fff4cd;stroke:#ab842c}.flow-edge-label{font-size:13px;paint-order:stroke;stroke:white;stroke-width:3px}.caption{font-weight:bold}</style><text class="caption" x="272.5" y="29">广播怎样交接</text><g transform="translate(8 42)">
+        <defs><marker id="flow-arrow-two-routes-messages" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto">
+          <path class="flow-arrowhead" d="M0 0L7 3.5L0 7Z"/>
+        </marker></defs>
+        <path class="flow-edge flow-signal" d="M190 42H308V71H337" marker-end="url(#flow-arrow-two-routes-messages)"/>
+    <text class="flow-edge-label" x="250" y="35">任务1完成</text><path class="flow-edge flow-signal" d="M190 100H308V71H337" marker-end="url(#flow-arrow-two-routes-messages)"/>
+    <text class="flow-edge-label" x="250" y="93">任务2完成</text><path class="flow-edge flow-signal" d="M190 168H308V168H337" marker-end="url(#flow-arrow-two-routes-messages)"/>
+    <text class="flow-edge-label" x="250" y="161">分头出发</text><path class="flow-edge flow-signal" d="M190 236H308V236H337" marker-end="url(#flow-arrow-two-routes-messages)"/>
+    <text class="flow-edge-label" x="250" y="229">分头出发</text><g class="flow-terminal"><rect x="337" y="50" width="172" height="42" rx="21"/><text dominant-baseline="central"><tspan x="423" y="62">士兵（霍克）</tspan><tspan x="423" y="80">两条都到才开始</tspan></text></g><g class="flow-action"><rect x="12" y="21" width="178" height="42" rx="3"/><text dominant-baseline="central"><tspan x="101" y="42">坦克1</tspan></text></g><g class="flow-action"><rect x="12" y="79" width="178" height="42" rx="3"/><text dominant-baseline="central"><tspan x="101" y="100">坦克2</tspan></text></g><g class="flow-terminal"><rect x="337" y="147" width="172" height="42" rx="21"/><text dominant-baseline="central"><tspan x="423" y="168">坦克1</tspan></text></g><g class="flow-action"><rect x="12" y="147" width="178" height="42" rx="3"/><text dominant-baseline="central"><tspan x="101" y="168">士兵（霍克）</tspan></text></g><g class="flow-terminal"><rect x="337" y="215" width="172" height="42" rx="21"/><text dominant-baseline="central"><tspan x="423" y="236">坦克2</tspan></text></g><g class="flow-action"><rect x="12" y="215" width="178" height="42" rx="3"/><text dominant-baseline="central"><tspan x="101" y="236">士兵（霍克）</tspan></text></g>
+      </g><text class="caption" x="699.0" y="29">士兵（霍克） · 开始流程图</text><g transform="translate(557 42)">
+        <defs><marker id="flow-arrow-two-routes-0" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto">
+          <path class="flow-arrowhead" d="M0 0L7 3.5L0 7Z"/>
+        </marker></defs>
+        <path class="flow-edge" d="M142 45V67" marker-end="url(#flow-arrow-two-routes-0)"/>
+    <path class="flow-edge" d="M142 102V124" marker-end="url(#flow-arrow-two-routes-0)"/>
+    <g class="flow-terminal"><rect x="31.5" y="10" width="221" height="35" rx="17.5"/><text dominant-baseline="central"><tspan x="142" y="27.5">开始</tspan></text></g><g class="flow-action"><rect x="31.5" y="67" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="142" y="84.5">广播 分头出发</tspan></text></g><g class="flow-terminal"><rect x="31.5" y="124" width="221" height="35" rx="17.5"/><text dominant-baseline="central"><tspan x="142" y="141.5">本段结束</tspan></text></g>
+      </g><text class="caption" x="150.0" y="359">士兵（霍克） · 当收到 任务1完成 且 任务2完成流程图</text><g transform="translate(8 372)">
+        <defs><marker id="flow-arrow-two-routes-1" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto">
+          <path class="flow-arrowhead" d="M0 0L7 3.5L0 7Z"/>
+        </marker></defs>
+        <path class="flow-edge" d="M142 63V85" marker-end="url(#flow-arrow-two-routes-1)"/>
+    <path class="flow-edge" d="M142 120V142" marker-end="url(#flow-arrow-two-routes-1)"/>
+    <path class="flow-edge" d="M142 177V199" marker-end="url(#flow-arrow-two-routes-1)"/>
+    <g class="flow-terminal"><rect x="31.5" y="10" width="221" height="53" rx="26.5"/><text dominant-baseline="central"><tspan x="142" y="27.5">当收到 任务1完成 且 任务</tspan><tspan x="142" y="45.5">2完成</tspan></text></g><g class="flow-action"><rect x="31.5" y="85" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="142" y="102.5">向右 7 格</tspan></text></g><g class="flow-action"><rect x="31.5" y="142" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="142" y="159.5">夺旗</tspan></text></g><g class="flow-terminal"><rect x="31.5" y="199" width="221" height="35" rx="17.5"/><text dominant-baseline="central"><tspan x="142" y="216.5">本段结束</tspan></text></g>
+      </g><text class="caption" x="454.0" y="359">坦克1 · 当收到 分头出发流程图</text><g transform="translate(312 372)">
+        <defs><marker id="flow-arrow-two-routes-2" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto">
+          <path class="flow-arrowhead" d="M0 0L7 3.5L0 7Z"/>
+        </marker></defs>
+        <path class="flow-edge" d="M142 45V67" marker-end="url(#flow-arrow-two-routes-2)"/>
+    <path class="flow-edge" d="M142 102V124" marker-end="url(#flow-arrow-two-routes-2)"/>
+    <path class="flow-edge" d="M142 159V181" marker-end="url(#flow-arrow-two-routes-2)"/>
+    <path class="flow-edge" d="M142 216V238" marker-end="url(#flow-arrow-two-routes-2)"/>
+    <path class="flow-edge" d="M142 273V295" marker-end="url(#flow-arrow-two-routes-2)"/>
+    <g class="flow-terminal"><rect x="31.5" y="10" width="221" height="35" rx="17.5"/><text dominant-baseline="central"><tspan x="142" y="27.5">当收到 分头出发</tspan></text></g><g class="flow-action"><rect x="31.5" y="67" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="142" y="84.5">向上 1 格</tspan></text></g><g class="flow-action"><rect x="31.5" y="124" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="142" y="141.5">向右 3 格</tspan></text></g><g class="flow-action"><rect x="31.5" y="181" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="142" y="198.5">发射炮弹 向右</tspan></text></g><g class="flow-action"><rect x="31.5" y="238" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="142" y="255.5">广播 任务1完成</tspan></text></g><g class="flow-terminal"><rect x="31.5" y="295" width="221" height="35" rx="17.5"/><text dominant-baseline="central"><tspan x="142" y="312.5">本段结束</tspan></text></g>
+      </g><text class="caption" x="758.0" y="359">坦克2 · 当收到 分头出发流程图</text><g transform="translate(616 372)">
+        <defs><marker id="flow-arrow-two-routes-3" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto">
+          <path class="flow-arrowhead" d="M0 0L7 3.5L0 7Z"/>
+        </marker></defs>
+        <path class="flow-edge" d="M142 45V67" marker-end="url(#flow-arrow-two-routes-3)"/>
+    <path class="flow-edge" d="M142 102V124" marker-end="url(#flow-arrow-two-routes-3)"/>
+    <path class="flow-edge" d="M142 159V181" marker-end="url(#flow-arrow-two-routes-3)"/>
+    <path class="flow-edge" d="M142 216V238" marker-end="url(#flow-arrow-two-routes-3)"/>
+    <path class="flow-edge" d="M142 273V295" marker-end="url(#flow-arrow-two-routes-3)"/>
+    <g class="flow-terminal"><rect x="31.5" y="10" width="221" height="35" rx="17.5"/><text dominant-baseline="central"><tspan x="142" y="27.5">当收到 分头出发</tspan></text></g><g class="flow-action"><rect x="31.5" y="67" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="142" y="84.5">向下 1 格</tspan></text></g><g class="flow-action"><rect x="31.5" y="124" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="142" y="141.5">向右 2 格</tspan></text></g><g class="flow-action"><rect x="31.5" y="181" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="142" y="198.5">发射炮弹 向右</tspan></text></g><g class="flow-action"><rect x="31.5" y="238" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="142" y="255.5">广播 任务2完成</tspan></text></g><g class="flow-terminal"><rect x="31.5" y="295" width="221" height="35" rx="17.5"/><text dominant-baseline="central"><tspan x="142" y="312.5">本段结束</tspan></text></g>
+      </g><text class="caption" x="272.5" y="751">广播怎样交接</text><g transform="translate(8 764)">
+        <defs><marker id="flow-arrow-two-routes-soldier-messages" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto">
+          <path class="flow-arrowhead" d="M0 0L7 3.5L0 7Z"/>
+        </marker></defs>
+        <path class="flow-edge flow-signal" d="M190 42H308V42H337" marker-end="url(#flow-arrow-two-routes-soldier-messages)"/>
+    <text class="flow-edge-label" x="250" y="35">分头出发</text><path class="flow-edge flow-signal" d="M190 110H308V110H337" marker-end="url(#flow-arrow-two-routes-soldier-messages)"/>
+    <text class="flow-edge-label" x="250" y="103">任务1完成</text><g class="flow-terminal"><rect x="337" y="21" width="172" height="42" rx="21"/><text dominant-baseline="central"><tspan x="423" y="42">坦克1</tspan></text></g><g class="flow-action"><rect x="12" y="21" width="178" height="42" rx="3"/><text dominant-baseline="central"><tspan x="101" y="42">士兵（霍克）</tspan></text></g><g class="flow-terminal"><rect x="337" y="89" width="172" height="42" rx="21"/><text dominant-baseline="central"><tspan x="423" y="110">士兵（霍克）</tspan></text></g><g class="flow-action"><rect x="12" y="89" width="178" height="42" rx="3"/><text dominant-baseline="central"><tspan x="101" y="110">坦克1</tspan></text></g>
+      </g><text class="caption" x="699.0" y="751">士兵（霍克） · 开始流程图</text><g transform="translate(557 764)">
+        <defs><marker id="flow-arrow-two-routes-soldier-0" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto">
+          <path class="flow-arrowhead" d="M0 0L7 3.5L0 7Z"/>
+        </marker></defs>
+        <path class="flow-edge" d="M142 45V67" marker-end="url(#flow-arrow-two-routes-soldier-0)"/>
+    <path class="flow-edge" d="M142 102V124" marker-end="url(#flow-arrow-two-routes-soldier-0)"/>
+    <g class="flow-terminal"><rect x="31.5" y="10" width="221" height="35" rx="17.5"/><text dominant-baseline="central"><tspan x="142" y="27.5">开始</tspan></text></g><g class="flow-action"><rect x="31.5" y="67" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="142" y="84.5">广播 分头出发</tspan></text></g><g class="flow-terminal"><rect x="31.5" y="124" width="221" height="35" rx="17.5"/><text dominant-baseline="central"><tspan x="142" y="141.5">本段结束</tspan></text></g>
+      </g><text class="caption" x="150.0" y="972">坦克1 · 当收到 分头出发流程图</text><g transform="translate(8 985)">
+        <defs><marker id="flow-arrow-two-routes-soldier-1" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto">
+          <path class="flow-arrowhead" d="M0 0L7 3.5L0 7Z"/>
+        </marker></defs>
+        <path class="flow-edge" d="M142 45V67" marker-end="url(#flow-arrow-two-routes-soldier-1)"/>
+    <path class="flow-edge" d="M142 102V124" marker-end="url(#flow-arrow-two-routes-soldier-1)"/>
+    <path class="flow-edge" d="M142 159V181" marker-end="url(#flow-arrow-two-routes-soldier-1)"/>
+    <path class="flow-edge" d="M142 216V238" marker-end="url(#flow-arrow-two-routes-soldier-1)"/>
+    <path class="flow-edge" d="M142 273V295" marker-end="url(#flow-arrow-two-routes-soldier-1)"/>
+    <g class="flow-terminal"><rect x="31.5" y="10" width="221" height="35" rx="17.5"/><text dominant-baseline="central"><tspan x="142" y="27.5">当收到 分头出发</tspan></text></g><g class="flow-action"><rect x="31.5" y="67" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="142" y="84.5">向上 1 格</tspan></text></g><g class="flow-action"><rect x="31.5" y="124" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="142" y="141.5">向右 3 格</tspan></text></g><g class="flow-action"><rect x="31.5" y="181" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="142" y="198.5">发射炮弹 向右</tspan></text></g><g class="flow-action"><rect x="31.5" y="238" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="142" y="255.5">广播 任务1完成</tspan></text></g><g class="flow-terminal"><rect x="31.5" y="295" width="221" height="35" rx="17.5"/><text dominant-baseline="central"><tspan x="142" y="312.5">本段结束</tspan></text></g>
+      </g><text class="caption" x="454.0" y="972">士兵（霍克） · 当收到 任务1完成流程图</text><g transform="translate(312 985)">
+        <defs><marker id="flow-arrow-two-routes-soldier-2" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto">
+          <path class="flow-arrowhead" d="M0 0L7 3.5L0 7Z"/>
+        </marker></defs>
+        <path class="flow-edge" d="M142 45V67" marker-end="url(#flow-arrow-two-routes-soldier-2)"/>
+    <path class="flow-edge" d="M142 102V124" marker-end="url(#flow-arrow-two-routes-soldier-2)"/>
+    <path class="flow-edge" d="M142 159V181" marker-end="url(#flow-arrow-two-routes-soldier-2)"/>
+    <path class="flow-edge" d="M142 216V238" marker-end="url(#flow-arrow-two-routes-soldier-2)"/>
+    <path class="flow-edge" d="M142 273V295" marker-end="url(#flow-arrow-two-routes-soldier-2)"/>
+    <path class="flow-edge" d="M142 330V352" marker-end="url(#flow-arrow-two-routes-soldier-2)"/>
+    <g class="flow-terminal"><rect x="31.5" y="10" width="221" height="35" rx="17.5"/><text dominant-baseline="central"><tspan x="142" y="27.5">当收到 任务1完成</tspan></text></g><g class="flow-action"><rect x="31.5" y="67" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="142" y="84.5">向右 5 格</tspan></text></g><g class="flow-action"><rect x="31.5" y="124" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="142" y="141.5">士兵打击 向上</tspan></text></g><g class="flow-action"><rect x="31.5" y="181" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="142" y="198.5">广播 任务2完成</tspan></text></g><g class="flow-action"><rect x="31.5" y="238" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="142" y="255.5">向右 2 格</tspan></text></g><g class="flow-action"><rect x="31.5" y="295" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="142" y="312.5">夺旗</tspan></text></g><g class="flow-terminal"><rect x="31.5" y="352" width="221" height="35" rx="17.5"/><text dominant-baseline="central"><tspan x="142" y="369.5">本段结束</tspan></text></g>
+      </g></svg>

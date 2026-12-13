@@ -1,0 +1,890 @@
+{
+  "id": "platform",
+  "version": "0.2.0",
+  "uses": "tag-model/0.1.0",
+  "root": "Platform",
+  "types": {
+    "Platform": {
+      "home": "HomePage",
+      "chrome": "ChromePage",
+      "map": "MapPage",
+      "task": "TaskPage",
+      "editor": "EditorPage",
+      "stage": "StagePage",
+      "result": "ResultPage",
+      "dialog": "DialogPage",
+      "preview": "PreviewPage"
+    },
+    "Media": {
+      "asset": "Text",
+      "alt": "Text"
+    },
+    "Story": {
+      "title": "Text",
+      "description": "Text",
+      "image": "OptionalMedia"
+    },
+    "Option": {
+      "value": "Text",
+      "label": "Text",
+      "feedback": "OptionalText"
+    },
+    "Topic": {
+      "heading": "Text",
+      "body": "Text"
+    },
+    "Step": {
+      "label": "Text",
+      "actor": "OptionalText",
+      "trigger": "OptionalText"
+    },
+    "Metric": {
+      "key": "Text",
+      "label": "Text",
+      "initial": "Text",
+      "unit": "OptionalText",
+      "visibleWhen": "Text",
+      "updateOn": "Text",
+      "completeWhen": "OptionalText",
+      "icon": "OptionalText",
+      "exceededWhen": "OptionalText"
+    },
+    "Control": {
+      "label": "Text",
+      "enabledWhen": "Text",
+      "effect": "Text"
+    },
+    "Link": {
+      "label": "Text",
+      "destination": "Text"
+    },
+    "FieldGroup": {
+      "key": "Text",
+      "question": "Text",
+      "options": "OptionList",
+      "selectionRule": "Text"
+    },
+    "Card": {
+      "id": "Text",
+      "title": "Text",
+      "subtitle": "OptionalText",
+      "image": "OptionalMedia",
+      "destination": "Text"
+    },
+    "Reference": {
+      "title": "Text",
+      "steps": "StepList",
+      "diagram": "Media"
+    },
+    "Actor": {
+      "key": "Text",
+      "name": "Text",
+      "portrait": "Media"
+    },
+    "Event": {
+      "actor": "Text",
+      "kind": "Text",
+      "message": "Text",
+      "next": "OptionalText"
+    },
+    "ChoiceSet": {
+      "question": "Text",
+      "options": "OptionList",
+      "outcome": "Text"
+    },
+    "HomePage": {
+      "intro": "HomeIntro",
+      "cards": "HomeCards",
+      "footer": "HomeFooter"
+    },
+    "HomeIntro": {
+      "title": "Text",
+      "prompt": "Text"
+    },
+    "HomeCards": {
+      "items": "HomeCardList"
+    },
+    "HomeFooter": {
+      "buildVersion": "Text",
+      "sample": "OptionalLink"
+    },
+    "ChromePage": {
+      "navigation": "ChromeNavigation",
+      "tabs": "OptionalChromeTabs",
+      "account": "ChromeAccount",
+      "rank": "OptionalChromeRank"
+    },
+    "ChromeNavigation": {
+      "home": "Link",
+      "wordmark": "Media",
+      "levelPicker": "OptionalControl",
+      "position": "OptionalText"
+    },
+    "ChromeTabs": {
+      "tabs": "ControlList",
+      "active": "Text",
+      "earnedStars": "Text",
+      "availableStars": "Text"
+    },
+    "ChromeAccount": {
+      "sound": "Control",
+      "totalStars": "Text",
+      "learner": "Text",
+      "parentMenu": "Control"
+    },
+    "ChromeRank": {
+      "initial": "Text",
+      "current": "Text",
+      "promotionRule": "Text"
+    },
+    "MapPage": {
+      "intro": "MapIntro",
+      "chapters": "OptionalMapChapters",
+      "passport": "OptionalMapPassport",
+      "training": "OptionalMapTraining",
+      "campaign": "OptionalMapCampaign"
+    },
+    "MapIntro": {
+      "courseTitle": "Text",
+      "lessonNumber": "Text",
+      "story": "Story",
+      "resume": "OptionalLink"
+    },
+    "MapChapters": {
+      "groups": "KitchenChapterList"
+    },
+    "MapPassport": {
+      "summary": "Text",
+      "emptyText": "Text",
+      "collected": "Text",
+      "total": "Text",
+      "stamps": "OptionalStampList"
+    },
+    "MapTraining": {
+      "heading": "Text",
+      "cards": "CardList",
+      "ordinal": "Text",
+      "rank": "Text",
+      "earned": "Text",
+      "recent": "Text"
+    },
+    "MapCampaign": {
+      "terrain": "Media",
+      "sites": "SiteList"
+    },
+    "TaskPage": {
+      "opening": "OptionalTaskOpening",
+      "brief": "TaskBriefArea",
+      "help": "TaskHelpArea"
+    },
+    "TaskOpening": {
+      "story": "Story"
+    },
+    "TaskBrief": {
+      "title": "Text",
+      "story": "Text",
+      "goal": "Text",
+      "requirements": "TextList",
+      "start": "Control"
+    },
+    "TaskMission": {
+      "rank": "Text",
+      "routeBudget": "OptionalText"
+    },
+    "TaskClassroom": {
+      "overview": "Text",
+      "topics": "OptionalTopicList",
+      "conceptPreview": "OptionalMedia"
+    },
+    "TaskReview": {
+      "source": "Text",
+      "body": "Text"
+    },
+    "TaskThink": {
+      "question": "Text",
+      "additionalPrompts": "OptionalTextList"
+    },
+    "TaskReference": {
+      "solutions": "ReferenceList",
+      "message_flow": "OptionalMessageFlow"
+    },
+    "TaskStack": {
+      "layers": "MediaList",
+      "prompt": "Text"
+    },
+    "TaskPlan": {
+      "choice": "ChoiceSet",
+      "prompts": "TextList",
+      "heading": "Text"
+    },
+    "TaskRecipePlan": {
+      "ingredients": "FieldGroup",
+      "method": "FieldGroup",
+      "twist": "FieldGroup",
+      "note": "Text",
+      "prompt": "Text"
+    },
+    "TaskCountry": {
+      "region": "Text",
+      "location": "Text",
+      "map": "Media",
+      "title": "Text"
+    },
+    "TaskRecipe": {
+      "name": "Text",
+      "ingredients": "Text",
+      "steps": "TextList",
+      "note": "Text",
+      "title": "Text"
+    },
+    "TaskSetup": {
+      "groups": "FieldGroupList",
+      "pendingText": "Text",
+      "resetRule": "Text",
+      "gateFor": "Text",
+      "readyWhen": "Text"
+    },
+    "TaskExamples": {
+      "caption": "Text",
+      "scripts": "StepList",
+      "actors": "OptionalActorList"
+    },
+    "TaskRadioGuide": {
+      "childSteps": "TextList",
+      "parentPrompts": "TextList",
+      "title": "Text",
+      "childHeading": "Text",
+      "parentHeading": "Text"
+    },
+    "TaskRadioTrial": {
+      "actors": "ActorList",
+      "prediction": "ChoiceSet",
+      "step": "Control",
+      "replay": "Control",
+      "log": "EventList",
+      "title": "Text",
+      "instruction": "Text",
+      "roleStatuses": "TextList",
+      "feedback": "Text",
+      "completion": "Text"
+    },
+    "EditorPage": {
+      "palette": "EditorPalette",
+      "canvas": "EditorCanvas",
+      "scroll": "OptionalEditorScroll",
+      "hint": "OptionalEditorHint",
+      "editing": "EditorEditing",
+      "runbar": "EditorRunbar"
+    },
+    "EditorPalette": {
+      "categories": "TextList",
+      "available": "TextList",
+      "params": "OptionalTextList",
+      "toggle": "Control"
+    },
+    "EditorCanvas": {
+      "lanes": "ActorList",
+      "seed": "Text",
+      "editable": "Text",
+      "ownership": "Text",
+      "resume": "Text",
+      "help": "Control",
+      "activeLane": "OptionalText",
+      "receivedSignal": "OptionalText"
+    },
+    "EditorScroll": {
+      "left": "Control",
+      "right": "Control",
+      "position": "Text"
+    },
+    "EditorHint": {
+      "message": "Text",
+      "visibleWhen": "Text"
+    },
+    "EditorEditing": {
+      "actions": "ControlList",
+      "toast": "Text",
+      "undo": "OptionalControl"
+    },
+    "EditorRunbar": {
+      "status": "Text",
+      "run": "Control",
+      "step": "Control",
+      "reset": "Control",
+      "resumeRule": "Text"
+    },
+    "StagePage": {
+      "kitchen": "OptionalStageKitchen",
+      "travel": "OptionalStageTravel",
+      "board": "OptionalStageBoard",
+      "metrics": "OptionalStageMetrics",
+      "target": "OptionalStageTarget"
+    },
+    "StageKitchen": {
+      "equipment": "TextList",
+      "food": "TextList",
+      "actions": "StepList",
+      "serving": "OptionalText",
+      "image": "OptionalMedia",
+      "actorMood": "Text",
+      "stageTitle": "Text"
+    },
+    "StageTravel": {
+      "utensil": "Text",
+      "visualStage": "Text",
+      "order": "OptionalText",
+      "servings": "OptionalTextList",
+      "motion": "Text"
+    },
+    "StageBoard": {
+      "rows": "Text",
+      "columns": "Text",
+      "terrain": "TextList",
+      "markers": "TextList",
+      "units": "ActorList",
+      "facing": "Text",
+      "contacts": "TextList",
+      "stageTitle": "Text",
+      "accessibleSummary": "Text"
+    },
+    "StageMetrics": {
+      "items": "MetricList",
+      "requiredBlocks": "OptionalTextList",
+      "instruction": "OptionalText"
+    },
+    "StageTarget": {
+      "inputBlock": "Text",
+      "allowedCells": "TextList",
+      "selectedCell": "Text",
+      "onPick": "Text",
+      "effects": "TextList"
+    },
+    "ResultPage": {
+      "empty": "ResultEmpty",
+      "trace": "ResultTrace",
+      "failure": "ResultFailure",
+      "name": "OptionalResultName",
+      "success": "ResultSuccess"
+    },
+    "ResultEmpty": {
+      "title": "Text",
+      "prompt": "Text",
+      "lastWork": "OptionalText"
+    },
+    "ResultTrace": {
+      "current": "Text",
+      "next": "OptionalText",
+      "records": "OptionalEventList"
+    },
+    "ResultFailure": {
+      "title": "Text",
+      "symptom": "Text",
+      "guide": "OptionalText",
+      "culprit": "OptionalText",
+      "locate": "OptionalControl",
+      "hintToggle": "OptionalControl"
+    },
+    "ResultName": {
+      "prompt": "Text",
+      "maxLength": "Text",
+      "submit": "Control",
+      "invalidText": "Text"
+    },
+    "ResultSuccess": {
+      "title": "Text",
+      "earned": "Text",
+      "explanation": "OptionalText",
+      "verified": "OptionalText",
+      "workName": "OptionalText",
+      "advance": "OptionalLink"
+    },
+    "DialogPage": {
+      "frame": "DialogFrame",
+      "picker": "DialogPicker",
+      "help": "DialogHelp",
+      "parent": "DialogParent",
+      "order": "OptionalDialogOrder",
+      "reset": "DialogReset",
+      "win": "DialogWin",
+      "system": "DialogSystem"
+    },
+    "DialogFrame": {
+      "title": "Text",
+      "close": "Control",
+      "body": "Text",
+      "actions": "ControlList"
+    },
+    "DialogPicker": {
+      "groups": "OptionalTextList",
+      "levels": "CardList",
+      "current": "Text",
+      "earned": "Text",
+      "map": "Link",
+      "back": "Control",
+      "emptyText": "OptionalText"
+    },
+    "DialogHelp": {
+      "heading": "Text",
+      "back": "Control"
+    },
+    "DialogParent": {
+      "heading": "Text",
+      "entries": "ControlList",
+      "dismiss": "Control"
+    },
+    "DialogOrder": {
+      "request": "ChoiceSet",
+      "description": "Text",
+      "cancel": "Control",
+      "resumeRule": "Text"
+    },
+    "DialogReset": {
+      "title": "Text",
+      "body": "OptionalText",
+      "confirm": "Control",
+      "cancel": "Control",
+      "initialProgram": "Text"
+    },
+    "DialogWin": {
+      "stars": "Text",
+      "gainText": "Text",
+      "award": "OptionalText",
+      "story": "OptionalText",
+      "name": "OptionalText",
+      "finale": "OptionalMedia",
+      "stay": "Control",
+      "advance": "Link"
+    },
+    "DialogSystem": {
+      "kind": "Text",
+      "prompt": "Text",
+      "defaultValue": "OptionalText",
+      "accept": "Control",
+      "cancel": "OptionalControl"
+    },
+    "PreviewPage": {
+      "settings": "PreviewSettings",
+      "stage": "PreviewStage",
+      "compare": "PreviewCompare"
+    },
+    "PreviewSettings": {
+      "layoutOptions": "TextList",
+      "densityOptions": "TextList",
+      "sizeOptions": "TextList",
+      "starsOptions": "TextList"
+    },
+    "PreviewStage": {
+      "controls": "ControlList",
+      "metrics": "MetricList",
+      "sounds": "TextList"
+    },
+    "PreviewCompare": {
+      "currentControls": "ControlList",
+      "referenceControls": "ControlList",
+      "dialogs": "TextList"
+    },
+    "TaskBriefArea": {
+      "instructions": "TaskBrief",
+      "mission": "OptionalTaskMission",
+      "setup": "OptionalTaskSetup",
+      "visual": "OptionalMedia",
+      "board_preview": "OptionalBoardPreview",
+      "travel": "OptionalTravelNotes"
+    },
+    "TaskHelpArea": {
+      "review": "OptionalTaskReview",
+      "classroom": "ClassroomArea",
+      "think": "OptionalTaskThink",
+      "reference": "TaskReference",
+      "practice": "OptionalPracticeArea"
+    },
+    "ClassroomArea": {
+      "lesson": "TaskClassroom",
+      "radio_guide": "OptionalTaskRadioGuide",
+      "radio_trial": "OptionalTaskRadioTrial",
+      "examples": "OptionalTaskExamples"
+    },
+    "PracticeArea": {
+      "stack": "OptionalTaskStack",
+      "plan": "OptionalTaskPlan",
+      "recipe_plan": "OptionalTaskRecipePlan"
+    },
+    "BoardPreview": {
+      "boardSource": "Text",
+      "scenario": "Text",
+      "interactive": "Text"
+    },
+    "MessageFlow": {
+      "senders": "TextList",
+      "receivers": "TextList",
+      "signals": "TextList",
+      "diagram": "Media"
+    },
+    "HomeCard": {
+      "card": "Card",
+      "lessonNumber": "Text",
+      "theme": "Text",
+      "earnedStars": "Text",
+      "starLimit": "Text"
+    },
+    "KitchenChapter": {
+      "heading": "Text",
+      "completed": "Text",
+      "total": "Text",
+      "cards": "KitchenCardList"
+    },
+    "KitchenCard": {
+      "card": "Card",
+      "ordinal": "Text",
+      "starLimit": "Text",
+      "earned": "Text",
+      "countryFlag": "OptionalMedia"
+    },
+    "Stamp": {
+      "country": "Text",
+      "stampText": "Text",
+      "destination": "Text"
+    },
+    "Site": {
+      "card": "Card",
+      "position": "Text",
+      "siteName": "Text",
+      "opponent": "Text",
+      "rank": "Text",
+      "earned": "Text",
+      "recent": "Text"
+    },
+    "TravelNotes": {
+      "country": "TaskCountry",
+      "food": "FoodNote"
+    },
+    "FoodNote": {
+      "dish": "Text",
+      "taste": "Text",
+      "recipe": "TaskRecipe"
+    }
+  },
+  "lists": {
+    "OptionList": "Option",
+    "StepList": "Step",
+    "CardList": "Card",
+    "ControlList": "Control",
+    "TextList": "Text",
+    "TopicList": "Topic",
+    "ReferenceList": "Reference",
+    "MediaList": "Media",
+    "FieldGroupList": "FieldGroup",
+    "ActorList": "Actor",
+    "EventList": "Event",
+    "MetricList": "Metric",
+    "HomeCardList": "HomeCard",
+    "KitchenChapterList": "KitchenChapter",
+    "KitchenCardList": "KitchenCard",
+    "StampList": "Stamp",
+    "SiteList": "Site"
+  },
+  "choices": {
+    "OptionalMedia": [
+      "Media",
+      "omit"
+    ],
+    "OptionalText": [
+      "Text",
+      "omit"
+    ],
+    "OptionalLink": [
+      "Link",
+      "omit"
+    ],
+    "OptionalControl": [
+      "Control",
+      "omit"
+    ],
+    "OptionalChromeTabs": [
+      "ChromeTabs",
+      "omit"
+    ],
+    "OptionalChromeRank": [
+      "ChromeRank",
+      "omit"
+    ],
+    "OptionalMapChapters": [
+      "MapChapters",
+      "omit"
+    ],
+    "OptionalMapPassport": [
+      "MapPassport",
+      "omit"
+    ],
+    "OptionalMapTraining": [
+      "MapTraining",
+      "omit"
+    ],
+    "OptionalMapCampaign": [
+      "MapCampaign",
+      "omit"
+    ],
+    "OptionalTaskOpening": [
+      "TaskOpening",
+      "omit"
+    ],
+    "OptionalTaskMission": [
+      "TaskMission",
+      "omit"
+    ],
+    "OptionalTopicList": [
+      "TopicList",
+      "omit"
+    ],
+    "OptionalTaskReview": [
+      "TaskReview",
+      "omit"
+    ],
+    "OptionalTaskThink": [
+      "TaskThink",
+      "omit"
+    ],
+    "OptionalTaskStack": [
+      "TaskStack",
+      "omit"
+    ],
+    "OptionalTaskPlan": [
+      "TaskPlan",
+      "omit"
+    ],
+    "OptionalTaskRecipePlan": [
+      "TaskRecipePlan",
+      "omit"
+    ],
+    "OptionalTaskSetup": [
+      "TaskSetup",
+      "omit"
+    ],
+    "OptionalActorList": [
+      "ActorList",
+      "omit"
+    ],
+    "OptionalTaskExamples": [
+      "TaskExamples",
+      "omit"
+    ],
+    "OptionalTaskRadioGuide": [
+      "TaskRadioGuide",
+      "omit"
+    ],
+    "OptionalTaskRadioTrial": [
+      "TaskRadioTrial",
+      "omit"
+    ],
+    "OptionalTextList": [
+      "TextList",
+      "omit"
+    ],
+    "OptionalEditorScroll": [
+      "EditorScroll",
+      "omit"
+    ],
+    "OptionalEditorHint": [
+      "EditorHint",
+      "omit"
+    ],
+    "OptionalStageKitchen": [
+      "StageKitchen",
+      "omit"
+    ],
+    "OptionalStageTravel": [
+      "StageTravel",
+      "omit"
+    ],
+    "OptionalStageBoard": [
+      "StageBoard",
+      "omit"
+    ],
+    "OptionalStageMetrics": [
+      "StageMetrics",
+      "omit"
+    ],
+    "OptionalStageTarget": [
+      "StageTarget",
+      "omit"
+    ],
+    "OptionalEventList": [
+      "EventList",
+      "omit"
+    ],
+    "OptionalResultName": [
+      "ResultName",
+      "omit"
+    ],
+    "OptionalDialogOrder": [
+      "DialogOrder",
+      "omit"
+    ],
+    "OptionalPracticeArea": [
+      "PracticeArea",
+      "omit"
+    ],
+    "OptionalBoardPreview": [
+      "BoardPreview",
+      "omit"
+    ],
+    "OptionalMessageFlow": [
+      "MessageFlow",
+      "omit"
+    ],
+    "OptionalStampList": [
+      "StampList",
+      "omit"
+    ],
+    "OptionalTravelNotes": [
+      "TravelNotes",
+      "omit"
+    ]
+  },
+  "views": {
+    "home": [
+      "home.intro",
+      "home.cards",
+      "home.footer"
+    ],
+    "chrome": [
+      "chrome.navigation",
+      "chrome.tabs",
+      "chrome.account",
+      "chrome.rank"
+    ],
+    "map": [
+      "map.intro",
+      "map.chapters",
+      "map.passport",
+      "map.training",
+      "map.campaign"
+    ],
+    "task": [
+      "task.opening",
+      "task.brief",
+      "task.help"
+    ],
+    "editor": [
+      "editor.palette",
+      "editor.canvas",
+      "editor.scroll",
+      "editor.hint",
+      "editor.editing",
+      "editor.runbar"
+    ],
+    "stage": [
+      "stage.kitchen",
+      "stage.travel",
+      "stage.board",
+      "stage.metrics",
+      "stage.target"
+    ],
+    "result": [
+      "result.empty",
+      "result.trace",
+      "result.failure",
+      "result.name",
+      "result.success"
+    ],
+    "dialog": [
+      "dialog.frame",
+      "dialog.picker",
+      "dialog.help",
+      "dialog.parent",
+      "dialog.order",
+      "dialog.reset",
+      "dialog.win",
+      "dialog.system"
+    ],
+    "preview": [
+      "preview.settings",
+      "preview.stage",
+      "preview.compare"
+    ],
+    "kitchen_help": [
+      "dialog.help",
+      "task.brief.instructions.title",
+      "task.brief.instructions.goal",
+      "task.brief.instructions.requirements",
+      "task.help.classroom.lesson.overview",
+      "task.help.classroom.lesson.topics",
+      "task.help.think",
+      "task.help.reference"
+    ],
+    "brigade_help": [
+      "dialog.help",
+      "task.brief.instructions.goal",
+      "task.brief.instructions.requirements",
+      "task.brief.mission",
+      "task.help.classroom.lesson",
+      "task.help.classroom.radio_guide",
+      "task.help.classroom.radio_trial",
+      "task.help.classroom.examples",
+      "task.help.think",
+      "task.help.reference"
+    ],
+    "authored_help_with_review": [
+      "dialog.help",
+      "task.brief.instructions.goal",
+      "task.brief.instructions.requirements",
+      "task.help.review.body",
+      "task.help.classroom.lesson",
+      "task.help.think",
+      "task.help.reference"
+    ],
+    "program_page": [
+      "chrome",
+      "editor",
+      "stage",
+      "result"
+    ],
+    "kitchen_task": [
+      "task.opening",
+      "task.brief.instructions",
+      "task.brief.setup",
+      "task.brief.visual",
+      "task.brief.travel",
+      "task.help.classroom.lesson",
+      "task.help.think",
+      "task.help.reference",
+      "task.help.practice"
+    ],
+    "brigade_task": [
+      "task.opening",
+      "task.brief.instructions",
+      "task.brief.mission",
+      "task.brief.board_preview",
+      "task.help.classroom",
+      "task.help.think",
+      "task.help.reference"
+    ]
+  },
+  "leaves": {},
+  "presentation": {
+    "task.help.reference": {
+      "title": "参考解法",
+      "initial": "collapsed",
+      "open": "on_request"
+    },
+    "map.passport": {
+      "title": "我的美食护照",
+      "initial": "collapsed",
+      "open": "on_request"
+    },
+    "task.help.classroom.radio_guide.childSteps": {
+      "title": "先检查消息名",
+      "initial": "collapsed",
+      "open": "on_request"
+    },
+    "task.help.classroom.radio_guide.parentPrompts": {
+      "title": "家长提示",
+      "initial": "collapsed",
+      "open": "on_request"
+    },
+    "task.help.review.body": {
+      "title": "知识回顾",
+      "initial": "visible"
+    }
+  }
+}

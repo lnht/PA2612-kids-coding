@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 316 518" width="316" height="518" role="img"><title>汉堡包参考解</title><rect width="316" height="518" fill="white"/><style>text{font:15px sans-serif;fill:#193329;text-anchor:middle}.flow-edge{fill:none;stroke:#396254;stroke-width:2}.flow-signal{stroke-dasharray:5 3}.flow-arrowhead{fill:#396254}.flow-action rect,.flow-terminal rect,.flow-lane{fill:#ecf6ee;stroke:#478468}.flow-decision polygon{fill:#fff4cd;stroke:#ab842c}.flow-edge-label{font-size:13px;paint-order:stroke;stroke:white;stroke-width:3px}.caption{font-weight:bold}</style><text class="caption" x="150.0" y="29">阿厨流程图</text><g transform="translate(8 42)">
+        <defs><marker id="flow-arrow-l01-0" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto">
+          <path class="flow-arrowhead" d="M0 0L7 3.5L0 7Z"/>
+        </marker></defs>
+        <path class="flow-edge" d="M142 45V67" marker-end="url(#flow-arrow-l01-0)"/>
+    <path class="flow-edge" d="M142 102V124" marker-end="url(#flow-arrow-l01-0)"/>
+    <path class="flow-edge" d="M142 159V181" marker-end="url(#flow-arrow-l01-0)"/>
+    <path class="flow-edge" d="M142 216V238" marker-end="url(#flow-arrow-l01-0)"/>
+    <path class="flow-edge" d="M142 273V295" marker-end="url(#flow-arrow-l01-0)"/>
+    <path class="flow-edge" d="M142 330V352" marker-end="url(#flow-arrow-l01-0)"/>
+    <path class="flow-edge" d="M142 387V409" marker-end="url(#flow-arrow-l01-0)"/>
+    <g class="flow-terminal"><rect x="31.5" y="10" width="221" height="35" rx="17.5"/><text dominant-baseline="central"><tspan x="142" y="27.5">开始</tspan></text></g><g class="flow-action"><rect x="31.5" y="67" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="142" y="84.5">放底面包</tspan></text></g><g class="flow-action"><rect x="31.5" y="124" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="142" y="141.5">放肉饼</tspan></text></g><g class="flow-action"><rect x="31.5" y="181" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="142" y="198.5">放生菜</tspan></text></g><g class="flow-action"><rect x="31.5" y="238" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="142" y="255.5">放芝士</tspan></text></g><g class="flow-action"><rect x="31.5" y="295" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="142" y="312.5">放顶面包</tspan></text></g><g class="flow-action"><rect x="31.5" y="352" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="142" y="369.5">装盘</tspan></text></g><g class="flow-terminal"><rect x="31.5" y="409" width="221" height="35" rx="17.5"/><text dominant-baseline="central"><tspan x="142" y="426.5">结束</tspan></text></g>
+      </g></svg>

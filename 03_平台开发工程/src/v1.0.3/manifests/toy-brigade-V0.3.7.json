@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "platform": 1,
+  "id": "toy-brigade",
+  "version": "0.3.7",
+  "entry": "U1-3.html",
+  "files": {
+    "U1-3.html": "9b63b73bcb788bb78ab3d7ce2a1265ee8e02d17debe0ae9f636a9d167e47e132"
+  },
+  "licenses": [
+    "licenses/Blockly/LICENSE"
+  ],
+  "progress": {
+    "key": "toy-brigade-u1-03-v1",
+    "format": "brigade-v1",
+    "reader": "stars",
+    "total": 22,
+    "awards": {
+      "first-radio": 1,
+      "wrong-radio": 1,
+      "two-receivers": 1,
+      "two-routes": 2,
+      "two-orders": 2,
+      "hill": 2,
+      "stair-hill": 2,
+      "ridge-pass": 2,
+      "canyon-relay": 3,
+      "summit": 3,
+      "final-flag": 3
+    },
+    "aliases": {
+      "canyon-relay": [
+        "switched-targets"
+      ]
+    }
+  },
+  "card": {
+    "name": "玩具兵团",
+    "by": "第 3 课",
+    "icon": "flag",
+    "theme": "green",
+    "tip": "11 关，用雷达和广播指挥玩具兵团"
+  }
+}

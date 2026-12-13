@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="620" viewBox="0 0 900 620" role="img" aria-labelledby="title desc">
+  <title id="title">小灯顺序闪亮参考图 V0.1.0</title>
+  <desc id="desc">三盏灯从左到右为红、黄、绿，开局全部熄灭。参考顺序为红灯亮一秒、熄灭，黄灯亮一秒、熄灭，绿灯亮一秒、熄灭。图为模拟参考，不是最终美术。</desc>
+  <rect width="900" height="620" fill="#f7f4ea"/>
+  <text x="40" y="46" font-family="sans-serif" font-size="24" fill="#333">小灯顺序闪亮 · 舞台与顺序参考图（模拟）</text>
+  <text x="40" y="72" font-family="sans-serif" font-size="14" fill="#666">包版本 V0.1.0 · 关 ID l01 · 参考图非最终美术</text>
+
+  <rect x="40" y="96" width="820" height="240" rx="18" fill="#ffffff" stroke="#cfc8b8" stroke-width="2"/>
+  <text x="60" y="126" font-family="sans-serif" font-size="16" fill="#555">舞台：三盏灯一排，开局全灭</text>
+
+  <g id="lamp-red">
+    <line x1="180" y1="310" x2="180" y2="270" stroke="#8a8375" stroke-width="8"/>
+    <circle cx="180" cy="220" r="58" fill="#f2dede" stroke="#b33a3a" stroke-width="5"/>
+    <circle cx="180" cy="220" r="28" fill="#e05a5a" opacity="0.35"/>
+    <text x="180" y="300" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#333">红灯</text>
+  </g>
+  <g id="lamp-yellow">
+    <line x1="450" y1="310" x2="450" y2="270" stroke="#8a8375" stroke-width="8"/>
+    <circle cx="450" cy="220" r="58" fill="#f7efd2" stroke="#b38b1e" stroke-width="5"/>
+    <circle cx="450" cy="220" r="28" fill="#e6bd3a" opacity="0.35"/>
+    <text x="450" y="300" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#333">黄灯</text>
+  </g>
+  <g id="lamp-green">
+    <line x1="720" y1="310" x2="720" y2="270" stroke="#8a8375" stroke-width="8"/>
+    <circle cx="720" cy="220" r="58" fill="#dcefdc" stroke="#2f7a3f" stroke-width="5"/>
+    <circle cx="720" cy="220" r="28" fill="#56b36a" opacity="0.35"/>
+    <text x="720" y="300" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#333">绿灯</text>
+  </g>
+
+  <rect x="60" y="330" width="110" height="44" rx="10" fill="#3f7fd1"/>
+  <text x="115" y="358" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#fff">开始</text>
+  <text x="190" y="358" font-family="sans-serif" font-size="14" fill="#666">按钮位置固定；点击后从主程序第一块执行</text>
+
+  <text x="40" y="390" font-family="sans-serif" font-size="18" fill="#333">参考顺序（每盏亮 1 秒，亮时其余灯必须熄灭）</text>
+  <g font-family="sans-serif" font-size="15" fill="#333">
+    <rect x="40" y="410" width="250" height="120" rx="12" fill="#fff" stroke="#b33a3a" stroke-width="2"/>
+    <text x="60" y="440">1. 红灯亮</text>
+    <text x="60" y="468">2. 等待 1 秒</text>
+    <text x="60" y="496">3. 红灯灭</text>
+
+    <path d="M290 470 L330 470" stroke="#777" stroke-width="3" marker-end="url(#arrow)"/>
+    <rect x="330" y="410" width="250" height="120" rx="12" fill="#fff" stroke="#b38b1e" stroke-width="2"/>
+    <text x="350" y="440">4. 黄灯亮</text>
+    <text x="350" y="468">5. 等待 1 秒</text>
+    <text x="350" y="496">6. 黄灯灭</text>
+
+    <path d="M580 470 L620 470" stroke="#777" stroke-width="3" marker-end="url(#arrow)"/>
+    <rect x="620" y="410" width="240" height="120" rx="12" fill="#fff" stroke="#2f7a3f" stroke-width="2"/>
+    <text x="640" y="440">7. 绿灯亮</text>
+    <text x="640" y="468">8. 等待 1 秒</text>
+    <text x="640" y="496">9. 绿灯灭</text>
+  </g>
+
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L9,3 z" fill="#777"/>
+    </marker>
+  </defs>
+
+  <rect x="40" y="552" width="820" height="44" rx="10" fill="#efe9d8"/>
+  <text x="60" y="580" font-family="sans-serif" font-size="14" fill="#555">判定要点：顺序为红→黄→绿；同一时刻只能亮一盏；每盏约 1 秒；结束全灭。图示为模拟待验证。</text>
+</svg>

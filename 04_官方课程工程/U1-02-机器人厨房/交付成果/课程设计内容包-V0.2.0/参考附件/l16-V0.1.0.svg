@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 406 705" width="406" height="705" role="img"><title>像蛋糕一样的土豆菜参考解</title><rect width="406" height="705" fill="white"/><style>text{font:15px sans-serif;fill:#193329;text-anchor:middle}.flow-edge{fill:none;stroke:#396254;stroke-width:2}.flow-signal{stroke-dasharray:5 3}.flow-arrowhead{fill:#396254}.flow-action rect,.flow-terminal rect,.flow-lane{fill:#ecf6ee;stroke:#478468}.flow-decision polygon{fill:#fff4cd;stroke:#ab842c}.flow-edge-label{font-size:13px;paint-order:stroke;stroke:white;stroke-width:3px}.caption{font-weight:bold}</style><text class="caption" x="195.0" y="29">阿厨流程图</text><g transform="translate(8 42)">
+        <defs><marker id="flow-arrow-l16-0" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto">
+          <path class="flow-arrowhead" d="M0 0L7 3.5L0 7Z"/>
+        </marker></defs>
+        <path class="flow-edge" d="M187 45V67" marker-end="url(#flow-arrow-l16-0)"/>
+    <path class="flow-edge" d="M187 151V163" marker-end="url(#flow-arrow-l16-0)"/>
+    <text class="flow-edge-label" x="172" y="161">否</text><path class="flow-edge" d="M187 198v12H344V109H310" marker-end="url(#flow-arrow-l16-0)"/>
+    <path class="flow-edge" d="M64 109H30V215H187V224" marker-end="url(#flow-arrow-l16-0)"/>
+    <text class="flow-edge-label" x="29" y="101">是</text><path class="flow-edge" d="M187 224V246" marker-end="url(#flow-arrow-l16-0)"/>
+    <path class="flow-edge" d="M187 330V342" marker-end="url(#flow-arrow-l16-0)"/>
+    <text class="flow-edge-label" x="172" y="340">否</text><path class="flow-edge" d="M187 377V399" marker-end="url(#flow-arrow-l16-0)"/>
+    <path class="flow-edge" d="M187 434V456" marker-end="url(#flow-arrow-l16-0)"/>
+    <path class="flow-edge" d="M187 491V513" marker-end="url(#flow-arrow-l16-0)"/>
+    <path class="flow-edge" d="M187 548v12H344V288H310" marker-end="url(#flow-arrow-l16-0)"/>
+    <path class="flow-edge" d="M64 288H30V565H187V574" marker-end="url(#flow-arrow-l16-0)"/>
+    <text class="flow-edge-label" x="29" y="280">是</text><path class="flow-edge" d="M187 574V596" marker-end="url(#flow-arrow-l16-0)"/>
+    <g class="flow-terminal"><rect x="76.5" y="10" width="221" height="35" rx="17.5"/><text dominant-baseline="central"><tspan x="187" y="27.5">开始</tspan></text></g><g class="flow-decision"><polygon points="187,67 310,109 187,151 64,109"/><text dominant-baseline="central"><tspan x="187" y="109">土豆泥可以塑形？</tspan></text></g><g class="flow-action"><rect x="76.5" y="163" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="187" y="180.5">补一小勺汁</tspan></text></g><g class="flow-decision"><polygon points="187,246 310,288 187,330 64,288"/><text dominant-baseline="central"><tspan x="187" y="288">重复 2 次做满了吗？</tspan></text></g><g class="flow-action"><rect x="76.5" y="342" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="187" y="359.5">铺一层土豆泥</tspan></text></g><g class="flow-action"><rect x="76.5" y="399" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="187" y="416.5">放一层自己选的馅</tspan></text></g><g class="flow-action"><rect x="76.5" y="456" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="187" y="473.5">盖一层土豆泥</tspan></text></g><g class="flow-action"><rect x="76.5" y="513" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="187" y="530.5">脱出一个冷盘</tspan></text></g><g class="flow-terminal"><rect x="76.5" y="596" width="221" height="35" rx="17.5"/><text dominant-baseline="central"><tspan x="187" y="613.5">结束</tspan></text></g>
+      </g></svg>

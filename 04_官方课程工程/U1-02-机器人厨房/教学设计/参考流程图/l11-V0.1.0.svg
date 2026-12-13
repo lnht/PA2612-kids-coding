@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 784 894" width="784" height="894" role="img"><title>早餐摊的第一张薄饼参考解</title><rect width="784" height="894" fill="white"/><style>text{font:15px sans-serif;fill:#193329;text-anchor:middle}.flow-edge{fill:none;stroke:#396254;stroke-width:2}.flow-signal{stroke-dasharray:5 3}.flow-arrowhead{fill:#396254}.flow-action rect,.flow-terminal rect,.flow-lane{fill:#ecf6ee;stroke:#478468}.flow-decision polygon{fill:#fff4cd;stroke:#ab842c}.flow-edge-label{font-size:13px;paint-order:stroke;stroke:white;stroke-width:3px}.caption{font-weight:bold}</style><text class="caption" x="384.0" y="29">阿厨流程图</text><g transform="translate(8 42)">
+        <defs><marker id="flow-arrow-l11-0" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto">
+          <path class="flow-arrowhead" d="M0 0L7 3.5L0 7Z"/>
+        </marker></defs>
+        <path class="flow-edge" d="M376 45V67" marker-end="url(#flow-arrow-l11-0)"/>
+    <path class="flow-edge" d="M376 151V163" marker-end="url(#flow-arrow-l11-0)"/>
+    <text class="flow-edge-label" x="361" y="161">否</text><path class="flow-edge" d="M376 247V259" marker-end="url(#flow-arrow-l11-0)"/>
+    <text class="flow-edge-label" x="361" y="257">否</text><path class="flow-edge" d="M253 301H232V357" marker-end="url(#flow-arrow-l11-0)"/>
+    <text class="flow-edge-label" x="216" y="294">是</text><path class="flow-edge" d="M232 392V408H376V418" marker-end="url(#flow-arrow-l11-0)"/>
+    <path class="flow-edge" d="M499 301H520V357" marker-end="url(#flow-arrow-l11-0)"/>
+    <text class="flow-edge-label" x="536" y="294">否</text><path class="flow-edge" d="M520 392V408H376V418" marker-end="url(#flow-arrow-l11-0)"/>
+    <path class="flow-edge" d="M376 418v12H677V205H499" marker-end="url(#flow-arrow-l11-0)"/>
+    <path class="flow-edge" d="M253 205H75V435H376V444" marker-end="url(#flow-arrow-l11-0)"/>
+    <text class="flow-edge-label" x="74" y="197">是</text><path class="flow-edge" d="M376 444V466" marker-end="url(#flow-arrow-l11-0)"/>
+    <path class="flow-edge" d="M376 501V523" marker-end="url(#flow-arrow-l11-0)"/>
+    <path class="flow-edge" d="M376 607V619" marker-end="url(#flow-arrow-l11-0)"/>
+    <text class="flow-edge-label" x="361" y="617">否</text><path class="flow-edge" d="M376 654v12H533V565H499" marker-end="url(#flow-arrow-l11-0)"/>
+    <path class="flow-edge" d="M253 565H219V671H376V680" marker-end="url(#flow-arrow-l11-0)"/>
+    <text class="flow-edge-label" x="218" y="557">是</text><path class="flow-edge" d="M376 680V702" marker-end="url(#flow-arrow-l11-0)"/>
+    <path class="flow-edge" d="M376 737v12H722V109H499" marker-end="url(#flow-arrow-l11-0)"/>
+    <path class="flow-edge" d="M253 109H30V754H376V763" marker-end="url(#flow-arrow-l11-0)"/>
+    <text class="flow-edge-label" x="29" y="101">是</text><path class="flow-edge" d="M376 763V785" marker-end="url(#flow-arrow-l11-0)"/>
+    <g class="flow-terminal"><rect x="265.5" y="10" width="221" height="35" rx="17.5"/><text dominant-baseline="central"><tspan x="376" y="27.5">开始</tspan></text></g><g class="flow-decision"><polygon points="376,67 499,109 376,151 253,109"/><text dominant-baseline="central"><tspan x="376" y="109">重复 2 次做满了吗？</tspan></text></g><g class="flow-decision"><polygon points="376,163 499,205 376,247 253,205"/><text dominant-baseline="central"><tspan x="376" y="205">锅温正合适？</tspan></text></g><g class="flow-decision"><polygon points="376,259 499,301 376,343 253,301"/><text dominant-baseline="central"><tspan x="376" y="301">平锅太热？</tspan></text></g><g class="flow-action"><rect x="121.5" y="357" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="232" y="374.5">等它凉 1 秒</tspan></text></g><g class="flow-action"><rect x="409.5" y="357" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="520" y="374.5">加热 1 秒</tspan></text></g><g class="flow-action"><rect x="265.5" y="466" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="376" y="483.5">摊一张薄饼</tspan></text></g><g class="flow-decision"><polygon points="376,523 499,565 376,607 253,565"/><text dominant-baseline="central"><tspan x="376" y="565">饼边已翘起？</tspan></text></g><g class="flow-action"><rect x="265.5" y="619" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="376" y="636.5">烙 1 秒</tspan></text></g><g class="flow-action"><rect x="265.5" y="702" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="376" y="719.5">揭起一张薄饼</tspan></text></g><g class="flow-terminal"><rect x="265.5" y="785" width="221" height="35" rx="17.5"/><text dominant-baseline="central"><tspan x="376" y="802.5">结束</tspan></text></g>
+      </g></svg>

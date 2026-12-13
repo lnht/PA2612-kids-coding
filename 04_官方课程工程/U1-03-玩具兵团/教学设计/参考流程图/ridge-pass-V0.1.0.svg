@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 955 1042" width="955" height="1042" role="img"><title>冲出窄口参考解</title><rect width="955" height="1042" fill="white"/><style>text{font:15px sans-serif;fill:#193329;text-anchor:middle}.flow-edge{fill:none;stroke:#396254;stroke-width:2}.flow-signal{stroke-dasharray:5 3}.flow-arrowhead{fill:#396254}.flow-action rect,.flow-terminal rect,.flow-lane{fill:#ecf6ee;stroke:#478468}.flow-decision polygon{fill:#fff4cd;stroke:#ab842c}.flow-edge-label{font-size:13px;paint-order:stroke;stroke:white;stroke-width:3px}.caption{font-weight:bold}</style><text class="caption" x="272.5" y="29">广播怎样交接</text><g transform="translate(8 42)">
+        <defs><marker id="flow-arrow-ridge-pass-messages" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto">
+          <path class="flow-arrowhead" d="M0 0L7 3.5L0 7Z"/>
+        </marker></defs>
+        <path class="flow-edge flow-signal" d="M190 42H308V42H337" marker-end="url(#flow-arrow-ridge-pass-messages)"/>
+    <text class="flow-edge-label" x="250" y="35">跟上</text><g class="flow-terminal"><rect x="337" y="21" width="172" height="42" rx="21"/><text dominant-baseline="central"><tspan x="423" y="42">士兵（霍克）</tspan></text></g><g class="flow-action"><rect x="12" y="21" width="178" height="42" rx="3"/><text dominant-baseline="central"><tspan x="101" y="42">坦克</tspan></text></g>
+      </g><text class="caption" x="744.0" y="29">坦克 · 开始流程图</text><g transform="translate(557 42)">
+        <defs><marker id="flow-arrow-ridge-pass-0" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto">
+          <path class="flow-arrowhead" d="M0 0L7 3.5L0 7Z"/>
+        </marker></defs>
+        <path class="flow-edge" d="M187 45V67" marker-end="url(#flow-arrow-ridge-pass-0)"/>
+    <path class="flow-edge" d="M187 151V163" marker-end="url(#flow-arrow-ridge-pass-0)"/>
+    <text class="flow-edge-label" x="172" y="161">否</text><path class="flow-edge" d="M187 198V220" marker-end="url(#flow-arrow-ridge-pass-0)"/>
+    <path class="flow-edge" d="M187 255V277" marker-end="url(#flow-arrow-ridge-pass-0)"/>
+    <path class="flow-edge" d="M187 312v12H344V109H310" marker-end="url(#flow-arrow-ridge-pass-0)"/>
+    <path class="flow-edge" d="M64 109H30V329H187V338" marker-end="url(#flow-arrow-ridge-pass-0)"/>
+    <text class="flow-edge-label" x="29" y="101">是</text><path class="flow-edge" d="M187 338V360" marker-end="url(#flow-arrow-ridge-pass-0)"/>
+    <g class="flow-terminal"><rect x="76.5" y="10" width="221" height="35" rx="17.5"/><text dominant-baseline="central"><tspan x="187" y="27.5">开始</tspan></text></g><g class="flow-decision"><polygon points="187,67 310,109 187,151 64,109"/><text dominant-baseline="central"><tspan x="187" y="109">已出峡谷？</tspan></text></g><g class="flow-action"><rect x="76.5" y="163" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="187" y="180.5">向上 1 格</tspan></text></g><g class="flow-action"><rect x="76.5" y="220" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="187" y="237.5">向右 1 格</tspan></text></g><g class="flow-action"><rect x="76.5" y="277" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="187" y="294.5">广播 跟上</tspan></text></g><g class="flow-terminal"><rect x="76.5" y="360" width="221" height="35" rx="17.5"/><text dominant-baseline="central"><tspan x="187" y="377.5">本段结束</tspan></text></g>
+      </g><text class="caption" x="186.0" y="486">士兵（霍克） · 当收到 跟上流程图</text><g transform="translate(8 499)">
+        <defs><marker id="flow-arrow-ridge-pass-1" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto">
+          <path class="flow-arrowhead" d="M0 0L7 3.5L0 7Z"/>
+        </marker></defs>
+        <path class="flow-edge" d="M178 45V67" marker-end="url(#flow-arrow-ridge-pass-1)"/>
+    <path class="flow-edge" d="M178 102V124" marker-end="url(#flow-arrow-ridge-pass-1)"/>
+    <path class="flow-edge" d="M178 159V181" marker-end="url(#flow-arrow-ridge-pass-1)"/>
+    <path class="flow-edge" d="M178 265V279" marker-end="url(#flow-arrow-ridge-pass-1)"/>
+    <text class="flow-edge-label" x="193" y="276">是</text><path class="flow-edge" d="M178 314V336" marker-end="url(#flow-arrow-ridge-pass-1)"/>
+    <path class="flow-edge" d="M178 371V393" marker-end="url(#flow-arrow-ridge-pass-1)"/>
+    <path class="flow-edge" d="M55 223H25V444H178" marker-end="url(#flow-arrow-ridge-pass-1)"/>
+    <text class="flow-edge-label" x="37" y="215">否</text><path class="flow-edge" d="M178 428V454" marker-end="url(#flow-arrow-ridge-pass-1)"/>
+    <path class="flow-edge" d="M178 454V476" marker-end="url(#flow-arrow-ridge-pass-1)"/>
+    <g class="flow-terminal"><rect x="67.5" y="10" width="221" height="35" rx="17.5"/><text dominant-baseline="central"><tspan x="178" y="27.5">当收到 跟上</tspan></text></g><g class="flow-action"><rect x="67.5" y="67" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="178" y="84.5">向右 1 格</tspan></text></g><g class="flow-action"><rect x="67.5" y="124" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="178" y="141.5">向上 1 格</tspan></text></g><g class="flow-decision"><polygon points="178,181 301,223 178,265 55,223"/><text dominant-baseline="central"><tspan x="178" y="223">已出峡谷？</tspan></text></g><g class="flow-action"><rect x="67.5" y="279" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="178" y="296.5">向下 1 格</tspan></text></g><g class="flow-action"><rect x="67.5" y="336" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="178" y="353.5">向右 1 格</tspan></text></g><g class="flow-action"><rect x="67.5" y="393" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="178" y="410.5">夺旗</tspan></text></g><g class="flow-terminal"><rect x="67.5" y="476" width="221" height="35" rx="17.5"/><text dominant-baseline="central"><tspan x="178" y="493.5">本段结束</tspan></text></g>
+      </g></svg>

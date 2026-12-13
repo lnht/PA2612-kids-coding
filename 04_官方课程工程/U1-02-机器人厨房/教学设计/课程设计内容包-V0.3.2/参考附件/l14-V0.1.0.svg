@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 694 1136" width="694" height="1136" role="img"><title>两层锅上的晚餐参考解</title><rect width="694" height="1136" fill="white"/><style>text{font:15px sans-serif;fill:#193329;text-anchor:middle}.flow-edge{fill:none;stroke:#396254;stroke-width:2}.flow-signal{stroke-dasharray:5 3}.flow-arrowhead{fill:#396254}.flow-action rect,.flow-terminal rect,.flow-lane{fill:#ecf6ee;stroke:#478468}.flow-decision polygon{fill:#fff4cd;stroke:#ab842c}.flow-edge-label{font-size:13px;paint-order:stroke;stroke:white;stroke-width:3px}.caption{font-weight:bold}</style><text class="caption" x="339.0" y="29">阿厨流程图</text><g transform="translate(8 42)">
+        <defs><marker id="flow-arrow-l14-0" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto">
+          <path class="flow-arrowhead" d="M0 0L7 3.5L0 7Z"/>
+        </marker></defs>
+        <path class="flow-edge" d="M331 45V67" marker-end="url(#flow-arrow-l14-0)"/>
+    <path class="flow-edge" d="M331 102V124" marker-end="url(#flow-arrow-l14-0)"/>
+    <path class="flow-edge" d="M331 208V220" marker-end="url(#flow-arrow-l14-0)"/>
+    <text class="flow-edge-label" x="316" y="218">否</text><path class="flow-edge" d="M208 262H187V318" marker-end="url(#flow-arrow-l14-0)"/>
+    <text class="flow-edge-label" x="171" y="255">是</text><path class="flow-edge" d="M187 353V369H331V379" marker-end="url(#flow-arrow-l14-0)"/>
+    <path class="flow-edge" d="M454 262H475V318" marker-end="url(#flow-arrow-l14-0)"/>
+    <text class="flow-edge-label" x="491" y="255">否</text><path class="flow-edge" d="M475 353V369H331V379" marker-end="url(#flow-arrow-l14-0)"/>
+    <path class="flow-edge" d="M331 379V401" marker-end="url(#flow-arrow-l14-0)"/>
+    <path class="flow-edge" d="M208 443H187V499" marker-end="url(#flow-arrow-l14-0)"/>
+    <text class="flow-edge-label" x="171" y="436">是</text><path class="flow-edge" d="M187 534V550H331V560" marker-end="url(#flow-arrow-l14-0)"/>
+    <path class="flow-edge" d="M454 443H475V499" marker-end="url(#flow-arrow-l14-0)"/>
+    <text class="flow-edge-label" x="491" y="436">否</text><path class="flow-edge" d="M475 534V550H331V560" marker-end="url(#flow-arrow-l14-0)"/>
+    <path class="flow-edge" d="M331 560V582" marker-end="url(#flow-arrow-l14-0)"/>
+    <path class="flow-edge" d="M208 624H187V680" marker-end="url(#flow-arrow-l14-0)"/>
+    <text class="flow-edge-label" x="171" y="617">是</text><path class="flow-edge" d="M187 715V731H331V741" marker-end="url(#flow-arrow-l14-0)"/>
+    <path class="flow-edge" d="M454 624H475V680" marker-end="url(#flow-arrow-l14-0)"/>
+    <text class="flow-edge-label" x="491" y="617">否</text><path class="flow-edge" d="M475 715V731H331V741" marker-end="url(#flow-arrow-l14-0)"/>
+    <path class="flow-edge" d="M331 741V763" marker-end="url(#flow-arrow-l14-0)"/>
+    <path class="flow-edge" d="M208 805H187V861" marker-end="url(#flow-arrow-l14-0)"/>
+    <text class="flow-edge-label" x="171" y="798">是</text><path class="flow-edge" d="M187 896V912H331V922" marker-end="url(#flow-arrow-l14-0)"/>
+    <path class="flow-edge" d="M454 805H475V861" marker-end="url(#flow-arrow-l14-0)"/>
+    <text class="flow-edge-label" x="491" y="798">否</text><path class="flow-edge" d="M475 896V912H331V922" marker-end="url(#flow-arrow-l14-0)"/>
+    <path class="flow-edge" d="M331 922v12H632V166H454" marker-end="url(#flow-arrow-l14-0)"/>
+    <path class="flow-edge" d="M208 166H30V939H331V948" marker-end="url(#flow-arrow-l14-0)"/>
+    <text class="flow-edge-label" x="29" y="158">是</text><path class="flow-edge" d="M331 948V970" marker-end="url(#flow-arrow-l14-0)"/>
+    <path class="flow-edge" d="M331 1005V1027" marker-end="url(#flow-arrow-l14-0)"/>
+    <g class="flow-terminal"><rect x="220.5" y="10" width="221" height="35" rx="17.5"/><text dominant-baseline="central"><tspan x="331" y="27.5">开始</tspan></text></g><g class="flow-action"><rect x="220.5" y="67" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="331" y="84.5">备好两层蒸锅</tspan></text></g><g class="flow-decision"><polygon points="331,124 454,166 331,208 208,166"/><text dominant-baseline="central"><tspan x="331" y="166">两层都已经取出？</tspan></text></g><g class="flow-decision"><polygon points="331,220 454,262 331,304 208,262"/><text dominant-baseline="central"><tspan x="331" y="262">麦粒该拨松了？</tspan></text></g><g class="flow-action"><rect x="76.5" y="318" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="187" y="335.5">拨松一次麦粒</tspan></text></g><g class="flow-action"><rect x="364.5" y="318" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="475" y="335.5">什么也不做</tspan></text></g><g class="flow-decision"><polygon points="331,401 454,443 331,485 208,443"/><text dominant-baseline="central"><tspan x="331" y="443">麦粒熟了还在锅里？</tspan></text></g><g class="flow-action"><rect x="76.5" y="499" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="187" y="516.5">取出上层麦粒</tspan></text></g><g class="flow-action"><rect x="364.5" y="499" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="475" y="516.5">什么也不做</tspan></text></g><g class="flow-decision"><polygon points="331,582 454,624 331,666 208,624"/><text dominant-baseline="central"><tspan x="331" y="624">菜熟了还在锅里？</tspan></text></g><g class="flow-action"><rect x="76.5" y="680" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="187" y="697.5">捞出下层蔬菜</tspan></text></g><g class="flow-action"><rect x="364.5" y="680" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="475" y="697.5">什么也不做</tspan></text></g><g class="flow-decision"><polygon points="331,763 454,805 331,847 208,805"/><text dominant-baseline="central"><tspan x="331" y="805">两层都已经取出？</tspan></text></g><g class="flow-action"><rect x="76.5" y="861" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="187" y="878.5">什么也不做</tspan></text></g><g class="flow-action"><rect x="364.5" y="861" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="475" y="878.5">继续蒸煮 1 秒</tspan></text></g><g class="flow-action"><rect x="220.5" y="970" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="331" y="987.5">拼成一盘上桌</tspan></text></g><g class="flow-terminal"><rect x="220.5" y="1027" width="221" height="35" rx="17.5"/><text dominant-baseline="central"><tspan x="331" y="1044.5">结束</tspan></text></g>
+      </g></svg>

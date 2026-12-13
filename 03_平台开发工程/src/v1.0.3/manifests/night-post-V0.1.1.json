@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "platform": 1,
+  "id": "night-post",
+  "version": "0.1.1",
+  "entry": "night-post.html",
+  "files": {
+    "licenses/Blockly/LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "night-post.html": "9915ffa14ef8c2757bdc3d2e8891def98afa10d1e439180a31c88ccf5060e745",
+    "print/first-letter.html": "3944c1672ab58b83c73e28e7c3d18c65c04a751dc0de50f63018155c7149d2fc",
+    "print/moon-desk.html": "a56caabbd21a630bf0d094e33bdb24180c192cfa324f4eb259f4db1dded71c90"
+  },
+  "licenses": [
+    "licenses/Blockly/LICENSE"
+  ],
+  "progress": {
+    "key": "night-post.v1",
+    "format": "night-post-v1",
+    "reader": "stars",
+    "total": 2,
+    "awards": {
+      "first-letter": 1,
+      "moon-desk": 1
+    }
+  },
+  "card": {
+    "name": "夜班邮局",
+    "by": "独立课程",
+    "icon": "puzzle",
+    "theme": "blue",
+    "tip": "让邮差取信，走到亮灯的柜台再放信"
+  }
+}

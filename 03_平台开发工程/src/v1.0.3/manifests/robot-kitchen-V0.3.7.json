@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "platform": 1,
+  "id": "robot-kitchen",
+  "version": "0.3.7",
+  "entry": "U1-2.html",
+  "files": {
+    "U1-2.html": "de7b0de51c0fe884397170ad8dc572415b39f743bb8d318f8e9bd0e1fc64f069"
+  },
+  "licenses": [
+    "licenses/Blockly/LICENSE"
+  ],
+  "progress": {
+    "key": "robot-kitchen.u1-02.v2",
+    "format": "kitchen-levels-v2",
+    "reader": "levels",
+    "total": 48,
+    "awards": {
+      "l01": 1,
+      "l02": 1,
+      "l03": 2,
+      "l04": 2,
+      "l05": 3,
+      "l06": 3,
+      "l07": 3,
+      "l08": 3,
+      "l09": 3,
+      "l10": 3,
+      "l11": 3,
+      "l12": 3,
+      "l13": 3,
+      "l14": 3,
+      "l15": 3,
+      "l16": 3,
+      "l17": 3,
+      "l18": 3
+    }
+  },
+  "card": {
+    "name": "机器人厨房",
+    "by": "第 2 课",
+    "icon": "pot",
+    "theme": "warm",
+    "tip": "18 关，从机器人厨房到世界美食大赛"
+  }
+}

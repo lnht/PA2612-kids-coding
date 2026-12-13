@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="460" height="650" viewBox="0 0 460 650" role="img" aria-labelledby="t d">
+<title id="t">月亮柜台的第二格 · 参考流程图</title>
+<desc id="d">开始 → 取信 → 重复 2 次（向右一格）→ 走到 2 格 → 放信 → 送到；次数可填 1 到 20，框内可放本关开放的动作</desc>
+<style>text{font-family:"PingFang SC","Noto Sans CJK SC",sans-serif;font-size:16px;fill:#000}#sub{font-size:12px}rect,circle{fill:#fff;stroke:#000;stroke-width:2}line,path{stroke:#000;stroke-width:2;fill:none}.rep{stroke-width:3;stroke-dasharray:6 4}</style>
+<rect x="150" y="16" width="160" height="48" rx="24"/>
+<text x="230" y="46" text-anchor="middle">开始</text>
+<line x1="230" y1="64" x2="230" y2="86"/>
+<path d="M230 86 l-6 -10 h12 z" fill="#000"/>
+<rect x="140" y="86" width="180" height="52" rx="6"/>
+<text x="230" y="110" text-anchor="middle">取信</text>
+<text id="sub" x="230" y="128" text-anchor="middle">在 0 格拿到信</text>
+<line x1="230" y1="138" x2="230" y2="164"/>
+<path d="M230 164 l-6 -10 h12 z" fill="#000"/>
+<rect class="rep" x="70" y="164" width="320" height="150" rx="8"/>
+<text x="86" y="188">重复 2 次（次数 1–20）</text>
+<rect x="120" y="204" width="200" height="56" rx="6"/>
+<text x="220" y="228" text-anchor="middle">向右一格</text>
+<text id="sub" x="220" y="248" text-anchor="middle">每圈走一格</text>
+<text x="86" y="290" id="sub">框里放“向右一格”，走两圈到 2 格</text>
+<line x1="230" y1="314" x2="230" y2="344"/>
+<path d="M230 344 l-6 -10 h12 z" fill="#000"/>
+<rect x="140" y="344" width="180" height="52" rx="6"/>
+<text x="230" y="368" text-anchor="middle">放信</text>
+<text id="sub" x="230" y="386" text-anchor="middle">阿邮在 2 格，正是月亮柜台</text>
+<line x1="230" y1="396" x2="230" y2="428"/>
+<path d="M230 428 l-6 -10 h12 z" fill="#000"/>
+<rect x="110" y="428" width="240" height="56" rx="6"/>
+<text x="230" y="462" text-anchor="middle">信落在 2 格收件窗口</text>
+<line x1="230" y1="484" x2="230" y2="516"/>
+<path d="M230 516 l-6 -10 h12 z" fill="#000"/>
+<rect x="150" y="516" width="160" height="48" rx="24"/>
+<text x="230" y="546" text-anchor="middle">送到 · 得 1 星</text>
+<text x="230" y="580" text-anchor="middle" id="sub">同样通过：取信 → 向右一格 → 向右一格 → 放信（平铺）。</text>
+<text x="230" y="600" text-anchor="middle" id="sub">重复 3 次再放信 → 停在 3 格，信没送到（不通过）。</text>
+<text x="230" y="620" text-anchor="middle" id="sub">失败对照：只走一格就放；空重复点运行立刻停；框内先放信。</text>
+</svg>

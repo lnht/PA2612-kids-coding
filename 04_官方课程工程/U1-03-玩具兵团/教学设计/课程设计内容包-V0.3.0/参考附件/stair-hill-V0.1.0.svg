@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 955 804" width="955" height="804" role="img"><title>突破台阶坡参考解</title><rect width="955" height="804" fill="white"/><style>text{font:15px sans-serif;fill:#193329;text-anchor:middle}.flow-edge{fill:none;stroke:#396254;stroke-width:2}.flow-signal{stroke-dasharray:5 3}.flow-arrowhead{fill:#396254}.flow-action rect,.flow-terminal rect,.flow-lane{fill:#ecf6ee;stroke:#478468}.flow-decision polygon{fill:#fff4cd;stroke:#ab842c}.flow-edge-label{font-size:13px;paint-order:stroke;stroke:white;stroke-width:3px}.caption{font-weight:bold}</style><text class="caption" x="272.5" y="29">广播怎样交接</text><g transform="translate(8 42)">
+        <defs><marker id="flow-arrow-stair-hill-messages" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto">
+          <path class="flow-arrowhead" d="M0 0L7 3.5L0 7Z"/>
+        </marker></defs>
+        <path class="flow-edge flow-signal" d="M190 42H308V42H337" marker-end="url(#flow-arrow-stair-hill-messages)"/>
+    <text class="flow-edge-label" x="250" y="35">任务1完成</text><g class="flow-terminal"><rect x="337" y="21" width="172" height="42" rx="21"/><text dominant-baseline="central"><tspan x="423" y="42">士兵（霍克）</tspan></text></g><g class="flow-action"><rect x="12" y="21" width="178" height="42" rx="3"/><text dominant-baseline="central"><tspan x="101" y="42">坦克</tspan></text></g>
+      </g><text class="caption" x="744.0" y="29">坦克 · 开始流程图</text><g transform="translate(557 42)">
+        <defs><marker id="flow-arrow-stair-hill-0" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto">
+          <path class="flow-arrowhead" d="M0 0L7 3.5L0 7Z"/>
+        </marker></defs>
+        <path class="flow-edge" d="M187 45V67" marker-end="url(#flow-arrow-stair-hill-0)"/>
+    <path class="flow-edge" d="M187 151V163" marker-end="url(#flow-arrow-stair-hill-0)"/>
+    <text class="flow-edge-label" x="172" y="161">否</text><path class="flow-edge" d="M187 198V220" marker-end="url(#flow-arrow-stair-hill-0)"/>
+    <path class="flow-edge" d="M187 255v12H344V109H310" marker-end="url(#flow-arrow-stair-hill-0)"/>
+    <path class="flow-edge" d="M64 109H30V272H187V281" marker-end="url(#flow-arrow-stair-hill-0)"/>
+    <text class="flow-edge-label" x="29" y="101">是</text><path class="flow-edge" d="M187 281V303" marker-end="url(#flow-arrow-stair-hill-0)"/>
+    <path class="flow-edge" d="M187 338V360" marker-end="url(#flow-arrow-stair-hill-0)"/>
+    <path class="flow-edge" d="M187 395V417" marker-end="url(#flow-arrow-stair-hill-0)"/>
+    <g class="flow-terminal"><rect x="76.5" y="10" width="221" height="35" rx="17.5"/><text dominant-baseline="central"><tspan x="187" y="27.5">开始</tspan></text></g><g class="flow-decision"><polygon points="187,67 310,109 187,151 64,109"/><text dominant-baseline="central"><tspan x="187" y="109">重复 4 次做满了吗？</tspan></text></g><g class="flow-action"><rect x="76.5" y="163" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="187" y="180.5">向右 1 格</tspan></text></g><g class="flow-action"><rect x="76.5" y="220" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="187" y="237.5">向上 1 格</tspan></text></g><g class="flow-action"><rect x="76.5" y="303" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="187" y="320.5">发射炮弹 向右</tspan></text></g><g class="flow-action"><rect x="76.5" y="360" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="187" y="377.5">广播 任务1完成</tspan></text></g><g class="flow-terminal"><rect x="76.5" y="417" width="221" height="35" rx="17.5"/><text dominant-baseline="central"><tspan x="187" y="434.5">本段结束</tspan></text></g>
+      </g><text class="caption" x="150.0" y="543">士兵（霍克） · 当收到 任务1完成流程图</text><g transform="translate(8 556)">
+        <defs><marker id="flow-arrow-stair-hill-1" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto">
+          <path class="flow-arrowhead" d="M0 0L7 3.5L0 7Z"/>
+        </marker></defs>
+        <path class="flow-edge" d="M142 45V67" marker-end="url(#flow-arrow-stair-hill-1)"/>
+    <path class="flow-edge" d="M142 102V124" marker-end="url(#flow-arrow-stair-hill-1)"/>
+    <path class="flow-edge" d="M142 159V181" marker-end="url(#flow-arrow-stair-hill-1)"/>
+    <g class="flow-terminal"><rect x="31.5" y="10" width="221" height="35" rx="17.5"/><text dominant-baseline="central"><tspan x="142" y="27.5">当收到 任务1完成</tspan></text></g><g class="flow-action"><rect x="31.5" y="67" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="142" y="84.5">向右 7 格</tspan></text></g><g class="flow-action"><rect x="31.5" y="124" width="221" height="35" rx="3"/><text dominant-baseline="central"><tspan x="142" y="141.5">夺旗</tspan></text></g><g class="flow-terminal"><rect x="31.5" y="181" width="221" height="35" rx="17.5"/><text dominant-baseline="central"><tspan x="142" y="198.5">本段结束</tspan></text></g>
+      </g></svg>

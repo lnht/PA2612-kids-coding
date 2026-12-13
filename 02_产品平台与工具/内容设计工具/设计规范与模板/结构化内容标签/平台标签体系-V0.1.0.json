@@ -1,0 +1,145 @@
+{
+  "id": "pa2612-level",
+  "version": "0.1.0",
+  "uses": "tag-model/0.1.0",
+  "root": "Level",
+  "types": {
+    "Level": {
+      "task": "Task",
+      "program": "Program",
+      "assessment": "Assessment",
+      "restore": "Text"
+    },
+    "Task": {
+      "title": "Text",
+      "scene": "Text",
+      "goal": "Text",
+      "rules": "Texts",
+      "help": "Help",
+      "pre_activity": "OptionalText"
+    },
+    "Help": {
+      "review": "OptionalReview",
+      "classroom": "OptionalText",
+      "think": "OptionalText",
+      "solution": "Solution"
+    },
+    "Review": {
+      "source": "LevelRef",
+      "body": "Text"
+    },
+    "Solution": {
+      "steps": "Texts",
+      "diagram": "Asset"
+    },
+    "Program": {
+      "canvas": "Text",
+      "blocks": "Texts",
+      "stage": "Stage",
+      "run": "Texts",
+      "art": "Delegable"
+    },
+    "Stage": {
+      "setting": "SharedText",
+      "states": "States"
+    },
+    "State": {
+      "name": "Text",
+      "initial": "Text",
+      "visibility": "Text",
+      "on_change": "Text"
+    },
+    "Assessment": {
+      "condition": "Text",
+      "award": "Text",
+      "alternatives": "Texts",
+      "cases": "Cases",
+      "work": "Text"
+    },
+    "Case": {
+      "input": "Text",
+      "expected": "Text",
+      "feedback": "Text"
+    }
+  },
+  "lists": {
+    "Texts": "Text",
+    "States": "State",
+    "Cases": "Case"
+  },
+  "choices": {
+    "OptionalText": [
+      "Text",
+      "omit"
+    ],
+    "OptionalReview": [
+      "Review",
+      "omit",
+      "ref"
+    ],
+    "SharedText": [
+      "Text",
+      "ref"
+    ],
+    "Delegable": [
+      "Text",
+      "delegate"
+    ]
+  },
+  "views": {
+    "task_page": [
+      "task.title",
+      "task.scene",
+      "task.goal",
+      "task.rules",
+      "task.help.review.body",
+      "task.help.classroom",
+      "task.help.think",
+      "task.help.solution",
+      "task.pre_activity"
+    ],
+    "task_dialog": [
+      "task.title",
+      "task.scene",
+      "task.goal",
+      "task.rules",
+      "task.help.review.body",
+      "task.help.classroom",
+      "task.help.think",
+      "task.help.solution"
+    ],
+    "editor": [
+      "program.canvas",
+      "program.blocks",
+      "program.stage",
+      "program.run"
+    ],
+    "result": [
+      "assessment.award",
+      "assessment.work"
+    ]
+  },
+  "leaves": {
+    "LevelRef": "package.level_id",
+    "Asset": "package.file"
+  },
+  "presentation": {
+    "task.help.review.body": {
+      "title": "知识回顾",
+      "initial": "visible"
+    },
+    "task.help.classroom": {
+      "title": "小课堂",
+      "initial": "visible"
+    },
+    "task.help.think": {
+      "title": "想一想",
+      "initial": "visible"
+    },
+    "task.help.solution": {
+      "title": "看看一种做法",
+      "initial": "collapsed",
+      "open": "on_request"
+    }
+  }
+}
