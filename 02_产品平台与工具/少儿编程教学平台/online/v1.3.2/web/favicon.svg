@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="积木小芽">
+<g stroke="#163f34" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round">
+  <path fill="#62B953" d="M64 45C61 20 75 6 104 8Q106 43 64 45Z"/>
+  <path fill="#A2D949" d="M63 46Q26 49 24 17C49 14 63 23 63 46Z"/>
+  <path fill="none" d="M44 32Q62 40 63 51V60M63 46Q69 35 82 26"/>
+  <path fill="#e8912b" d="M14 66Q14 54 26 54H102Q114 54 114 66V99Q114 111 102 111H82L74 120H54L46 111H26Q14 111 14 99Z"/>
+  <path fill="#FFCA45" d="M14 66Q14 54 26 54H102Q114 54 114 66V90Q114 102 102 102H82L74 111H54L46 102H26Q14 102 14 90Z"/>
+  <path d="M24 70Q24 63 31 63H43" fill="none" stroke="#FFF1A0" stroke-width="4.5"/>
+  <path d="M43 76V82M85 76V82" stroke-width="8"/>
+  <path d="M56 84Q64 94 72 84" fill="none" stroke-width="5"/>
+  <path d="M31 88H36M92 88H97" stroke="#F18B39" stroke-width="6"/>
+</g></svg>

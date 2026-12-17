@@ -1,0 +1,104 @@
+{
+  "bp-i01": {
+    "entry": "bp-i01.html",
+    "title": "智能送货车",
+    "key": "bp-i01.classroom.v1",
+    "awards": {
+      "l01": 1,
+      "l02": 1,
+      "l03": 1,
+      "l04": 1,
+      "l05": 1,
+      "l06": 1,
+      "l07": 1,
+      "l08": 1,
+      "l09": 1,
+      "l10": 1,
+      "twin": 1,
+      "bend": 1,
+      "three": 1,
+      "festival": 1
+    },
+    "releases": [
+      "V0.2.0"
+    ],
+    "format": 1
+  },
+  "robot-kitchen": {
+    "entry": "U1-2.html",
+    "title": "机器人厨房",
+    "key": "robot-kitchen.u1-02.v2",
+    "awards": {
+      "l01": 1,
+      "l02": 1,
+      "l03": 2,
+      "l04": 2,
+      "l05": 3,
+      "l06": 3,
+      "l07": 3,
+      "l08": 3,
+      "l09": 3,
+      "l10": 3,
+      "l11": 3,
+      "l12": 3,
+      "l13": 3,
+      "l14": 3,
+      "l15": 3,
+      "l16": 3,
+      "l17": 3,
+      "l18": 3
+    },
+    "releases": [
+      "V0.3.7"
+    ],
+    "format": 1
+  },
+  "toy-brigade": {
+    "entry": "U1-3.html",
+    "title": "玩具兵团",
+    "key": "toy-brigade-u1-03-v1",
+    "awards": {
+      "first-radio": 1,
+      "wrong-radio": 1,
+      "two-receivers": 1,
+      "two-routes": 2,
+      "two-orders": 2,
+      "hill": 2,
+      "stair-hill": 2,
+      "ridge-pass": 2,
+      "canyon-relay": 3,
+      "summit": 3,
+      "final-flag": 3
+    },
+    "releases": [
+      "V0.3.7"
+    ],
+    "format": 1
+  },
+  "bp-i03": {
+    "entry": "bp-i03.html",
+    "title": "星光印刷坊",
+    "key": "bp-i03.classroom.v1",
+    "awards": {
+      "first": 1,
+      "rush": 1,
+      "moon": 1,
+      "heart": 1,
+      "sun": 1,
+      "secret": 1,
+      "dawn": 1,
+      "bow": 1,
+      "wreath": 1,
+      "bloom": 1,
+      "custom": 1,
+      "invite": 1,
+      "twins": 1,
+      "fair": 1
+    },
+    "releases": [
+      "V0.2.1",
+      "V0.2.0"
+    ],
+    "format": 1
+  }
+}

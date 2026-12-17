@@ -1,0 +1,19 @@
+{
+  "name": "少儿编程平台",
+  "short_name": "少儿编程",
+  "description": "第 1 课指挥小车、第 2 课机器人厨房和第 3 课玩具兵团的总入口",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#eef4fa",
+  "theme_color": "#ffffff",
+  "icons": [
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

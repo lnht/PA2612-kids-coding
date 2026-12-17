@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>运营平台 · 少儿编程平台</title>
+    <link rel="icon" href="/favicon.svg" />
+    <link rel="stylesheet" href="/admin.css" />
+    <link rel="stylesheet" href="/profile.css" />
+  </head>
+  <body class="pa-workbench">
+    <header>
+      <div>
+        <a class="brand" href="#home"><img src="/favicon.svg" alt="" />运营平台</a>
+        <nav aria-label="主要功能">
+          <a href="#home">教学概览</a><a href="#students">学生</a><a href="#courses">课程</a
+          ><a href="#system">系统设置</a><a href="#review">关卡复核</a>
+        </nav>
+        <button id="refresh" aria-label="刷新数据">刷新数据</button><button type="button" id="pa-account" disabled>我的账号</button>
+      </div>
+    </header>
+    <main>
+      <div id="notice" role="status"></div>
+      <div id="panel">正在加载教学数据…</div>
+      <footer>少儿编程平台　·　自用测试不对外服务</footer>
+    </main>
+    <dialog aria-labelledby="subject">
+      <form method="dialog"><button class="close" aria-label="关闭">×</button></form>
+      <div id="content"></div>
+    </dialog>
+    <script src="/avatars.js"></script>
+    <script src="/admin.analysis.js"></script>
+    <script src="/profile.js"></script>
+    <script src="/admin.js"></script>
+  </body>
+</html>

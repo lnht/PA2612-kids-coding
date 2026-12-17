@@ -1,0 +1,176 @@
+.pa-setup,.pa-menu,.pa-account,.pa-card{color:#173f35;font:16px/1.45 system-ui,"PingFang SC",sans-serif}
+.pa-setup{margin:0;padding:24px 16px 40px;min-height:100svh;background:radial-gradient(ellipse at 7% 110%,#d7ebc4 0 15%,transparent 15.2%),radial-gradient(ellipse at 95% 115%,#e4efd6 0 23%,transparent 23.2%),#f6f7ee;box-sizing:border-box}
+.pa-setup main{max-width:850px;margin:0 auto}
+.pa-setup header,.pa-setup strong{display:flex;align-items:center;gap:10px}
+.pa-setup header{justify-content:space-between;margin:0 4px 20px}
+.pa-setup strong{font-size:22px;letter-spacing:1px}
+.pa-setup a{color:#416b30;text-underline-offset:4px;font-weight:600}
+.pa-card,.pa-card *,.pa-menu,.pa-menu *,.pa-account{box-sizing:border-box}
+.pa-card,dialog.pa-card{border:1px solid #dccfae;background:white;color:#173f35;padding:0;border-radius:28px;box-shadow:0 15px 45px #43310012;text-align:left;user-select:auto}
+dialog.pa-card{width:min(770px,95vw);max-width:95vw;max-height:94dvh;overflow:auto;margin:auto;position:fixed;inset:0;overscroll-behavior:contain}
+dialog.pa-card:not([open]),.pa-menu[hidden]{display:none!important}
+dialog.pa-card::backdrop{background:#102e2990}
+.pa-card .pa-form{display:block;padding:30px 40px 34px;margin:0;color:#173f35;background:white;border-radius:inherit}
+.pa-card .pa-form h1{margin:0;font-size:28px;line-height:1.3;color:#173f35;font-weight:800;letter-spacing:1px}
+.pa-card .pa-sub{font-size:15px;color:#647469;margin:5px 0 24px}
+.pa-sub b{color:#375f2a;margin-left:4px;overflow-wrap:anywhere}
+.pa-columns{display:grid;grid-template-columns:1fr 1.03fr;gap:42px;align-items:center}
+.pa-columns:has(>div:only-child){display:block;max-width:440px}
+.pa-card .pa-data{display:grid;gap:8px;min-width:0}
+.pa-card .pa-form :is(legend,label){font-size:16px;line-height:22px;font-weight:700;color:#234337;padding:0;margin:0}
+.pa-data input+label,.pa-data fieldset+label,.pa-card .pa-data fieldset{margin-top:9px!important}
+.pa-card .pa-form fieldset{border:0;padding:0;margin:0;min-width:0}
+.pa-card .pa-form legend{margin:0 0 8px}
+.pa-card .pa-form input:not([type=radio]){display:block;width:100%;height:46px;border:1.5px solid #b8c9bc;border-radius:12px;background:#fafbf8;padding:0 13px;font:16px system-ui;color:#223b33}
+.pa-card input::placeholder{color:#6c796e;font-size:14px}
+.pa-genders{display:flex;gap:12px}
+.pa-form .pa-genders label{display:flex;align-items:center;justify-content:center;flex:1;gap:7px;border:1.5px solid #bfcec2;height:44px;border-radius:12px;cursor:pointer}
+.pa-form .pa-genders label:has(:checked){background:#edf7e7;border-color:#467a33;color:#365e24}
+.pa-genders input{height:17px;width:17px;accent-color:#467a33;margin:0}
+.pa-card .pa-choices{width:100%;max-width:342px;justify-self:center}
+.pa-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+.pa-card .pa-grid label{display:grid;place-items:center;aspect-ratio:1;border-radius:22%;padding:4px;position:relative;cursor:pointer;transition:background .15s}
+.pa-grid label:hover{background:#edf4e2}
+.pa-grid input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.pa-card .pa-grid svg{display:block;width:100%;height:auto;pointer-events:none}
+.pa-grid span{display:none;position:absolute;right:-3px;bottom:-3px;width:21px;line-height:21px;font-size:14px;text-align:center;border-radius:50%;background:#3c7329;color:white;box-shadow:0 0 0 2px white;pointer-events:none}
+.pa-grid label:has(:checked){box-shadow:inset 0 0 0 3px #468031;background:#eef7e6}
+.pa-grid :checked~span{display:block}
+.pa-card .pa-help{font-size:14px;line-height:1.6;color:#596e61;margin:8px 0 0}
+.pa-card output{display:block;min-height:30px;padding:4px 0;font-size:14px;color:#a23926}
+.pa-card .pa-actions{display:flex;justify-content:flex-end;gap:14px}
+.pa-card .pa-actions button{display:block;width:auto;height:46px;min-width:108px;flex:none;border:0;border-radius:12px;padding:0 22px;background:#467a33;box-shadow:0 4px #305724;font:700 17px system-ui;color:#fff;cursor:pointer}
+.pa-card .pa-actions button:only-child{width:100%}
+.pa-card .pa-actions .pa-cancel{background:#f5f4eb;color:#4d594d;box-shadow:0 4px #d3d2c8}
+.pa-card .pa-actions button:active{transform:translateY(2px)}
+.pa-card .pa-actions button:disabled{opacity:.6}
+.pa-card :is(button,input:not([type=radio])):focus-visible,.pa-card label:has(input[type=radio]:focus-visible),.pa-menu button:focus-visible,button.pa-account:focus-visible{outline:3px solid #df9b26;outline-offset:2px}
+body button.pa-account{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;min-height:44px;height:44px;padding:3px 10px 3px 4px;margin:0;border:1px solid #cadabe;background:#f6fbef;box-shadow:0 2px #d4dfca;border-radius:24px;color:#224332;font:700 16px system-ui;white-space:nowrap}
+button.pa-account>svg:first-child{width:34px;height:34px;flex:none}
+button.pa-account>svg:last-child{width:16px;height:16px}
+button.pa-account span{max-width:13ch;overflow:hidden;text-overflow:ellipsis}
+body > .top #pa-account{position:absolute;right:0;top:0}
+body button.pa-account:is(:hover,[aria-expanded=true]){background:#e5f2d7;border-color:#90ac7b}
+.pa-menu{position:fixed;z-index:100000;width:min(226px,90vw);padding:7px;border:1px solid #d4decb;background:white;border-radius:19px;box-shadow:0 8px 32px #153b2929;max-height:calc(100dvh - 90px);overflow:auto}
+.pa-menu .pa-summary,.pa-menu button{display:flex;gap:11px;align-items:center;padding:10px}
+.pa-summary{border-bottom:1px solid #e2e8df;margin:0 2px 5px}
+.pa-summary i{flex:none;width:44px;display:flex}
+.pa-summary i svg{width:44px;height:44px}
+.pa-summary b{display:block;min-width:0;overflow-wrap:anywhere}
+.pa-menu button{background:white;color:#224332;cursor:pointer;width:100%;height:46px;border-radius:11px;border:none;box-shadow:none;font:600 16px system-ui;justify-content:flex-start}
+.pa-menu button:hover,.pa-menu button:focus-visible{background:#f2f7ec}
+.pa-menu #logout{color:#994433}
+@media(max-width:760px){
+ .pa-card .pa-form{padding:22px 24px 26px}.pa-columns{gap:20px}
+ body button.pa-account{font-size:14px;gap:4px;padding-right:7px}
+ button.pa-account>svg:first-child{width:30px;height:30px}
+ button.pa-account span{max-width:9ch}
+}
+@media(max-width:640px){
+ .pa-setup{padding:12px 12px 30px}.pa-setup header{margin-bottom:12px}.pa-setup strong{font-size:18px;gap:5px}.pa-setup strong img{width:38px;height:38px}.pa-setup a{font-size:14px}
+ .pa-setup main,dialog.pa-card{max-width:440px}
+ .pa-card .pa-form{padding:20px}.pa-columns{grid-template-columns:minmax(0,1fr)}
+ .pa-card .pa-form h1{font-size:24px}.pa-card .pa-sub{margin-bottom:16px}
+ .pa-grid{gap:6px}.pa-card .pa-form .pa-grid label{padding:3px}
+ .pa-card .pa-actions button{flex:1;padding:0 10px}
+ body>.top:has(#pa-account){padding-top:50px}
+ #app>.top:has(#pa-account){flex-wrap:wrap;gap:5px}
+ #app>.top:has(#pa-account) .ttl{flex:1 0 100%}
+ #app>.top:has(#pa-account) .acts{width:100%;align-items:center}
+ #app .acts #pa-account{margin-left:auto}
+ button.pa-account>svg:last-child{display:none}
+}
+@media(max-width:520px){
+ .lesson-green #topbar button.pa-account{font-size:12px;gap:2px;padding:2px 5px 2px 2px}
+ .lesson-green #topbar button.pa-account span{max-width:6ch}
+ .lesson-green #topbar button.pa-account>svg:first-child{width:25px;height:25px}
+}
+/* 手机上把任务/编程切换移到第二行，保留选关和声音控件。 */
+@media(max-width:480px){
+ .lesson-green:has(.topbar-with-mission){--lesson-header:110px}
+ .lesson-green #topbar.topbar-with-mission{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:52px 50px;height:110px;gap:2px}
+ .lesson-green #topbar.topbar-with-mission .topbar-end{grid-area:1/2}
+ .lesson-green #topbar.topbar-with-mission .lesson-nav{grid-area:2/1/3/3}
+ .lesson-green #topbar.topbar-with-mission .lesson-nav button{min-width:78px}
+ .lesson-green #topbar button.pa-account span{max-width:10ch}
+}
+@media(max-width:374px){
+ .lesson-green #topbar button.pa-account span{max-width:7ch}
+ #app .acts button.pa-account span{max-width:8ch}
+ #app .acts{gap:4px}
+}
+@media(min-width:481px) and (max-width:760px){
+ .lesson-green #topbar.topbar-with-mission .lesson-nav button{white-space:nowrap;padding-inline:4px}
+ .lesson-green #topbar.topbar-with-mission .course-brand{display:none}
+ .lesson-green #topbar.topbar-with-mission button.pa-account span{max-width:8ch}
+}
+@media(min-width:481px) and (max-width:620px){
+ .lesson-green #topbar.topbar-with-mission .level-stars{display:none}
+ .lesson-green #topbar.topbar-with-mission .lesson-nav button{min-width:42px;padding-inline:4px}
+ .lesson-green #topbar.topbar-with-mission .topbar-end{gap:4px}
+ .lesson-green #topbar.topbar-with-mission :is(.sound-toggle,.total-stars,.level-button){padding-inline:6px}
+}
+@media(min-width:761px) and (max-width:1023px){
+ .lesson-green #topbar.topbar-with-mission .course-brand{display:none}
+ .lesson-green #topbar.topbar-with-mission button.pa-account span{max-width:9ch}
+ .lesson-green #topbar.topbar-with-mission .lesson-nav button{white-space:nowrap}
+}
+
+.pa-card .pa-form .pa-share{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:18px 0 0;background:#f1f7ec;padding:14px 16px;border-radius:16px;cursor:pointer}
+.pa-share small{display:block;font-size:13px;line-height:1.55;color:#44634c;font-weight:500;margin-top:4px}
+#pa-sharing{appearance:none;flex:none;width:46px;height:28px;background:#7a827e;padding:4px;border:none;border-radius:20px;cursor:pointer}
+#pa-sharing:checked{background:#417935}
+#pa-sharing::before{content:"";display:block;width:20px;height:20px;border-radius:50%;background:white;box-shadow:0 1px 3px #173f3533}
+#pa-sharing:checked::before{transform:translateX(18px)}
+#pa-sharing:focus-visible{outline:3px solid #1a68bf;outline-offset:3px}
+
+/* 两种身份共用账号菜单。窄屏在第二行放工作台导航。 */
+.pa-summary>div{min-width:0;line-height:1.4}
+.pa-summary small{display:block;overflow-wrap:anywhere;font:13px/1.5 system-ui;color:#526e60}
+dialog.pa-card:has(.pa-password-form){width:min(460px,95vw)}
+.pa-workbench #pa-prompt{display:block;border:1px solid #cbdcc3;background:#f4faed;color:#386134;margin:0 0 16px;border-radius:12px;padding:11px 16px}
+.pa-workbench .pa-card input[type=radio]{margin:0;width:auto}
+.pa-workbench .pa-card label{margin:0}
+.pa-workbench .pa-card .pa-data input{margin:0}
+.pa-workbench .pa-menu button{margin:0}
+@media(max-width:1080px){
+ .pa-workbench header>div{flex-wrap:wrap;padding-top:10px;gap:8px}
+ .pa-workbench header .brand{margin-right:auto}
+ .pa-workbench header nav{order:4;width:100%;margin:0;justify-content:space-around;gap:4px}
+ .pa-workbench header nav a{padding:10px 3px}
+ .pa-workbench #pa-account span{max-width:7em}
+}
+@media(max-width:560px){
+ .pa-workbench #pa-account span{max-width:4em}
+ .pa-workbench #refresh{font-size:0;width:36px;padding:0}
+ .pa-workbench #refresh:after{content:'↻';font-size:21px}
+ .pa-workbench .brand{font-size:16px;gap:5px}
+ .pa-workbench .brand img{width:30px}
+}
+
+/* 两端切换独立于个人菜单。保持课内工具一行可用。 */
+body #go.portal-btn,body #toParent.portal-btn{
+  box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;
+  gap:6px;background:#e8f4df;color:#215635;border:1px solid #a5c990;border-radius:13px;
+  box-shadow:0 2px 0 #bbd8ab;padding:0 12px;height:40px;min-height:40px;
+  font:650 15px/1.2 system-ui;white-space:nowrap;flex:none;cursor:pointer;width:auto
+}
+body #go.portal-btn[hidden]{display:none}
+body .portal-btn svg{flex:none;width:21px;height:21px}
+body #toParent.portal-btn i{font-style:normal}
+body #go.portal-btn:hover,body #toParent.portal-btn:hover{background:#d3ebc5}
+body #go.portal-btn:focus-visible,body #toParent.portal-btn:focus-visible{outline:3px solid #ce8d25;outline-offset:2px}
+body.pa-workbench header>div:has(#go){justify-content:flex-start}
+body.pa-workbench header>div:has(#go) nav{margin-left:auto}
+body #toParent.portal-btn:has(+ #whoBtn) i,#app .acts #toParent.portal-btn i{display:none}
+@media(max-width:1024px){
+ body #go.portal-btn span,body #toParent.portal-btn i{display:none}
+ body #go.portal-btn,body #toParent.portal-btn{padding:0 9px;font-size:14px}
+}
+@media(max-width:760px){
+ body:has(#summary) .top #toParent.portal-btn{grid-area:2/1;justify-self:start}
+ body:has(#summary) .top #saveState{grid-row:3;grid-column:1/-1}
+ body #go.portal-btn,body #toParent.portal-btn{height:36px;min-height:36px;padding:0 7px;gap:3px}
+ body #go.portal-btn svg,body #toParent.portal-btn svg{width:18px;height:18px}
+ #app .acts #toParent.portal-btn span,#topbar #toParent.portal-btn span{display:none}
+}

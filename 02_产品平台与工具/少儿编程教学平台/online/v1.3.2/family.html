@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>家庭陪学 · 少儿编程平台</title><link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/profile.css"><link rel="stylesheet" href="/family.css"></head>
+<body class="pa-workbench">
+<header><div><strong><img src="/favicon.svg" alt="">家长端</strong><button id="go" class="portal-btn" hidden type="button" aria-label="切换到学习端" title="切换到学习端"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h17l-4-4M21 17H4l4 4"/></svg><span>切换到</span>学习端</button><nav>
+<div id="childPicker"><button hidden id="currentKid" aria-expanded="false" aria-controls="kidMenu"></button>
+<div id="kidMenu" hidden><div id="kids"></div><button id="settings">编辑孩子信息</button><button id="add">＋ 添加孩子</button></div></div>
+<button id="pa-account">我的账号</button></nav></div></header>
+<main>
+<div id="feedback" role="status">正在读取家庭信息…</div>
+<div id="view"></div>
+<footer>少儿编程平台　·　自用测试不对外服务</footer>
+</main>
+<dialog id="sheet" aria-labelledby="heading"><button class="close" aria-label="关闭">×</button><section></section><output role="alert"></output></dialog>
+<script src="/avatars.js"></script><script src="/adult.js"></script><script src="/household.js"></script><script src="/review.js"></script><script src="/profile.js"></script><script src="/family.js"></script>
+</body></html>
