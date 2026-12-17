@@ -1,0 +1,213 @@
+[
+  {
+    "number": 7,
+    "id": "follow",
+    "title": "我的小影子",
+    "roles": ["m", "p"],
+    "group": "main",
+    "story": "小影子总是慢一拍。先看四拍示例，再试试六拍的新舞。",
+    "goal": "{1}模仿{0}的动作，每个动作都晚一拍。",
+    "short": "小影子晚一拍，跟着跳！",
+    "focus": "跟着领舞晚一拍",
+    "coach": "{0}领舞。{1}这一列少了三块，插在哪儿好呢？",
+    "help": "先让小影子等一拍。再看看领舞上一拍做了什么。",
+    "hint": "{1}　等一拍 → 挥挥手 → 踢踢腿 → 扭一扭 → 跳起来 → 拍拍手。",
+    "win": "小影子的五个动作都跟上了！",
+    "beats": 6,
+    "actions": ["rest", "wave", "kick", "twist", "jump", "clap"],
+    "fixed": 1,
+    "seeds": [
+      ["wave", "kick", "twist", "jump", "clap", "rest"],
+      ["wave", "twist", "clap"]
+    ],
+    "model": [
+      ["wave", "kick", "twist", "jump", "clap", "rest"],
+      ["rest", "wave", "kick", "twist", "jump", "clap"]
+    ],
+    "parts": [],
+    "targets": [],
+    "manual": false,
+    "festival": false
+  },
+  {
+    "number": 9,
+    "id": "partners",
+    "title": "黄金搭档",
+    "roles": ["m", "p", "o"],
+    "group": "main",
+    "story": "两位舞伴要演四段舞，猫头鹰来拍两张照片。",
+    "goal": "先一起拍手、挥手。一个跳，一个蹲，再交换。一个踢踢腿，一个扭一扭，再交换。最后一起跳，摆造型！",
+    "short": "编双人舞，拍两张照",
+    "focus": "编双人舞，拍两张照",
+    "coach": "给猫头鹰排两块「拍照」。点小照片能放大看。",
+    "help": "把「拍照」放在摄影师那一列。第一张拍{0}跳、{1}蹲，第二张拍两人一起跳。",
+    "hint": "{0}　拍拍手 → 挥挥手 → 跳起来 → 蹲一下 → 踢踢腿 → 扭一扭 → 跳起来 → 摆个造型。<br>{1}　拍拍手 → 挥挥手 → 蹲一下 → 跳起来 → 扭一扭 → 踢踢腿 → 跳起来 → 摆个造型。<br>摄影师　等一拍 → 等一拍 → 拍照 → 等一拍 → 等一拍 → 等一拍 → 拍照 → 等一拍。",
+    "win": "四段舞跳完了，两张照片也都拍对啦！",
+    "beats": 8,
+    "actions": ["clap", "wave", "jump", "crouch", "kick", "twist", "pose", "rest", "snap"],
+    "fixed": 0,
+    "seeds": [
+      ["clap", "pose"],
+      ["clap", "pose"],
+      ["rest", "rest", "rest", "rest", "rest", "rest"]
+    ],
+    "model": [
+      ["clap", "wave", "jump", "crouch", "kick", "twist", "jump", "pose"],
+      ["clap", "wave", "crouch", "jump", "twist", "kick", "jump", "pose"],
+      ["rest", "rest", "snap", "rest", "rest", "rest", "snap", "rest"]
+    ],
+    "parts": [
+      [2, "一起拍手，再挥手"],
+      [4, "一跳一蹲，再交换"],
+      [6, "一踢一扭，再交换"],
+      [8, "一起跳，再摆造型"]
+    ],
+    "targets": ["{0}跳，{1}蹲", "一起跳"],
+    "manual": false,
+    "festival": true
+  },
+  {
+    "number": 10,
+    "id": "switch",
+    "title": "舞台大换位",
+    "roles": ["m", "p"],
+    "group": "main",
+    "story": "两人要换到对方的位置，再换回来。",
+    "goal": "两人交换位置，一起跳起来。再换回来，摆个造型！",
+    "short": "借空位换两次位置",
+    "focus": "借空位换两次位置",
+    "coach": "两人都想走到2号位？试试让其中一位等一拍。",
+    "help": "先让一位走到2号位。两人同时用「换个位置」，再让站在2号位的舞伴走到空位。",
+    "hint": "{0}　向右一步 → 换个位置 → 等一拍 → 跳起来 → 等一拍 → 换个位置 → 向左一步 → 摆个造型。<br>{1}　等一拍 → 换个位置 → 向左一步 → 跳起来 → 向右一步 → 换个位置 → 等一拍 → 摆个造型。",
+    "win": "左右换过来，又一起回到原位啦！",
+    "beats": 8,
+    "actions": ["left", "right", "swap", "rest", "jump", "pose"],
+    "fixed": 0,
+    "seeds": [
+      ["rest", "jump", "rest", "pose"],
+      ["rest", "jump", "rest", "pose"]
+    ],
+    "model": [
+      ["right", "swap", "rest", "jump", "rest", "swap", "left", "pose"],
+      ["rest", "swap", "left", "jump", "right", "swap", "rest", "pose"]
+    ],
+    "parts": [
+      [3, "靠近、换位、分开"],
+      [4, "两人一起跳"],
+      [7, "再换回原位"],
+      [8, "一起摆造型"]
+    ],
+    "targets": ["换好再跳", "回到原位"],
+    "manual": false,
+    "festival": true
+  },
+  {
+    "number": 11,
+    "id": "portrait",
+    "title": "最佳合影",
+    "roles": ["m", "p"],
+    "group": "main",
+    "story": "今天你是摄影师！请拍下两只手碰在一起的那一刻。",
+    "goal": "排一支双人舞，拍下击掌的那一拍。",
+    "short": "换位后，亲自拍击掌照",
+    "focus": "换位后，亲自拍击掌照",
+    "coach": "点照片旁的相机拍击掌照。想慢慢拍，可以用单拍。",
+    "help": "两人都要伸手。先看他们是不是挨在一起，再看两块「击掌」有没有排在同一拍。",
+    "hint": "{0}　跳起来 → 蹲一下 → 向右一步 → 换个位置 → 挥挥手 → 击掌 → 等一拍 → 摆个造型。<br>{1}　蹲一下 → 跳起来 → 等一拍 → 换个位置 → 挥挥手 → 击掌 → 向左一步 → 摆个造型。",
+    "win": "两人配合得真好！你还抓拍到了击掌的瞬间。",
+    "beats": 8,
+    "actions": ["jump", "crouch", "left", "right", "swap", "rest", "wave", "highfive", "pose"],
+    "fixed": 0,
+    "seeds": [
+      ["swap", "pose"],
+      ["swap", "pose"]
+    ],
+    "model": [
+      ["jump", "crouch", "right", "swap", "wave", "highfive", "rest", "pose"],
+      ["crouch", "jump", "rest", "swap", "wave", "highfive", "left", "pose"]
+    ],
+    "parts": [
+      [2, "一跳一蹲，再交换"],
+      [4, "一人走到2号位，再换位"],
+      [6, "齐挥手、齐击掌，顺序任选"],
+      [8, "走到空位，再摆造型"]
+    ],
+    "targets": ["击掌照"],
+    "manual": true,
+    "festival": true
+  },
+  {
+    "number": 14,
+    "id": "places",
+    "title": "换个队形",
+    "roles": ["m", "p", "d"],
+    "group": "challenge",
+    "story": "三位舞伴要换个队形，再轮流跳起来。",
+    "goal": "一起拍手。换三次位置，另一人挥手。再按新队形从左往右轮流跳，最后一起摆造型。",
+    "short": "换队形，从左往右跳",
+    "focus": "换队形，从左往右跳",
+    "coach": "让{2}站到1号位，{1}回到2号位，{0}站到3号位。",
+    "help": "每次换位，相邻的两位各用一块「换个位置」。看头像找人，别把积木列也换了。",
+    "hint": "{0}　拍拍手 → 换个位置 → 换个位置 → 挥挥手 → 等一拍 → 等一拍 → 跳起来 → 摆个造型。<br>{1}　拍拍手 → 换个位置 → 挥挥手 → 换个位置 → 等一拍 → 跳起来 → 等一拍 → 摆个造型。<br>{2}　拍拍手 → 挥挥手 → 换个位置 → 换个位置 → 跳起来 → 等一拍 → 等一拍 → 摆个造型。",
+    "win": "队形换好了，人浪也从左传到右啦！",
+    "beats": 8,
+    "actions": ["clap", "swap", "wave", "rest", "jump", "pose"],
+    "fixed": 0,
+    "seeds": [
+      ["clap", "wave", "rest", "rest", "pose"],
+      ["clap", "wave", "rest", "rest", "pose"],
+      ["clap", "wave", "rest", "rest", "pose"]
+    ],
+    "model": [
+      ["clap", "swap", "swap", "wave", "rest", "rest", "jump", "pose"],
+      ["clap", "swap", "wave", "swap", "rest", "jump", "rest", "pose"],
+      ["clap", "wave", "swap", "swap", "jump", "rest", "rest", "pose"]
+    ],
+    "parts": [
+      [1, "三人一起拍手"],
+      [4, "换三次，另一人挥手"],
+      [7, "从左往右跳，没跳的等一拍"],
+      [8, "一起摆造型"]
+    ],
+    "targets": ["换好队形", "1号位先跳"],
+    "manual": false,
+    "festival": true
+  },
+  {
+    "number": 16,
+    "id": "concert",
+    "title": "森林演唱会",
+    "roles": ["m", "p", "d"],
+    "group": "challenge",
+    "story": "今晚你来编舞，还要为舞团拍两张纪念照。",
+    "goal": "排一支十二拍的舞，拍下独跳和谢幕。",
+    "short": "编排十二拍，亲自拍两张",
+    "focus": "编排十二拍，亲自拍两张",
+    "coach": "先拍{0}单独跳，再拍三人谢幕。点照片旁的相机拍照。",
+    "help": "每换一次位置，先指一指现在谁站在2号位。他下一拍要和谁换？",
+    "hint": "{0}　拍拍手 → 换个位置 → 换个位置 → 挥挥手 → 等一拍 → 等一拍 → 跳起来 → 换个位置 → 换个位置 → 踢踢腿 → 跳起来 → 摆个造型。<br>{1}　拍拍手 → 换个位置 → 挥挥手 → 换个位置 → 等一拍 → 跳起来 → 等一拍 → 换个位置 → 踢踢腿 → 换个位置 → 跳起来 → 摆个造型。<br>{2}　拍拍手 → 挥挥手 → 换个位置 → 换个位置 → 跳起来 → 等一拍 → 等一拍 → 踢踢腿 → 换个位置 → 换个位置 → 跳起来 → 摆个造型。",
+    "win": "十二拍演出成功！人浪和谢幕的照片都收好啦。",
+    "beats": 12,
+    "actions": ["clap", "swap", "wave", "kick", "rest", "jump", "pose"],
+    "fixed": 0,
+    "seeds": [
+      ["clap", "wave", "rest", "rest", "kick", "pose"],
+      ["clap", "wave", "rest", "rest", "kick", "pose"],
+      ["clap", "wave", "rest", "rest", "kick", "pose"]
+    ],
+    "model": [
+      ["clap", "swap", "swap", "wave", "rest", "rest", "jump", "swap", "swap", "kick", "jump", "pose"],
+      ["clap", "swap", "wave", "swap", "rest", "jump", "rest", "swap", "kick", "swap", "jump", "pose"],
+      ["clap", "wave", "swap", "swap", "jump", "rest", "rest", "kick", "swap", "swap", "jump", "pose"]
+    ],
+    "parts": [
+      [4, "齐拍手，换三次，另一人挥手"],
+      [7, "从1号位或3号位开始轮流跳"],
+      [10, "换回原位，另一人踢腿"],
+      [12, "一起跳，再摆造型"]
+    ],
+    "targets": ["{0}单独跳", "谢幕照"],
+    "manual": true,
+    "festival": true
+  }
+]

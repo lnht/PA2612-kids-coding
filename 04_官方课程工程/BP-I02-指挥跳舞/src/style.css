@@ -1,0 +1,1018 @@
+#taskStage,
+#stage {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: none;
+  background: none;
+  padding: 0;
+  margin: 0;
+}
+#taskStage {
+  max-width: 560px;
+  margin: 10px auto;
+}
+.performance svg {
+  display: block;
+  width: 100%;
+  border-radius: 16px;
+  overflow: hidden;
+}
+.dance-goal {
+  font-weight: 700;
+  line-height: 1.45;
+  text-align: center;
+  margin: 8px 0;
+  color: #244b44;
+  font-size: clamp(14px, 1.24vw, 19px);
+}
+.beats,
+.shots {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+}
+.beats :is(span, button) {
+  display: grid;
+  place-items: center;
+  color: #48635f;
+  font-weight: 800;
+  background: #eef4f3;
+  border-radius: 50%;
+  height: 32px;
+  width: 32px;
+  border: 2px solid transparent;
+  font-size: 17px;
+}
+.beats .camera {
+  border-color: #d08b29;
+  background: #fff2cb;
+  color: #7d4110;
+}
+.beats [data-state='past'] {
+  background: #caf1da;
+  color: #065538;
+}
+.beats [data-state='here'] {
+  background: #147053;
+  color: white;
+  border-radius: 10px;
+  outline: 2px solid #147053;
+  outline-offset: 1px;
+}
+.shots {
+  margin: 10px 0 0;
+}
+.shots button {
+  background: #fff9ec;
+  opacity: 1;
+  min-width: 0;
+  border: 2px solid #e6ce99;
+  border-radius: 10px;
+  padding: 3px 3px 4px;
+  flex: 1;
+  color: #683913;
+  font: 700 clamp(12px, 1vw, 17px) system-ui;
+}
+.shots button:not(:disabled) {
+  cursor: pointer;
+}
+.shots img {
+  display: block;
+  width: 100%;
+  border-radius: 6px;
+  margin-bottom: 3px;
+}
+.shots [data-state='hit'] {
+  background: #effff3;
+  border-color: #56a884;
+  color: #134f39;
+}
+.shots [data-state='miss'] {
+  background: #fff0e8;
+  border-color: #db7640;
+  color: #8a2e00;
+}
+#tempo {
+  margin-left: auto;
+  border: 1.5px solid #6fab99;
+  border-radius: 14px;
+  padding: 5px 14px;
+  color: #155746;
+  background: white;
+  font: bold 16px system-ui;
+  cursor: pointer;
+}
+#tempo[aria-pressed='true'] {
+  background: #156b52;
+  color: white;
+}
+.dance-course #resultBody {
+  font-size: clamp(15px, 1.24vw, 20px);
+  line-height: 1.5;
+  font-weight: 650;
+  padding-top: 4px;
+}
+.dance-course .result-header {
+  display: flex;
+  align-items: center;
+}
+.dance-course .task-section p {
+  line-height: 1.65;
+  font-size: 18px;
+}
+#ws .blocklyBlockCanvas .on-beat > .blocklyPath {
+  stroke: #ffad00 !important;
+  stroke-width: 4px !important;
+  fill: #10569c !important;
+}
+#compare {
+  margin-left: auto;
+  font: 700 15px system-ui;
+  border: 0;
+  border-radius: 14px;
+  padding: 6px 12px;
+  background: #fff1ce;
+  color: #704313;
+  cursor: pointer;
+}
+#compare:not([hidden]) + #tempo {
+  margin-left: 8px;
+}
+.dance-course #stage {
+  padding-bottom: 10px;
+}
+@media (max-width: 500px) {
+  .dance-course #codePage[data-lanes='1'] {
+    --palette-open-width: 151px;
+    --palette-base: 125px;
+  }
+  .dance-course .palette-title h2 {
+    font-size: 15px;
+  }
+  .dance-course #resultBody {
+    font-size: 15px;
+  }
+  .dance-course .shots button {
+    font-size: 11px;
+  }
+}
+.dance-course .name-cast {
+  width: min(540px, 94vw);
+}
+.name-cast .dlg-content {
+  text-align: center;
+}
+.name-cast p {
+  margin: 0;
+  line-height: 1.55;
+  font-weight: 600;
+}
+.cast-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(6px, 1.1vw, 14px);
+  margin: 18px 0 14px;
+}
+.cast-list label {
+  display: grid;
+  justify-items: center;
+  min-width: 0;
+  gap: 7px;
+  border-radius: 20px;
+  padding: 14px 5px 9px;
+  background: #fff4d7;
+  font-weight: 750;
+  color: #664523;
+}
+.cast-list label:nth-child(2) {
+  background: #fff0e8;
+}
+.cast-list label:last-child {
+  background: #e1f6e9;
+}
+.cast-list img {
+  width: 90%;
+  max-width: 108px;
+  aspect-ratio: 1.28;
+  object-fit: contain;
+}
+.cast-list input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  border-radius: 12px;
+  border: 2px solid #d8c9ad;
+  text-align: center;
+  padding: 7px 0;
+  background: white;
+  color: #185947;
+  font: 800 clamp(15px, 2.8vw, 21px) system-ui;
+}
+.cast-list input:focus {
+  outline: 3px solid #18805c;
+}
+.name-note {
+  color: #52685d;
+  font-size: 15px;
+}
+.name-note.invalid {
+  color: #a33718;
+}
+.dance-course #ws .dance_start {
+  cursor: pointer;
+}
+.dance-course #codePage[data-lanes='2'] {
+  --editor-lane-min-width: 135px;
+}
+.dance-course .shots strong {
+  display: block;
+  line-height: 1.25;
+}
+.dance-course .shots button:nth-child(2) strong {
+  text-wrap: balance;
+}
+@media (max-width: 540px) {
+  .dance-course #rename {
+    font-size: 13px;
+    padding: 4px 7px;
+  }
+  .name-cast .dlg-actions {
+    gap: 5px;
+  }
+  .name-cast .dlg-actions button {
+    font-size: 14px;
+    padding: 6px 10px;
+  }
+}
+
+.dance-course .shots {
+  align-items: stretch;
+}
+.dance-course .shots button {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+.dance-course .shots strong {
+  margin: auto 0;
+}
+.dance-course .lane-labels .needs-block {
+  outline: 3px dashed #bd6118;
+  outline-offset: -3px;
+  background: #fff3cc;
+}
+
+.dance-course .beats button {
+  appearance: none;
+  font-family: inherit;
+  padding: 0;
+  opacity: 1;
+}
+.dance-course .beats button:enabled {
+  cursor: pointer;
+}
+.dance-course #codePage[data-lanes='3'] {
+  --editor-lane-min-width: 114px;
+}
+.dance-course #codePage[data-lanes='3'] .lane-labels > div {
+  gap: 4px;
+}
+.dance-course #codePage[data-lanes='3'] .lane-labels span {
+  font-size: 14px;
+}
+.dance-course #codePage[data-lanes='3'] .dance-goal {
+  font-size: clamp(13px, 1.1vw, 17px);
+}
+.dance-course #codePage[data-lanes='3'] .shots strong {
+  font-size: clamp(11px, 1vw, 15px);
+}
+.dance-course #codePage[data-lanes='3'] .shots button {
+  padding: 2px;
+}
+@media (min-width: 960px) and (max-width: 1120px) {
+  .dance-course #codePage[data-lanes='3'] {
+    --palette-base: 154px;
+    --palette-open-width: 182px;
+    --lane-minimum: 135px;
+  }
+}
+
+.dance-course .beats button:disabled {
+  color: #48635f;
+}
+.dance-course .beats button[data-state='here'] {
+  color: white;
+}
+.dance-course .beats button:enabled:hover {
+  box-shadow: 0 0 0 2px #28725d;
+}
+
+.dance-course .task-section .dance-tip {
+  margin: 2px 0 10px;
+  font-size: 16px;
+}
+.dance-course .demo-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 14px;
+}
+.dance-course .show-demo {
+  font: 750 15px system-ui;
+  background: #fff0ca;
+  border: 1px solid #e5b16b;
+  color: #6d3d14;
+  border-radius: 20px;
+  cursor: pointer;
+  padding: 5px 12px;
+}
+.dance-course .show-demo[aria-pressed='true'] {
+  background: #14644d;
+  color: white;
+}
+/* The task already states the complete goal just above this preview. */
+.dance-course #taskStage .dance-goal:not(.demo-controls) {
+  display: none;
+}
+.dance-course .shots button {
+  max-width: clamp(96px, 16dvh, 176px);
+}
+.dance-course .performance {
+  aspect-ratio: 640 / 350;
+  width: 100%;
+  margin-inline: auto;
+}
+.dance-course .performance svg {
+  width: auto;
+  max-width: 100%;
+  aspect-ratio: 640 / 350;
+  margin-inline: auto;
+  height: 100%;
+}
+.dance-course .dance-goal {
+  margin: 6px 0;
+}
+.dance-course .shots {
+  margin-top: 7px;
+}
+.dance-course :is(#stage, #taskStage) > :not(.performance) {
+  flex: none;
+}
+@media (min-width: 600px) {
+  .dance-course .pilot-brief .task-frame-body {
+    display: flex;
+    flex-direction: column;
+  }
+  .dance-course .pilot-brief .task-frame-body > :not(#taskStage) {
+    flex: none;
+  }
+  .dance-course #taskStage {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    margin: 0 auto;
+  }
+  .dance-course #taskStage .performance {
+    min-height: 110px;
+    margin-bottom: 7px;
+  }
+}
+@media (min-width: 960px) {
+  /* Preserve every beat and photo caption. Only the stage artwork scales down. */
+  .dance-course #codePage .stage-col {
+    min-height: 0;
+    align-self: stretch;
+    grid-template-rows: auto minmax(132px, 1fr);
+    gap: 12px;
+  }
+  .dance-course .stage-card,
+  .dance-course #stage {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .dance-course .stage-card > .stage-title,
+  .dance-course .result-header {
+    flex: none;
+    min-height: 48px;
+    padding-block: 6px;
+  }
+  .dance-course #stage {
+    padding: 0 9px 9px;
+  }
+  .dance-course #stage .performance {
+    min-height: 108px;
+  }
+  .dance-course #codePage .stage-card {
+    overflow-y: auto;
+  }
+  .dance-course #codePage .result-panel {
+    overflow-y: auto;
+  }
+}
+@media (min-width: 600px) and (max-height: 760px) {
+  .dance-course .pilot-brief .task-frame-body {
+    padding-block: 8px;
+  }
+  .dance-course .pilot-brief h1 {
+    font-size: 25px;
+    margin-bottom: 4px;
+  }
+  .dance-course .pilot-context {
+    margin-bottom: 6px;
+  }
+  .dance-course .pilot-instructions {
+    padding: 6px 10px;
+    margin-block: 6px;
+  }
+  .dance-course .pilot-instructions h2 {
+    margin-bottom: 2px;
+  }
+  .dance-course .dance-goal {
+    margin: 4px 0;
+  }
+  .dance-course .beats :is(button, span) {
+    width: 28px;
+    height: 28px;
+    font-size: 15px;
+  }
+  .dance-course .shots {
+    margin-top: 5px;
+  }
+}
+
+/* Use the trees and three dancing animals on the left of the full mark. */
+@media (max-width: 960px) {
+  .dance-course #topbar .course-brand:has(img) {
+    min-inline-size: 44px;
+    justify-content: center;
+  }
+  .lesson-green.dance-course #topbar .topbar-start .course-brand img {
+    inline-size: var(--course-mark);
+    object-fit: cover;
+    object-position: 4% center;
+    border-radius: 9px;
+  }
+}
+@media (min-width: 600px) and (max-height: 670px) {
+  .dance-course .pilot-brief .task-frame-body {
+    line-height: 1.3;
+  }
+  .dance-course .pilot-instructions {
+    font-size: 15px;
+  }
+  .dance-course .pilot-brief .task-frame-heading {
+    min-height: 50px;
+    padding-block: 3px;
+  }
+}
+@media (min-width: 960px) and (max-height: 559px) {
+  .dance-course #codePage .stage-col {
+    overflow-y: auto;
+    grid-template-rows: max-content auto;
+  }
+  .dance-course #stage .performance {
+    max-height: max(108px, calc(100dvh - 445px));
+  }
+}
+@media (min-width: 600px) and (max-height: 599px) {
+  .dance-course .pilot-instructions h2 {
+    display: none;
+  }
+  .dance-course #taskPage.task-frame {
+    padding-block: 6px 10px;
+  }
+  .dance-course .pilot-brief .task-frame-body {
+    padding-block: 5px;
+  }
+  .dance-course #taskStage .performance {
+    margin-bottom: 4px;
+  }
+  .dance-course #codePage .stage-col {
+    gap: 8px;
+  }
+  .dance-course #codePage {
+    padding-block: 8px;
+  }
+  .dance-course .shots button {
+    padding-block: 2px;
+  }
+}
+
+/* The demo always plays forward. Keep the child's task visible when it stops. */
+.dance-course .demo-controls {
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+.dance-course .dance-order {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  color: #155538;
+  white-space: nowrap;
+}
+.dance-course .dance-order[data-direction='rewind'] {
+  color: #8f340e;
+}
+.dance-course .dance-order-beats {
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.dance-course .show-demo[aria-pressed='true'] + .dance-order {
+  display: none;
+}
+@media (max-width: 1120px) {
+  .dance-course .dance-order {
+    font-size: 14px;
+    gap: 5px;
+  }
+  .dance-course .dance-order-beats {
+    font-size: 13px;
+  }
+  .dance-course .demo-controls {
+    gap: 4px 6px;
+  }
+  .dance-course .show-demo {
+    font-size: 14px;
+    padding-inline: 8px;
+  }
+}
+
+.dance-course .shots.echo-steps {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+  align-items: center;
+  max-width: 310px;
+  margin-inline: auto;
+}
+.echo-steps > span {
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: #edf4f5;
+  color: #668494;
+  height: clamp(25px, 4.1dvh, 38px);
+  font-weight: 900;
+}
+.dance-course .echo-steps img {
+  height: clamp(23px, 3.9dvh, 36px);
+  width: auto;
+  margin: auto;
+}
+.echo-steps > span:has(img) {
+  background: #1983be;
+}
+.echo-steps > span.linked {
+  outline: 3px solid #ffbb24;
+  z-index: 1;
+}
+.dance-course .shots.photo-pair button {
+  max-width: clamp(118px, 21dvh, 204px);
+}
+.photo-pair img {
+  aspect-ratio: 640/298;
+  object-fit: contain;
+}
+.photo-pair .empty-shot {
+  background: #f8e9ca;
+  padding: 6%;
+  box-sizing: border-box;
+}
+#ws .fixed-move {
+  cursor: default;
+}
+.dance-course .lane-labels .prearranged:after {
+  content: '🔒';
+  font-size: 12px;
+}
+
+.dance-course .beats.follow-count {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+  justify-items: center;
+  max-width: 310px;
+  margin-inline: auto;
+}
+.follow-count > :first-child {
+  grid-column: 2;
+}
+.zoom-shot img {
+  display: block;
+  width: 100%;
+  border-radius: 12px;
+}
+.dance-course .photo-pair button:first-child strong {
+  color: #165675;
+}
+
+/* Role names are interactive without an extra header row. */
+.renameable {
+  cursor: pointer;
+}
+.renameable:focus-visible,
+.renameable:hover {
+  outline: 2px solid #b87721;
+  outline-offset: -2px;
+}
+#castButtons,
+.show-line,
+.part-list,
+.score-photos,
+.dance-phrase > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+#castButtons {
+  margin: 0 0 9px;
+}
+.rename-star,
+.view-list,
+.live-camera {
+  background: #fff7e9;
+  border: 1px solid #eec382;
+  color: #683b14;
+  border-radius: 12px;
+  cursor: pointer;
+  font: 700 14px system-ui;
+  padding: 5px 9px;
+  line-height: 1.2;
+}
+.rename-star {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.rename-star img {
+  width: 30px;
+}
+.view-list:hover,
+.rename-star:hover {
+  background: #ffefcd;
+}
+.show-line {
+  justify-content: center;
+  flex-wrap: nowrap;
+  line-height: 1.15;
+}
+.show-line > span {
+  flex: 1;
+  min-width: 0;
+}
+.show-line .view-list {
+  font-size: clamp(11px, 1vw, 14px);
+  white-space: nowrap;
+  padding: 6px;
+}
+.show-floor {
+  position: relative;
+}
+.dance-course .show-pictures button.live-camera {
+  display: flex;
+  align-self: center;
+  align-items: center;
+  justify-content: center;
+  min-width: 56px;
+  min-height: 57px;
+  align-items: center;
+  flex-direction: column;
+  position: relative;
+  flex: none;
+  border-radius: 17px;
+  background: #fff4cd;
+  border: 2px solid #fff;
+  color: #743217;
+  font-size: 13px;
+  box-shadow: 0 3px 0 #9f601a;
+  padding: 4px 8px;
+}
+.dance-course .live-camera img {
+  width: clamp(25px, 4.5dvh, 42px);
+}
+.dance-course .show-pictures button.live-camera:disabled {
+  opacity: 0.72;
+  cursor: default;
+}
+.dance-course .show-pictures button.live-camera.ready-next {
+  background: #ffcc48;
+  outline: 3px solid #ffdd62;
+}
+.dance-course .show-pictures button.live-camera.ready-now {
+  background: #088358;
+  color: #fff;
+  outline: 4px solid #ffe859;
+}
+.live-camera:active {
+  transform: translateY(2px);
+}
+.dance-course .show-dots {
+  gap: clamp(2px, 0.4vw, 6px);
+}
+.dance-course .show-dots :is(button, span) {
+  padding: 0;
+  width: min(32px, 7.1%);
+  height: clamp(22px, 3.5dvh, 32px);
+  font-size: clamp(11px, 1vw, 15px);
+}
+.dance-course .show-pictures button {
+  max-width: clamp(100px, 18dvh, 170px);
+}
+.dance-course .show-pictures strong {
+  font-size: clamp(11px, 1vw, 15px);
+  line-height: 1.2;
+}
+.dance-list {
+  font-size: 15px;
+  color: #284e3e;
+}
+.dance-phrase {
+  margin-bottom: 8px;
+}
+.dance-phrase > div,
+.score-photos {
+  flex-wrap: nowrap;
+  margin-top: 4px;
+}
+.dance-phrase img,
+.score-photos img {
+  flex: 1;
+  min-width: 0;
+  border-radius: 8px;
+  max-width: 48%;
+}
+.part-list {
+  flex-direction: column;
+  align-items: stretch;
+}
+.part-list button {
+  height: auto;
+  padding: 12px;
+  justify-content: start;
+  white-space: normal;
+}
+#beatRail {
+  position: absolute;
+  pointer-events: none;
+  z-index: 3;
+  color: #4c635b;
+  font: 800 12px system-ui;
+}
+#beatRail span {
+  height: var(--pitch);
+  width: 21px;
+  display: grid;
+  place-items: center;
+}
+#beatRail span.now {
+  background: #e0f4c8;
+  border-radius: 8px;
+  color: #184f3b;
+}
+.dance-course .shots.echo-steps.lag-demo {
+  row-gap: 18px;
+}
+.lag-demo span {
+  position: relative;
+}
+.lag-demo span:nth-child(n + 2):nth-child(-n + 4)::after {
+  content: '↘';
+  position: absolute;
+  top: 93%;
+  left: 79%;
+  color: #145640;
+  font: bold 18px/1 system-ui;
+}
+@media (max-height: 680px) {
+  .live-camera {
+    padding: 2px 4px;
+    font-size: 11px;
+  }
+  .dance-course .show-pictures button {
+    max-width: 104px;
+  }
+}
+
+.challenge-level {
+  margin-left: auto;
+  font-size: 14px;
+  color: #416558;
+  font-weight: 700;
+}
+.dance-course .show-pictures button.live-camera span {
+  font-size: 13px;
+  height: auto;
+  line-height: 1.4;
+}
+
+/* The left column carries the complete task. Artwork stays in the help column. */
+.dance-course .pilot-brief .pilot-instructions {
+  display: block;
+  padding: 12px 14px;
+  margin: 10px 0 0;
+}
+.dance-course .pilot-brief .pilot-instructions h2 {
+  display: block;
+  font-size: 18px;
+  margin: 0 0 4px;
+}
+.dance-course .task-frame .dance-reader,
+.dance-reader {
+  font:
+    500 clamp(16px, 1.25vw, 20px) / 1.56 system-ui,
+    sans-serif;
+  color: #372d23;
+  margin: 0;
+  text-align: left;
+}
+.dance-reader [hidden] {
+  display: none !important;
+}
+.dance-reader .reader-intro {
+  font: 500 clamp(15px, 1.2vw, 19px) / 1.47 system-ui;
+  margin: 0;
+  text-wrap: pretty;
+}
+.dance-reader .reader-nav,
+.dance-reader .reader-more {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+.dance-reader .reader-nav:empty {
+  display: none;
+}
+.dance-reader .reader-more {
+  justify-content: space-between;
+  margin-bottom: 0;
+}
+.dance-reader button,
+.dance-strip button {
+  background: #fff;
+  color: #285538;
+  border: 1px solid #a4b99d;
+  border-radius: 10px;
+  font: 700 14px/1.4 system-ui;
+  padding: 7px 9px;
+  cursor: pointer;
+}
+.dance-reader .reader-nav button {
+  flex: auto;
+  padding-inline: 4px;
+}
+.dance-reader button[aria-pressed='true'],
+.dance-reader .reader-more button:last-child:not(:disabled) {
+  background: #306044;
+  border-color: #305b3a;
+  color: white;
+}
+.dance-reader button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.dance-reader button:enabled:hover,
+.dance-strip button:hover {
+  box-shadow: inset 0 0 0 2px #db9933;
+}
+.dance-reader .reader-part {
+  margin-top: 9px;
+}
+.dance-reader .reader-part h3,
+#taskScore h3 {
+  font: 750 17px/1.45 system-ui;
+  color: #22553d;
+  margin: 7px 0;
+}
+.dance-reader .reader-camera {
+  padding: 6px 9px;
+  background: #ffedbf;
+  color: #643b0e;
+  font: inherit;
+  font-weight: 700;
+  margin: 4px 0;
+  border-radius: 8px;
+}
+.reader-beat {
+  display: grid;
+  grid-template-columns: 3.35em 1fr;
+  align-items: baseline;
+  gap: 6px;
+  padding: 6px 0;
+  border-top: 1px solid #dedbcc;
+}
+.reader-beat b {
+  text-align: center;
+  background: #dfeddb;
+  color: #254f39;
+  border-radius: 6px;
+  font-size: 0.92em;
+  white-space: nowrap;
+}
+.dance-course #taskPage .stage-example #taskStage {
+  display: block;
+  max-width: min(100%, clamp(270px, 52dvh, 530px));
+  margin: 0 auto 10px;
+}
+.dance-course #taskPage .stage-example .performance {
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  width: 100%;
+}
+.dance-course #taskPage .stage-example .performance svg {
+  width: 100%;
+  height: auto;
+}
+.dance-strip {
+  display: flex;
+  gap: 6px;
+  margin: 6px 0 12px;
+  flex-wrap: wrap;
+}
+.dance-strip button {
+  flex: 1 0 98px;
+  max-width: 230px;
+  padding: 3px;
+}
+.dance-strip img {
+  display: block;
+  width: 100%;
+  border-radius: 7px;
+  margin-bottom: 3px;
+}
+.dance-course .task-frame .pilot-brief .task-frame-body {
+  display: block;
+}
+.dance-course .task-frame .task-reading {
+  min-width: 0;
+}
+@media (max-width: 1050px) {
+  .dance-course .pilot-brief .pilot-instructions {
+    padding: 9px;
+  }
+  .dance-reader .reader-nav button {
+    font-size: 13px;
+  }
+}
+
+.dance-reader .reader-intro div + div {
+  margin-top: 4px;
+}
+.dance-reader .reader-beat span {
+  font-weight: 550;
+  text-wrap: pretty;
+}
+.dance-reader .reader-nav {
+  position: sticky;
+  top: 0;
+  padding: 4px 0;
+  background: #fbf8ef;
+  z-index: 1;
+}
+.dance-reader .reader-nav button {
+  white-space: nowrap;
+}
+.dance-course .pilot-brief .task-frame-body .task-story {
+  margin-bottom: 4px;
+}
+.dance-course .pilot-brief .task-frame-body .pilot-instructions {
+  margin-top: 6px;
+}
+.dance-course .pilot-brief .reader-nav {
+  margin: 5px 0;
+}
+.dance-course .pilot-brief .reader-part {
+  margin-top: 2px;
+}
+.dance-course .pilot-brief .reader-beat {
+  padding: 4px 0;
+}
+@media (max-height: 780px) and (min-width: 600px) {
+  .dance-course .pilot-brief .reader-beat {
+    font-size: 15px;
+  }
+  .dance-course .pilot-brief .reader-intro {
+    font-size: 15px;
+  }
+}
+
+.formation-caption {
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  border-radius: 14px;
+  color: white;
+  background: #242055dd;
+  padding: 3px 11px;
+  font: 700 14px system-ui;
+}

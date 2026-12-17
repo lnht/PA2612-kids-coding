@@ -1,0 +1,98 @@
+import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+import { apply, initial, judge, names } from './src/world.mjs';
+import { shutterIndex, takeShot } from './src/festival.mjs';
+const levels = JSON.parse(readFileSync(new URL('./src/festival.json', import.meta.url))).map((l) => ({
+  ...l,
+  actors: ['M', 'P', l.number === 9 ? '摄影师' : 'D'],
+}));
+const by = (n) => levels.find((l) => l.number === n);
+function run(l, rows, photo = true) {
+  const s = initial(l);
+  let execution = { ok: true };
+  for (const row of rows) {
+    execution = apply(s, row, []);
+    if (!execution.ok) break;
+    const f = s.frames.at(-1);
+    if (photo && l.manual && shutterIndex(l, f) >= 0) assert(takeShot(s, f));
+  }
+  return { ...judge(s, execution), s };
+}
+const rows = (l) => l.model[0].map((_, i) => l.model.map((a) => a[i]));
+const results = [];
+for (const l of levels) {
+  const script = rows(l);
+  assert.equal(run(l, script).ok, true, l.id);
+  for (const [i, seed] of l.seeds.entries()) {
+    let j = 0;
+    for (const k of l.model[i]) if (k === seed[j]) j++;
+    assert.equal(j, seed.length);
+    if (i >= l.fixed) assert(l.hint.includes(l.model[i].map((a) => names[a]).join(' → ')));
+    const short = rows(l);
+    short.at(-1)[i] = undefined;
+    assert.equal(run(l, short).ok, false);
+  }
+  assert(!run(l, script.slice(1)).ok);
+  assert(!run(l, [...script, script[0]]).ok);
+  if (l.manual) {
+    const { s, ok } = run(l, script, false);
+    assert.equal(ok, false);
+    assert(!takeShot(s, s.frames[l.number === 11 ? 5 : 6]));
+    assert(!Object.keys(s.album).length);
+    if (l.number === 16) {
+      assert(takeShot(s, s.frames.at(-1)));
+      assert(!judge(s, { ok: true }).ok);
+    }
+  }
+  // Rebuild every admissible action row by row. Prefixes with a local error cannot win.
+  let solutions = 0,
+    visited = 0;
+  const choices = l.roles.map((role, i) =>
+    i < l.fixed ? null : role === 'o' ? ['snap', 'rest'] : l.actions.filter((k) => k !== 'snap'),
+  );
+  const product = (sets) =>
+    sets.reduce((a, ks) => a.flatMap((prefix) => ks.map((k) => [...prefix, k])), [[]]);
+  const opts = script.map((_, beat) => product(choices.map((keys, i) => keys || [l.seeds[i][beat]])));
+  const s = initial(l);
+  function visit(k) {
+    if (k === l.beats) {
+      const actual = run(
+        l,
+        s.frames.map((f) => f.actions),
+      );
+      if (actual.ok) solutions++;
+      return;
+    }
+    for (const row of opts[k]) {
+      visited++;
+      const r = apply(s, row, []);
+      if (!r.ok) continue;
+      if (!s.frames.at(-1).problem) visit(k + 1);
+      s.frames.pop();
+    }
+  }
+  visit(0);
+  results.push(solutions);
+  console.log(l.id, solutions, 'solutions', visited, 'rows');
+}
+assert.deepEqual(results, [1, 4, 4, 8, 2, 8]);
+const t = by(10),
+  duo = by(11),
+  trio = by(14);
+for (const [l, bad] of [
+  [t, ['right', 'left']],
+  [t, ['swap', 'swap']],
+  [t, ['left', 'rest']],
+  [duo, ['highfive', 'highfive']],
+  [trio, ['swap', 'wave', 'swap']],
+]) {
+  const r = run(l, [bad]);
+  assert(!r.ok);
+  assert.deepEqual(r.s.frames[0].pos, r.s.frames[0].from);
+}
+const illegal = rows(by(9));
+illegal[0][0] = 'snap';
+assert(!run(by(9), illegal).ok);
+console.log(
+  'PASS solutions, starter subsequences, help, collision safety, wrong lane, missed shots and length guards',
+);

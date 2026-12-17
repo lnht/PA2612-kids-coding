@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100" role="img" aria-label="森林劲舞团"><defs><linearGradient id="leaf" x2="0" y2="1"><stop stop-color="#31c77e"/><stop offset="1" stop-color="#008268"/></linearGradient><linearGradient id="tangerine" x2="0" y2="1"><stop stop-color="#ffce35"/><stop offset="1" stop-color="#f06a15"/></linearGradient></defs>
+<g stroke-linecap="round" stroke-linejoin="round">
+<path fill="#145547" d="M50 26Q36 7 13 16Q19 43 45 41L38 62C24 55 6 62 5 77C5 98 39 98 48 79L61 42Q75 54 90 37Q67 35 76 11Q58 10 50 26Z"/>
+<path fill="url(#leaf)" d="M49 32Q41 7 12 10Q18 37 44 36L29 22L50 31Q53 3 84 4Q80 34 57 33L69 17Z"/>
+<path fill="url(#leaf)" d="M48 29L57 27Q62 39 88 32Q81 51 56 37L45 73Q40 91 20 87C1 83 7 56 34 60L39 62Z"/>
+<path fill="#a2ef68" d="M17 13Q35 11 44 23Q34 17 20 18ZM57 20Q67 9 78 8L71 9Q65 8 57 20"/>
+<ellipse cx="26" cy="73" rx="13" ry="9" transform="rotate(-24 26 73)" fill="#ffda44"/>
+<path d="M69 54Q77 64 90 58M64 65Q77 79 91 71" fill="none" stroke="#f49520" stroke-width="5"/>
+<path d="M87 10Q88 20 98 21Q88 23 87 32Q85 23 76 21Q85 19 87 10" fill="#ffb008"/>
+<circle cx="12" cy="46" r="5" fill="#ff8b32"/></g></svg>
