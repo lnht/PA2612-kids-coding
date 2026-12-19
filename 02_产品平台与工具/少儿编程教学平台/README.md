@@ -1,5 +1,11 @@
 # 少儿编程教学平台
 
+## V1.4.6 · 家长宝典与正在学习提示
+
+[家长使用方法](../../01_wiki/开发者指南/孩子正在玩哪一关，怎样打开家长宝典-V1.4.6.md) · [装配](build/parent-handbook.py) · [合成家庭测试](tests/parent-handbook.cjs) · [活动过期测试](tests/playing.cjs)
+
+在本目录运行 `python3 build/parent-handbook.py 新输出目录`，需要另备 V1.4.5 在役应用目录和四份版本固定的宝典。使用 Node 26 和 Playwright，执行 `node tests/playing.cjs` 与 `node tests/parent-handbook.cjs 新输出目录/PA2612-online-V1.4.6`。可通过 PWAY 和 CHROME 指定模块与浏览器路径。在线版使用 HTTPS 和单进程，开启过程记录时显示活动提示。课程包与数据库结构不变。
+
 **V1.4.3 家长说明** · [第 2 课《森林劲舞团》](../../01_wiki/课程设计/第2课森林劲舞团家长说明-V1.0.0.html) · [第 3 课《星光印刷坊》](../../01_wiki/课程设计/第3课星光印刷坊家长说明-V1.7.1.html)。可直接下载阅读。[增量构建](build/parent-guides.cjs)和[合成家庭测试](tests/parent-guides.cjs)使用 Node 26，需另备固定的 V1.4.1 应用目录，公开仓库未附该部署包。
 
 [加入《森林劲舞团》的五课家庭学习站](../../04_官方课程工程/BP-I02-指挥跳舞/online/README-V0.7.1.md) · [逐关说明](../../01_wiki/课程设计/森林劲舞团课程设计-V0.7.1.md)
