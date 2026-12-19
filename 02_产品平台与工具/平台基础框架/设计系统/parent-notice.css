@@ -1,0 +1,6 @@
+/* 家长端非阻断提醒。色值沿用设计系统附录 A.1 的家长提示。 */
+:root {
+  --pa-notice-surface: #fff6e0;
+  --pa-notice-border: #e8c97a;
+  --pa-notice-ink: #7a4e1d;
+}

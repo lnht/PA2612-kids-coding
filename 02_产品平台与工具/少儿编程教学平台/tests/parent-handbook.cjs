@@ -48,6 +48,8 @@ async function test(){
   const playing=async()=> (await parent.api('/api/playing')).playing;
   await parent.goto(url+'/family.html');
   await parent.waitForSelector('#playing',{state:'attached'});
+  if(process.argv.includes('--notice'))
+    assert.equal(await parent.locator('#playing').evaluate(el=>el.offsetHeight),0);
   assert.deepEqual(await playing(),[]);
   const first=await client('testParent','learn');
   await first.api('/api/start',{child:kids[0].id});
@@ -58,14 +60,20 @@ async function test(){
     const sent=p.waitForResponse(r=>r.url()===url+'/api/playing'&&r.request().postDataJSON().live);
     await p.goto(url+'/'+route);assert.equal((await sent).status(),200);
   };
+  if(process.argv.includes('--notice')) await parent.focus('#pa-account');
   await go(first,'bp-i01.html#map');
   await parent.waitForSelector(aa);
   assert.equal(await parent.locator(aa+' a').count(),1);
   assert.match(await parent.innerText(aa),/课程地图/);
+  if(process.argv.includes('--notice')) assert.equal(await parent.evaluate(()=>document.activeElement.id),'pa-account');
   await first.evaluate(()=>location.hash='twin/code');
   await go(second,'bp-i02.html#snapshots');
   await parent.waitForSelector(bb+' .now-level');
   await parent.waitForSelector(aa+' .now-level');
+  if(process.argv.includes('--notice')) {
+    assert.equal(await parent.evaluate(()=>document.activeElement.id),'pa-account');
+    console.log('PASS focus retained on appearance and level update');
+  }
   assert.equal(await parent.locator(aa+' .now-level').getAttribute('href'),'/family.bp-i01.html#l11');
   assert.equal(await parent.locator(bb+' .now-level').getAttribute('href'),'/family.bp-i02.html#l08');
   assert.deepEqual((await other.api('/api/playing')).playing,[]);
@@ -78,10 +86,33 @@ async function test(){
     await parent.setViewportSize({width,height:844});
     assert(await parent.evaluate(()=>document.documentElement.scrollWidth<=innerWidth &&
       [...document.querySelectorAll('#playing a,#playing button')].every(el=>el.offsetHeight>=44&&el.getBoundingClientRect().right<=innerWidth)));
+    if(process.argv.includes('--notice')){
+      assert(await parent.locator('#playing a,#playing button').evaluateAll(items=>items.every(el=>el.offsetWidth>=44&&el.offsetHeight>=44)));
+      const colors=await parent.locator('#playing [data-playing]').evaluateAll(rows=>rows.map(row=>{
+        const style=getComputedStyle(row);
+        const child=s=>getComputedStyle(row.querySelector(s));
+        return [style.backgroundColor,style.borderTopColor,style.color,child('.now-place').color,
+          child('.now-close').color,child('.now-level').backgroundColor,child('.now-level').color];
+      }));
+      const ink='rgb(122, 78, 29)';
+      assert.equal(colors.length,2);
+      for(const row of colors) assert.deepEqual(row,['rgb(255, 246, 224)','rgb(232, 201, 122)',ink,ink,ink,
+        'rgb(30, 101, 69)','rgb(255, 255, 255)']);
+    }
     if(process.env.PA_SHOTS)await parent.screenshot({path:path.join(process.env.PA_SHOTS,'two-'+width+'.png')});
   }
   console.log('PASS two children, map, exact stable IDs, permissions, five widths');
-  await parent.click(aa+' .now-close');
+  if(process.argv.includes('--notice')){
+    await parent.focus(aa+' .now-level');
+    await parent.keyboard.press('Tab');
+    assert(await parent.locator(aa+' .now-close').evaluate(el=>{
+      const style=getComputedStyle(el);
+      return document.activeElement===el && style.outlineWidth==='2px' &&
+        style.outlineColor==='rgb(122, 78, 29)' && el.getAttribute('aria-label').includes('小鹿');
+    }));
+    await parent.keyboard.press('Enter');
+    console.log('PASS notice palette, touch targets, empty layout, keyboard focus and activation');
+  } else await parent.click(aa+' .now-close');
   await parent.waitForSelector(aa,{state:'detached'});
   await parent.click(bb+' .now-level');
   await parent.waitForSelector('#l08[data-level-id="snapshots"]');
@@ -142,7 +173,8 @@ async function test(){
     await parent.click('a[href="/family.html#'+course+'"]');
     await parent.click('#back');
   }
-  console.log('PASS 60 links, four guide pages, titles, images, anchors, auth');
+  const linkCount = Object.values(catalog).slice(0,4).reduce((sum,c)=>sum+Object.keys(c.awards).length,0);
+  console.log('PASS',linkCount,'links, four guide pages, titles, images, anchors, auth');
   const tab=await first.context().newPage();
   await go(tab,'bp-i03.html#bow/code');
   await parent.waitForSelector(aa+' a[href="/family.bp-i03.html#l08"]');
@@ -156,7 +188,14 @@ async function test(){
   assert.match(await parent.innerText('.summary h1'),/机器人厨房/);
   await first.api('/api/logout',{});
   assert.deepEqual(await playing(),[]);
-  await go(second,'bp-i04.html#b01');
+  if (Object.hasOwn(catalog['bp-i04'].awards,'b17')) {
+    await go(second,'bp-i04.html#b17');
+    await parent.click(bb+' a[href="/family.bp-i04.html#l17"]');
+    await parent.waitForSelector('#l17[data-level-id=b17]');
+    assert.equal(new URL(parent.url()).hash,'#l17');
+    await parent.click('a[href="/family.html#bp-i04"]');
+    console.log('PASS live band b17 and return');
+  } else await go(second,'bp-i04.html#b01');
   await parent.waitForSelector(bb+' .now-level');
   await admin.api('/api/admin',{action:'course',course:'bp-i04',stage:'off',scope:'off',audience:[],rev:0});
   assert.deepEqual(await playing(),[]);

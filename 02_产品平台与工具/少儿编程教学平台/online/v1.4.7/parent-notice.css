@@ -1,0 +1,13 @@
+/* 主次按钮沿用家长端的操作色。 */
+#playing [data-playing] {
+  background-color: var(--pa-notice-surface);
+  border-color: var(--pa-notice-border);
+  color: var(--pa-notice-ink);
+}
+#playing .now-place,
+#playing .now-close { color: inherit; }
+#playing .now-close:hover { background-color: #fff; }
+#playing :is(button, a):focus-visible {
+  outline: 2px solid var(--pa-notice-ink);
+  outline-offset: 2px;
+}
