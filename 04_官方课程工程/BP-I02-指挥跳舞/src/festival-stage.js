@@ -27,13 +27,14 @@ function renderer(svg, level) {
     const center = (x(pos[0]) + x(pos[1])) / 2;
     spark.setAttribute('transform', 'translate(' + center + ' 231)');
     spark.setAttribute('opacity', contact ? Math.max(0, e * 5 - 4) : 0);
-    glint.setAttribute('opacity', level.number === 9 && photo ? Math.max(0, 1 - Math.abs(t - 0.63) * 3) : 0);
+    glint.setAttribute('opacity', level.roles.includes('o') && photo ? Math.max(0, 1 - Math.abs(t - 0.63) * 3) : 0);
     const back = crossing ? pos.findIndex((p, i) => p < from[i]) : -1;
     if (back >= 0 && people[back].previousElementSibling?.hasAttribute('data-actor'))
       svg.insertBefore(people[back], $(svg, '[data-actor]'));
+    const wide = back >= 0 && from[back] - pos[back] === 2;
     people.forEach((g, i) => {
       const moving = pos[i] !== from[i],
-        arc = crossing && moving ? Math.sin(t * Math.PI) : 0;
+        arc = crossing && (moving || wide) ? Math.sin(t * Math.PI) : 0;
       const face = pos[i] < pos[1 - i] ? 1 : -1;
       const reach = actions[i] === 'highfive' ? e : 0;
       const foot = x(from[i]) + (pos[i] - from[i]) * 176 * t;
@@ -41,8 +42,11 @@ function renderer(svg, level) {
       if (actions[i] === 'swap' && !moving) cx += e * (pos[i] === 0 ? 13 : -13);
       pose(g, moving ? (pos[i] < from[i] ? 'left' : 'right') : actions[i], cx, e, t);
       if (arc) {
-        const y = 290 + (i === back ? -142 : 16) * arc;
-        const scale = [0.99, 1.14, 1.19][i] * (1 + (i === back ? -0.31 : -0.07) * arc);
+        // Give each dancer a separate depth when both cross the centre mark.
+        const lift = wide ? (!moving ? -73 : i === back ? -177 : 17) : i === back ? -142 : 16;
+        const shrink = wide ? (!moving ? 0.43 : i === back ? 0.51 : 0.45) : i === back ? 0.31 : 0.07;
+        const y = 290 + lift * arc;
+        const scale = [0.99, 1.14, 1.19][i] * (1 - shrink * arc);
         g.setAttribute('transform', `translate(${cx} ${y}) scale(${scale})`);
       }
       if (reach) {
@@ -53,7 +57,7 @@ function renderer(svg, level) {
         );
       }
       labels[i].setAttribute('transform', 'translate(' + foot + ' 307)');
-      labels[i].setAttribute('opacity', 1 - arc * arc);
+      labels[i].setAttribute('opacity', wide ? Math.max(0, 1 - 2.6 * arc) : 1 - arc * arc);
     });
   };
 }
@@ -67,7 +71,24 @@ export function exampleFrames(l) {
     );
   return s.frames;
 }
-export function mountFestival(host, l, review, zoom, fire) {
+function swapArrow(svg) {
+  svg.insertAdjacentHTML('beforeend',
+    '<g data-swap-arrow fill="none" stroke-linejoin="round" stroke-linecap="round" pointer-events="none">' +
+    '<path stroke="#29204c" stroke-width="18"/><path stroke="#ffeb82" stroke-width="9"/></g>');
+  const arrow = $(svg, '[data-swap-arrow]');
+  const spots = [0, 1, 2];
+  return function update(frame) {
+    const pos = frame?.pos;
+    arrow.setAttribute('visibility', frame?.crossing ? 'visible' : 'hidden');
+    if (!frame?.crossing) return;
+    const [a, b] = spots.filter(p => frame.from.indexOf(p) !== pos.indexOf(p)).map(p => 144 + p * 176);
+    const d = 'M' + a + ' 53 Q' + (a+b)/2 + ' 7 ' + b + ' 53 M' + (a+12) + ' 30 L' + a +
+      ' 53 l27 6 M' + (b-12) + ' 30 L' + b + ' 53 l-27 6';
+    for (const path of arrow.children) path.setAttribute('d', d);
+  };
+
+}
+export function mountFestival(host, l, review, zoom, fire, previewPlaces) {
   const roles = l.roles.filter((r) => r !== 'o'),
     art = stage(roles, l.actors, l.task.intro.includes('号位'));
   const examples = exampleFrames(l);
@@ -81,6 +102,7 @@ export function mountFestival(host, l, review, zoom, fire) {
     dots = $(host, '.beats'),
     gallery = $(host, '.shots');
   svg.setAttribute('role', 'img');
+  const pointSwap = previewPlaces ? swapArrow(svg) : null;
   const detached = document.createElement('div');
   detached.innerHTML = art;
   const clone = $(detached, 'svg'),
@@ -92,9 +114,10 @@ export function mountFestival(host, l, review, zoom, fire) {
     }
     return frame.picture;
   }
-  const targetFrames = { 9: [3, 7], 10: [4, 8], 11: [6], 14: [4, 5], 16: [7, 12] }[l.number].map(
+  const targetFrames = { 6: [2, 3], 8: [3, 5], 12: [3,8], 13: [6,7], 15: [9], 9: [3, 7], 10: [4, 8], 11: [6], 14: [4, 5], 16: [7, 12] }[l.number].map(
     (n) => examples[n - 1],
   );
+  if (!l.targets.length) gallery.style.display = "none";
   const cards = l.targets.map((text, i) => {
     const card = document.createElement('button');
     card.type = 'button';
@@ -142,25 +165,25 @@ export function mountFestival(host, l, review, zoom, fire) {
         card.displayed = shot;
         img.src = snapshot(shot || targetFrames[i]);
         img.alt = shot ? shot.caption : l.targets[i];
-        card.dataset.state = shot ? (wrong ? 'miss' : 'hit') : '';
+        // An automatic snapshot records the dance, not a verdict on that beat.
+        const automatic = l.number === 14;
+        card.dataset.state = shot ? (automatic ? 'snapshot' : wrong ? 'miss' : 'hit') : '';
         $(card, 'strong').textContent = shot
-          ? (wrong ? '再试试' : '✓') + ' · 第' + shot.beat + '拍'
+          ? (automatic ? '自动拍照' : wrong ? '再试试' : '✓') + ' · 第' + shot.beat + '拍'
           : l.targets[i];
         card.onclick = () => (shot && review ? review(shot) : zoom(img));
       }
     });
   }
-  const control = document.createElement('button');
-  control.className = 'view-list';
-  control.textContent = '看舞谱';
   const label = document.createElement('span');
-  line.append(label, control);
+  line.append(label);
   let preview;
   const placeLabel = document.createElement('span');
   placeLabel.className = 'formation-caption';
   if (!review && l.task.intro.includes('号位')) $(host, '.performance').append(placeLabel);
   function illustrate(root, index) {
     if (placeLabel.isConnected) {
+      if (l.swapRule) gallery.style.display = index <= 0 || (l.number === 16 && index === 2) ? 'none' : '';
       const n = l.task.parts[Math.max(index, 0)].beats[0].n;
       const pos = examples[n - 1].from;
       const caption = n === 1 ? '开场站位' : '示例 · 第' + n + '拍开始前';
@@ -187,14 +210,21 @@ export function mountFestival(host, l, review, zoom, fire) {
     placeLabel.hidden = !!current;
     const n = current?.beat || 0;
     const part = l.parts.find(([end]) => end >= Math.max(1, n));
-    label.textContent = n ? part[1] : l.short;
+    pointSwap?.(current);
+    label.textContent = current?.before ? '第' + n + '拍开始前' : n ? part[1] : l.short;
     buttons.forEach((b, i) => {
       const f = frames.find((x) => x.beat === i + 1);
       b.dataset.state = n === i + 1 ? 'here' : f ? 'past' : '';
-      b.classList.toggle('camera', !!f?.photo);
+      b.classList.toggle('camera', !!f?.photo && l.number !== 14);
       if (review) {
-        b.disabled = !f;
-        b.onclick = f ? () => review(f) : null;
+        const canPreview = previewPlaces && !frames.length && (!current || current.before);
+        b.disabled = !f && !canPreview;
+        b.onclick = f ? () => review(f) : canPreview ? () => previewPlaces(i + 1) : null;
+        if (previewPlaces) {
+          const name = canPreview ? '看第' + (i+1) + '拍开始前的站位' : '回看第' + (i+1) + '拍';
+          b.title = name;
+          b.setAttribute('aria-label', name);
+        }
       }
     });
     svg.setAttribute(
@@ -225,7 +255,6 @@ export function mountFestival(host, l, review, zoom, fire) {
     draw,
     illustrate,
     album,
-    control,
     dispose() {
       cancelAnimationFrame(anim);
       host.replaceChildren();

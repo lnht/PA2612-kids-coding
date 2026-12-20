@@ -62,7 +62,7 @@ const manage = (...args) =>
         await p.locator('#chooser .kid').filter({ hasText: who }).first().click();
       await p.waitForSelector('#summary');
       await p.waitForSelector('[data-href="bp-i02.html"]');
-      assert.equal(await p.locator('#list .game').count(), 5);
+      assert.equal(await p.locator('#list .game').count(), 6);
       return p;
     };
     const p = await learn();
@@ -99,7 +99,7 @@ const manage = (...args) =>
       );
     });
     const other = await learn();
-    assert.match(await other.innerText('[data-href="bp-i02.html"]'), /1\s*\/\s*14/);
+    assert.match(await other.innerText('[data-href="bp-i02.html"]'), /1\s*\/\s*16/);
     await other.goto(url + '/bp-i02.html#entrance/code');
     await other.click('.name-cast .primary');
     await other.waitForSelector('#ws .blocklyBlockCanvas .dance_clap .dance_jump');
@@ -147,11 +147,59 @@ const manage = (...args) =>
     );
     assert.equal(childAdded, 200);
     const sibling = await learn('云朵');
-    assert.match(await sibling.innerText('[data-href="bp-i02.html"]'), /0\s*\/\s*14/);
+    assert.match(await sibling.innerText('[data-href="bp-i02.html"]'), /0\s*\/\s*16/);
     await sibling.goto(url + '/bp-i02.html#entrance/code');
     await sibling.click('.name-cast .primary');
     await sibling.waitForSelector('#ws .blocklyBlockCanvas .dance_jump .dance_clap');
-    console.log('PASS all 14 task mappings, isolated sibling score and program');
+    console.log('PASS all 16 task mappings, isolated sibling score and program');
+    const archiveDraft = await other.evaluate(async () => {
+      const headers = { 'X-PA-Tab': localStorage.getItem('pa.session'), 'Content-Type': 'application/json' };
+      const course = 'bp-i02';
+      const me = async () => (await fetch('/api/me',{headers})).json();
+      const { program } = (await me()).drafts.find(d => d.course === course && d.level === 'entrance');
+      const result = await fetch('/api/draft', {method:'POST',headers,body:JSON.stringify({
+        course,level:'missing',rev:0,format:1,program
+      })});
+      return [result.status,(await me()).drafts.some(d => d.course === course && ['missing','together'].includes(d.level))];
+    });
+    assert.deepEqual(archiveDraft,[200,false]);
+    for (const [oldKey,key] of Object.entries({missing:'together',shutter:'snapshots',wave:'ripple'})) {
+      await other.goto(url+'/bp-i02.html#'+oldKey);
+      await other.waitForFunction(t => document.querySelector('#taskTitle')?.innerText === t, dance[key].title);
+    }
+    console.log('PASS legacy draft upload isolated, three bookmarks redirected');
+    const upload = (rows, last) => other.evaluate(async ([rows, last]) => {
+      const api = async (route, body) => {
+        const r = await fetch('/api/' + route, {
+          headers: { 'X-PA-Tab': localStorage.getItem('pa.session'), 'Content-Type': 'application/json' },
+          ...(body ? { method: 'POST', body: JSON.stringify(body) } : {}),
+        });
+        if (!r.ok) throw Error(route + ' ' + r.status);
+        return r.json();
+      };
+      const course = 'bp-i02', phase = 'formal', me = await api('me');
+      await api('progress', {
+        rev: me.rev,
+        positions: last ? [{ course, level: last, phase, rev: me.versions[course] || 0 }] : [],
+        wins: Object.entries(rows).map(([level, stars]) => ({ course, phase, level, stars })),
+      });
+      const after = await api('me');
+      return [after.last[course], Object.fromEntries(after.wins.map(w => [w.level, w.stars]))];
+    }, [rows, last]);
+    const legacy = { missing: 1, shutter: 1, wave: 1, partners: 1, concert: 1 };
+    assert.deepEqual(await upload(legacy, 'missing'), ['together', {entrance:1, partners:1, concert:1}]);
+    const checkCard = async stars => {
+      const home = await learn();
+      const card = await home.innerText('[data-href="bp-i02.html"]');
+      assert.match(card, /3\s*\/\s*16/);
+      assert.match(card, new RegExp(stars + '\\s*/\\s*25'));
+      await home.close();
+    };
+    await checkCard(3);
+    for (const request of [{partners:2,concert:3},{partners:2,concert:3},legacy])
+      assert.deepEqual((await upload(request))[1], { entrance:1, partners:2, concert:3 });
+    await checkCard(6);
+    console.log('PASS archived IDs, resume mapping, retained stars, top-up and delayed duplicate');
     assert.deepEqual(errors, []);
     console.log(
       'PASS home, signed-in lesson, real drag, attempt, star, second browser draft and family report',

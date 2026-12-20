@@ -64,4 +64,4 @@ else if (key === 'wiki') {
       );
   }
 } else if (key) console.log(plain(description(key, actors)));
-else console.log('PASS 16 designs, 14 playable, 19 distinct tasks');
+else { assert.equal(active.size, 16); console.log('PASS 16 playable, 3 archived tasks'); }

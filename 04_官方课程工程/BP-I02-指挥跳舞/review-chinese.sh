@@ -18,21 +18,20 @@ case "${1:-all}" in
   blind) blind "${2:?task id}";;
   all)
     node check-tasks.mjs
-    for id in $(node check-tasks.mjs list); do
+    for id in {1..16}; do
       echo "=== $id ==="
       blind "$id"
     done
-    node verify-tasks.cjs "${TRIAL_FOLDER:-dist/V0.7.1/少儿编程教学平台}"
+    node verify-tasks.cjs "${TRIAL_FOLDER:-online}"
     bash review-chinese.sh rules
     ;;
   rules)
     node check-tasks.mjs
     {
-      echo '只读下文，无工具。现在做第三轮核对。06、08、12 的新题与13、15只按设计检查，旧题 missing、shutter、wave 与其余11关按实际程序检查。以每关任务说明为独立题面，对照下方程序判定与设计参考，查找题面漏说的强制要求、多解被限制、时机顺序歧义。另分列中文流畅度、精确性问题。只报可定位的问题，区分旧题和新版设计，最多800字。'
-      node check-tasks.mjs wiki
-      cat src/festival.mjs src/trials.mjs src/world.mjs
-      node -e 'const current=new Map([...require("./src/levels.json").levels,...require("./src/trials.json"),...require("./src/festival.json")].map(l=>[l.number,l])); for (const {id,number,roles,beats,actions,fixed,seeds,model,hint} of current.values())console.log(JSON.stringify({id,number,roles,beats,actions,fixed,seeds,model,hint}))'
-      cat ../../01_wiki/课程设计/森林劲舞团课程设计-V0.7.1.md
+      echo '只审以下16关现行任务正文，逐拍核对程序判定与参考解，重点检查必做内容未写、多解被拒、理解歧义。另列中文自然流畅度、表意精确性。分开报告阻断与建议，标明具体关号与原句，限900字。'
+      for id in {1..16}; do echo "关 $id"; node check-tasks.mjs "$id"; done
+      cat src/festival.mjs src/world.mjs
+      node -e 'for(const l of [...require("./src/levels.json").levels.slice(0,5),...require("./src/festival.json")])console.log(JSON.stringify(l))'
     } | review
     ;;
   *) echo 'review-chinese.sh [all | blind ID | rules]' >&2; exit 2;;

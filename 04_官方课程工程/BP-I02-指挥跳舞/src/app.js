@@ -40,20 +40,16 @@ import {
 import { programLane } from '../../../02_产品平台与工具/平台基础框架/课程框架/green-course.js';
 import { nameCast, validNames } from './actors.js';
 import config from './levels.json';
-import trials from './trials.json';
+import awards from './awards.json';
 import festival from './festival.json';
 import { playable, plain } from './tasks.mjs';
 import { readTask } from './task-reader.js';
 import { mountFestival, exampleFrames } from './festival-stage.js';
 import { takeShot, cueIndex } from './festival.mjs';
 import { mountDuo } from './duo-stage.js';
-const courseLevels = [...config.levels, ...festival.filter((l) => l.number > 12)].map((l) => {
-  const updated = festival.find((t) => t.number === l.number);
-  if (updated) return updated;
-  const trial = trials.find((t) => t.number === l.number);
-  return trial ? { ...trial, cadence: l.beats } : l;
-});
+const courseLevels = [...config.levels.slice(0,5), ...festival].sort((a,b)=>a.number-b.number);
 import { initial, apply, judge, names } from './world.mjs';
+import { createRunView } from './run-view.js';
 import { glyph } from './action-icons.js';
 import { portraits, castPhoto, photographer } from './art.js';
 import { mountStage } from './stage.js';
@@ -79,7 +75,7 @@ function lessons() {
       goal: plain(playable(l, actors)),
       story: fill(l.story),
       hint: fill(l.hint),
-      stars: 1,
+      ...awards[l.id],
       mapIcon: l.roles.includes('o') ? photographer : portraits[l.roles.length - 1],
     })),
   );
@@ -97,7 +93,7 @@ function rename(index) {
     index,
   );
 }
-const stars = (id) => (saved.stars[id] === 1 ? 1 : 0);
+const stars = (id) => (Number.isInteger(saved.stars[id]) ? Math.min(awards[id].stars, Math.max(0,saved.stars[id])) : 0);
 const total = () => levels.reduce((sum, l) => sum + stars(l.id), 0);
 const type = (key) => 'dance_' + key;
 const describe = registerBlocks([
@@ -127,6 +123,14 @@ speed.type = 'button';
 speed.setAttribute('aria-pressed', 'false');
 speed.textContent = '慢速';
 $('.result-header').append(speed);
+const record = createRunView(result, { modal, pause, inspect(entry, segment) {
+  if (segment && entry.frame) {
+    pause();
+    stage.draw([],entry.frame);
+    light(entry.frame.id);
+  } else if (entry.frame) review(entry.frame);
+  else { pause(); light(entry.ids); }
+} });
 let slow = false;
 speed.onclick = () => {
   slow = !slow;
@@ -223,7 +227,10 @@ function persist() {
 function status(state, label, msg) {
   $('#runStatus').dataset.state = state;
   $('#ptrLabel').textContent = label;
-  result.textContent = msg;
+  if (msg !== undefined) {
+    record.clear();
+    result.textContent = msg;
+  }
 }
 function stop() {
   clearTimeout(timer);
@@ -331,6 +338,31 @@ function readStacks() {
   });
   return rows;
 }
+// Read the child's stacks up to, but never including, the requested beat.
+function previewPlaces(beat) {
+  if (playing || runner || rehearsal || !level.swapRule) return;
+  const rows = readStacks();
+  const draft = initial(level);
+  let before = beat, message;
+  for (let i = 0; i < beat - 1; i++) {
+    const outcome = apply(draft, rows[i].map(b => b?.key), []);
+    if (!outcome.ok) {
+      before = i + 1;
+      message = outcome.message;
+      break;
+    }
+  }
+  const pos = draft.frames.at(-1)?.pos || [0, 1, 2];
+  const row = rows[before - 1];
+  const ids = row.map(b => b?.id);
+  light(ids.every(Boolean) ? ids : null);
+  document.querySelectorAll('#beatRail span').forEach((el, i) => el.classList.toggle('now', i === before - 1));
+  viewed = undefined;
+  stage.draw([], { beat: before, before: true, pos, from: pos, actions: pos.map(() => 'rest'),
+    caption: '第' + before + '拍前，' + pos.map((_, p) => level.actors[pos.indexOf(p)] + '站' + (p + 1) + '号位').join('，') });
+  status('idle', '预览 · 第' + before + '拍前', message || '第' + before + '拍开始前，从左到右是' +
+    pos.map((_, p) => level.actors[pos.indexOf(p)]).join('、') + '。');
+}
 function syncPhotos() {
   if (!stage?.album) return;
   const live = !!runner && !rehearsal && viewed && viewed === scene.frames.at(-1);
@@ -343,14 +375,18 @@ function fire() {
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
     $('#stage svg').animate([{ filter: 'brightness(1.65)' }, { filter: 'brightness(1)' }], { duration: 240 });
   syncPhotos();
-  result.textContent = hit ? '拍到了！' : '再看看照片，和目标一样吗？';
+  if (!hit) viewed.missedShot = true;
+  record.update(scene);
   if (finalBeat && hit) finish({ ok: true });
 }
-function endPractice(message, success) {
+let practiceRecord;
+function endPractice(success, outcome = {ok:true}) {
   rehearsal = false;
   stop();
   runner = null;
-  status(success ? 'passed' : 'failed', success ? '排练成功' : '再练一次', message);
+  status(success ? 'passed' : 'failed', success ? '排练成功' : '再练一次');
+  record.update(practiceRecord.sample,outcome,practiceRecord.segment);
+  practiceRecord = null;
   run.innerHTML = icon('play') + ' 运行全部';
 }
 function practice(j) {
@@ -366,6 +402,7 @@ function practice(j) {
   // Rehearse from the required entrance formation, without mutating or awarding the real performance.
   const sample = initial(level);
   sample.frames = exampleFrames(level).slice(0, start);
+  practiceRecord = {sample,segment:{start,end}};
   const button = $('#btnRun');
   playing = true;
   button.innerHTML = icon('pause') + ' 停止排练';
@@ -373,7 +410,7 @@ function practice(j) {
   stage.album([], {}, false);
   let k = start;
   function tick() {
-    if (k === end) return endPractice('这段排好啦！演出时再点「运行全部」。', true);
+    if (k === end) return endPractice(true);
     const row = rows[k++],
       ids = row.map((x) => x?.id);
     const outcome = apply(
@@ -382,7 +419,7 @@ function practice(j) {
       ids,
     );
     light(ids);
-    if (!outcome.ok) return endPractice(outcome.message, false);
+    if (!outcome.ok) return endPractice(false,outcome);
     const f = sample.frames.at(-1);
     viewed = f;
     stage.draw([], f, slow ? 700 : 400);
@@ -391,24 +428,12 @@ function practice(j) {
       { name: 'beat', gain: 0.4 },
       ...(f.photo ? [{ name: 'photo', gain: 0.4 }] : []),
     ]);
-    status('running', '排练 · 第 ' + k + ' 拍', f.caption);
-    if (f.problem) return endPractice('第 ' + k + ' 拍 · ' + f.problem, false);
+    status('running', '排练 · 第 ' + k + ' 拍');
+    if (f.problem) return endPractice(false);
+    record.update(sample,null,practiceRecord.segment);
     timer = setTimeout(tick, slow ? 1600 : 800);
   }
   tick();
-}
-function showScore() {
-  pause();
-  const d = modal({
-    title: level.title + ' · 任务说明',
-    body: '<div class="reader-dialog"></div><div class="score-sheet"></div>',
-    actions: '<button class="button primary">看好啦</button>',
-  });
-  const pictures = d.querySelector('.score-sheet');
-  readTask(d.querySelector('.reader-dialog'), level.task, (i) => {
-    pictures.replaceChildren();
-    stage.illustrate(pictures, i);
-  });
 }
 function mountShow(host, editing) {
   const s = (level.festival ? mountFestival : level.seeds ? mountDuo : mountStage)(
@@ -417,16 +442,15 @@ function mountShow(host, editing) {
     editing ? review : undefined,
     zoomTarget,
     fire,
+    editing && level.swapRule ? previewPlaces : undefined,
   );
   if (level.festival) {
-    s.control.onclick = showScore;
-
     if (editing && [9, 16].includes(level.number)) {
       const button = Object.assign(document.createElement('button'), {
         className: 'view-list',
         textContent: '分段排练',
       });
-      s.control.before(button);
+      host.querySelector('.show-line').append(button);
       button.onclick = () => {
         pause();
         const d = modal({
@@ -514,13 +538,11 @@ function mountShow(host, editing) {
       };
       const showAgain = demoBtn.onclick;
     }
-    if (level.parts)
-      box.append(
-        Object.assign(document.createElement('span'), {
-          className: 'challenge-level',
-          textContent: '难度 ' + { 7: 2, 9: 3, 10: 3, 11: 4, 14: 4, 16: 5 }[level.number] + ' / 5',
-        }),
-      );
+    const badge = Object.assign(document.createElement('span'), {
+      className:'challenge-level',
+      textContent:'难度 ' + level.difficulty + ' / 5　首通 ' + level.stars + ' 星',
+    });
+    box.append(badge);
   }
   return s;
 }
@@ -564,6 +586,7 @@ function followRow(b) {
 
 function ready() {
   finalBeat = rehearsal = false;
+  practiceRecord = null;
   stopPreview();
   runner = null;
   finished = false;
@@ -577,7 +600,7 @@ function ready() {
   stage.draw([]);
   syncPhotos();
   ruler();
-  status('idle', '准备好啦', level.coach);
+  status('idle', '准备好啦', level.swapRule ? '点拍号，看看这一拍开始前谁站在哪儿。' : level.coach);
 }
 function review(frame) {
   if (!frame) return;
@@ -588,35 +611,41 @@ function review(frame) {
   stage.draw(scene.frames, frame);
   syncPhotos();
   light(frame.id);
-  result.textContent = '第 ' + frame.beat + ' 拍 · ' + (frame.problem || frame.caption);
+  record.select(frame.beat);
 }
 function finish(execution) {
   finalBeat = false;
   const verdict = judge(scene, execution);
+  window.paStudy?.attempt(level.id, verdict.ok, verdict.message, () => Blockly.serialization.workspaces.save(ws), ws);
   runner = null;
   finished = true;
   stop();
   syncPhotos();
   const last = scene.frames.at(-1);
   light(verdict.blockId || last?.id || null);
-  status(verdict.ok ? 'passed' : 'failed', verdict.ok ? '演出成功' : '再试一次', verdict.message);
+  status(verdict.ok ? 'passed' : 'failed', verdict.ok ? '演出成功' : '再试一次');
+  const focus = record.update(scene, execution);
   if (!verdict.ok) {
     errorFeedback(result, execution.ok ? 0.41 : 0);
-    const problem = scene.frames.find((f) => f.problem);
+    const problem = focus?.frame;
     if (problem) {
       viewed = problem;
+      light(problem.id);
       stage.draw(scene.frames, problem);
     }
     return;
   }
   actionSound('applause', { delay: 0.32, gain: 0.58 });
   const run = scene;
+  const before = stars(level.id);
   settleLessonWin({
     run,
     level,
-    next:
-      levels.find((l) => l.number === { 7: 9, 9: 10, 10: 11, 11: 14, 14: 16 }[level.number]) ??
-      levels[level.index],
+    next: levels[level.index],
+    decorate(dialog) {
+      if (before && before < level.stars)
+        dialog.querySelector('.win-gain').textContent = '这次补得 ' + (level.stars-before) + ' 颗星，本关共 ' + level.stars + ' 颗星';
+    },
     text: verdict.message,
     saved,
     save: persist,
@@ -634,9 +663,11 @@ function advance(continuous) {
   if (!runner) {
     if (!roots.some((root) => root.getNextBlock())) {
       errorFeedback(result);
-      status('idle', '还没接好', '请把动作积木接到「开始」下面。');
+      status('idle', '还没接好');
+      record.update(scene, {ok:false, message:'请把动作积木接到「开始」下面。'});
       return;
     }
+    record.clear();
     const kept = scene.album;
     scene = initial(level);
     scene.album = kept;
@@ -704,18 +735,19 @@ function advance(continuous) {
   stage.draw(scene.frames, frame, frame.crossing ? (slow ? 1250 : 650) : slow ? 700 : 375);
   syncPhotos();
   if (frame.photo && !level.seeds) compare.hidden = false;
-  status(continuous ? 'running' : 'step', '第 ' + frame.beat + ' / ' + level.beats + ' 拍', frame.caption);
-  if (runner.every((lane) => lane.engine.state.done)) {
+  status(continuous ? 'running' : 'step', '第 ' + frame.beat + ' / ' + level.beats + ' 拍');
+  const done = runner.every(lane => lane.engine.state.done);
+  if (!done || level.number === 16) record.update(scene);
+  if (done) {
     if (level.number === 16 && frame.beat === 12 && !frame.problem && !scene.album[1]) {
       finalBeat = true;
       if (continuous) timer = setTimeout(() => finish({ ok: true }), slow ? 1600 : 800);
-      else result.textContent = '拍下谢幕照吧！';
     } else finish({ ok: true });
   } else if (continuous) timer = setTimeout(() => advance(true), slow ? 1600 : 800);
 }
 function pause() {
   stopActions();
-  if (rehearsal) return endPractice('排练已停止。', false);
+  if (rehearsal) return endPractice(false);
   if (playing) {
     stop();
     $('#runStatus').dataset.state = 'paused';
@@ -826,10 +858,19 @@ $('#btnTaskHelp').onclick = () => {
   pause();
   const d = modal({
     title: level.title + ' · 任务说明',
+    name: 'mission-help',
     body: '<div class="reader-dialog"></div>' + hints(),
     actions: '<button class="button primary" autofocus>回到编程</button>',
   });
-  readTask(d.querySelector('.reader-dialog'), level.task);
+  const reader = d.querySelector('.reader-dialog');
+  readTask(reader, level.task);
+  // Illustrate each segment in place, even in the all-segments view.
+  reader.querySelectorAll('.reader-part').forEach((part, index) => {
+    const pictures = document.createElement('div');
+    pictures.className = 'score-sheet';
+    stage.illustrate?.(pictures, index);
+    if (pictures.childElementCount) part.append(pictures);
+  });
 };
 function zoomTarget(img) {
   stopPreview();
@@ -890,8 +931,15 @@ function mountCode() {
   if (level.festival) {
     const rail = document.createElement('div');
     rail.id = 'beatRail';
-    for (let i = 1; i <= level.beats; i++)
-      rail.append(Object.assign(document.createElement('span'), { textContent: i }));
+    for (let i = 1; i <= level.beats; i++) {
+      const tick = Object.assign(document.createElement('span'), { textContent: i });
+      if (level.swapRule) {
+        tick.className = 'preview-tick';
+        tick.title = '看第' + i + '拍开始前的站位';
+        tick.onclick = () => runner || finished ? review(scene.frames[i-1]) : previewPlaces(i);
+      }
+      rail.append(tick);
+    }
     $('#ws').append(rail);
     ws.addChangeListener((e) => {
       if (e.type === 'viewport_change') ruler();
@@ -912,14 +960,19 @@ const oldLinks = new Map([
   ['encore', 'partners'],
   ['greet', 'switch'],
   ['cover', 'portrait'],
-  ['mixup', 'shutter'],
+  ['mixup', 'snapshots'],
+  ['shutter','snapshots'],
+  ['missing','together'],
+  ['wave','ripple'],
   ['duet', 'portrait'],
   ['spring', 'filling'],
   ['side', 'greeting'],
   ['sandwich', 'echo'],
 ]);
 function route() {
+  record.clear();
   finalBeat = rehearsal = false;
+  practiceRecord = null;
   $('#beatRail')?.remove();
   stopPreview();
   stop();
@@ -986,7 +1039,7 @@ function route() {
       levels,
       stars,
       courseMap: {
-        caption: '第 2 课 · 新版试玩 07、09、10、11、14、16',
+        caption: '第 2 课 · 顺序与表示',
         story:
           '森林舞台亮灯啦！小导演，请给小老鼠' +
           actors[0] +

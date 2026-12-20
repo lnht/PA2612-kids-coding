@@ -1,0 +1,114 @@
+{
+  "entrance": {
+    "difficulty": 1,
+    "stars": 1,
+    "basis": "两块已接好，先预测再换序",
+    "reward": "完成一次次序修正",
+    "test": "不运行，先指哪一块会亮。"
+  },
+  "filling": {
+    "difficulty": 1,
+    "stars": 1,
+    "basis": "保留两块，自己选开场、找两个插入点",
+    "reward": "完成一次有选择的插入",
+    "test": "先跳或先拍均可，重复同一动作不行。"
+  },
+  "greeting": {
+    "difficulty": 2,
+    "stars": 1,
+    "basis": "空白起步，选择方向并记住回程",
+    "reward": "完成独立往返",
+    "test": "从另一边出发，问好动作跟着变吗？"
+  },
+  "echo": {
+    "difficulty": 2,
+    "stars": 1,
+    "basis": "撤去位置，第一次把示范转成程序",
+    "reward": "复现一次原舞",
+    "test": "可以重看，倒过来不通过。"
+  },
+  "rewind": {
+    "difficulty": 2,
+    "stars": 1,
+    "basis": "同一支原舞，改变读取方向",
+    "reward": "完成整段倒序",
+    "test": "只对调首尾还差哪里？"
+  },
+  "together": {
+    "difficulty": 2,
+    "stars": 1,
+    "basis": "首次两列，一列固定，只改错不加长",
+    "reward": "修好一次同拍配合",
+    "test": "只修第一次差异仍应指出下一处。"
+  },
+  "follow": {
+    "difficulty": 2,
+    "stars": 1,
+    "basis": "从同一行转到上一行，只补三块",
+    "reward": "独立排出晚一拍",
+    "test": "四拍示例不参与提交，不能直接照搬。"
+  },
+  "snapshots": {
+    "difficulty": 3,
+    "stars": 1,
+    "basis": "演员和摄影师两列可编，共补四块",
+    "reward": "在领舞已定的条件下练一次完整快门编排",
+    "test": "拍对第一张仍缺哪一张？"
+  },
+  "partners": {
+    "difficulty": 3,
+    "stars": 2,
+    "basis": "开放三列，补 14 块，首张随先跳者变化，保留分段排练",
+    "reward": "同时完成自主分工和关联两张照片",
+    "test": "反过来先跳，第一张要挪到哪一拍？"
+  },
+  "switch": {
+    "difficulty": 3,
+    "stars": 2,
+    "basis": "减到两列补 8 块，增加空位与两次互换",
+    "reward": "完成去程与回程两次位置规划",
+    "test": "第一步可以换人，中途撞位应指出位置。"
+  },
+  "portrait": {
+    "difficulty": 4,
+    "stars": 2,
+    "basis": "补 12 块，首次由孩子在播放时抓拍",
+    "reward": "既排好换位击掌，又拍到击掌",
+    "test": "挥手和击掌可以调序，照片跟着变。"
+  },
+  "echoes": {
+    "difficulty": 3,
+    "stars": 1,
+    "basis": "首次三人，固定领舞，只补 7 块，暂撤快门",
+    "reward": "迁移第 7 关的一种跟舞关系",
+    "test": "阿旺跟谁学？第 2 拍能出发吗？"
+  },
+  "ripple": {
+    "difficulty": 4,
+    "stars": 2,
+    "basis": "三列全部开放，选择方向并分配三种动作",
+    "reward": "完成接力和不重复分工",
+    "test": "两人都踢腿时还缺哪个动作？"
+  },
+  "places": {
+    "difficulty": 4,
+    "stars": 2,
+    "basis": "补 9 块，任意换位两次，再按新站位轮流跳",
+    "reward": "换对队形并按新位置接力",
+    "test": "按旧队形起跳应失败。"
+  },
+  "spotlight-photo": {
+    "difficulty": 5,
+    "stars": 3,
+    "basis": "补 15 块，换位、轮踢、分工后手拍一次",
+    "reward": "完成整段编排、站位跟踪和现场抓拍",
+    "test": "拍到蹲下时保留程序，允许单拍重试。"
+  },
+  "concert": {
+    "difficulty": 5,
+    "stars": 3,
+    "basis": "补 18 块，六次换位、按人抓拍、回原位谢幕",
+    "reward": "独立完成往返、接力和两张规定照片",
+    "test": "反转接力方向，米奇独跳的照片要换拍，谢幕照不变。"
+  }
+}

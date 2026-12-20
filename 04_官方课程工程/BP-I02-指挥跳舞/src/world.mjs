@@ -201,7 +201,9 @@ export function apply(s, actions, id) {
       return fail('换成本关的积木吧。');
     if (actions.some((k, i) => k === 'snap' && s.level.roles[i] !== 'o'))
       return fail('「拍照」要放在摄影师那一列。');
-    if (s.level.number === 9 && !['rest', 'snap'].includes(actions[2]))
+    if (actions.some((key,i) => i < s.level.fixed && key !== s.level.seeds[i][beat-1]))
+      return fail('领舞的动作变了，请点「重置」再试。');
+    if (s.level.roles[2] === 'o' && !['rest', 'snap'].includes(actions[2]))
       return fail('摄影师只用「拍照」和「等一拍」。');
     return danceBeat(s, actions, id, names);
   }

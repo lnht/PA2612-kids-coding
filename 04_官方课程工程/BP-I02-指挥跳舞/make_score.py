@@ -170,6 +170,8 @@ levels = json.loads((dst.parent / "levels.json").read_text())["levels"]
 counts = {l["number"]: l["beats"] for l in levels}
 counts.update({l["number"]: l["beats"] for l in json.loads((dst.parent / "festival.json").read_text())})
 arrangements = dict(enumerate(themes, 1))
+arrangements[13] = (62, "1535 6262 3757 8-53 2464 3686 5787 8---", "14561451")
+arrangements[15] = (65, "8535 6523 4531 2356 8753 6853 2475 8---", "16451451")
 arrangements[14] = (63, "1585 35-1 2-46 8531 641- 2585 3-25 8---", "14165451")
 arrangements[16] = (65, "1385 5-38 6-56 3-51 1235 6-86 52-7 8---", "11564151")
 with concurrent.futures.ThreadPoolExecutor(3) as pool:

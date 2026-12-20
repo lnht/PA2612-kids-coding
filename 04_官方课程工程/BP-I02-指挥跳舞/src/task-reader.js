@@ -1,3 +1,4 @@
+import { portraits } from './art.js';
 // No requirement depends on a picture, hint or worked example.
 export function readTask(container, task, illustrate) {
   const { intro, parts, count } = task;
@@ -69,9 +70,47 @@ export function readTask(container, task, illustrate) {
   show(0);
 }
 
+// Keep the route open. The same numbered columns show the two required formations.
+function formationPanel(l, back) {
+  const panel = document.createElement('section');
+  panel.className = 'swap-plan';
+  const add = (parent, tag, text) => {
+    const node = document.createElement(tag);
+    node.textContent = text;
+    parent.append(node);
+    return node;
+  };
+  const any = l.swapRule === 'any';
+  const count = l.swaps;
+  const end = back ? 10 : count + 1;
+  const head = add(panel, 'header', '');
+  add(head, 'b', any ? '任意换位' : '相邻换位');
+  add(head, 'span', any ? '1 ↔ 2　2 ↔ 3　1 ↔ 3' : '1 ↔ 2　2 ↔ 3');
+  const grid = add(panel, 'div', '');
+  grid.className = 'swap-grid';
+  const start = [0, 1, 2];
+  add(grid, 'span', '');
+  for (const i of start) add(grid, 'strong', (i + 1) + '号位');
+  function row(title, order) {
+    add(grid, 'b', title);
+    for (const i of order) {
+      const cell = add(grid, 'div', l.actors[i]);
+      cell.prepend(Object.assign(new Image(), { src: portraits[i], alt: '' }));
+    }
+  }
+  row(back ? '第7拍' : '开场', back ? l.goalOrder : start);
+  add(grid, 'p', '第' + (end - count + 1) + '拍到第' + end + '拍，换' + count + '次。每次谁和谁换？');
+  row('第' + end + '拍后', back ? start : l.goalOrder);
+  return panel;
+}
+
 export function illustrateParts(l, root, index, picture, zoom) {
   l.task.parts.forEach((part, i) => {
     if (index >= 0 && index !== i) return;
+    if (l.swapRule && (i === 0 || (l.number === 16 && i === 2))) {
+      root.append(formationPanel(l, i === 2));
+      return;
+    }
     const title = document.createElement('h3');
     title.textContent = '第' + (i + 1) + '段示例 · ' + part.title;
     const strip = document.createElement('div');

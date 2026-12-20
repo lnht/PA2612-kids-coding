@@ -27,8 +27,12 @@ export function danceBeat(s, actions, id, names) {
     hands = who('highfive');
   const adjacent = (idx) => idx.length === 2 && Math.abs(from[idx[0]] - from[idx[1]]) === 1;
   function move() {
-    if (swapped.length && !adjacent(swapped))
-      return swapped.length !== 2 ? '每次要有两位舞伴一起换位置。' : '隔得太远啦！先靠近，才能换位置。';
+    if (swapped.length && swapped.length !== 2)
+      return swapped.length === 1 ? '只有' + s.actors[swapped[0]] + '要换位。再给一位舞伴在同一行放「换个位置」。' : '三个人都要换位了。这一拍只能选两人互换。';
+    if (swapped.length && l.swapRule !== 'any' && !adjacent(swapped))
+      return l.swapRule === 'adjacent'
+        ? '1号位和3号位不能直接换。现在2号位是' + s.actors[from.indexOf(1)] + '，让他和1号位或3号位的人换。'
+        : '隔得太远啦！先靠近，才能换位置。';
     if (hands.length && !adjacent(hands))
       return hands.length !== 2
         ? '只有一只手伸出来了。两人要一起击掌。'
@@ -41,6 +45,11 @@ export function danceBeat(s, actions, id, names) {
       const [i, j] = swapped;
       [dest[i], dest[j]] = [dest[j], dest[i]];
       f.crossing = true;
+      if (l.swapRule) {
+        const at = (actor) => s.actors[actor] + '（' + (from[actor] + 1) + '号位）';
+        const other = moves.findIndex(k => k !== 'swap');
+        f.caption = at(i) + '和' + at(j) + '互换，' + s.actors[other] + names[moves[other]] + '。';
+      }
     }
     pos.splice(0, pos.length, ...dest);
     f.contact = !!hands.length;
@@ -49,6 +58,58 @@ export function danceBeat(s, actions, id, names) {
   const error = move();
   const prev = frames.at(-1);
   function judgeStep() {
+    const captures = {6:[2,3],12:[3,8],13:[6,7]}[n];
+    if (captures?.includes(beat)) {
+      f.photo = true;
+      f.shot = captures.indexOf(beat);
+    }
+    if (n === 6 || n === 8 || n === 12) {
+      if (n === 8 && c === 'snap') {
+        f.photo = true;
+        f.shot = frames.filter(x => x.photo).length;
+      }
+      const bad = actions.findIndex((v,i) => v !== l.model[i][beat-1]);
+      if (bad < 0) return '';
+      if (n === 6) return '看看同一行。' + s.actors[1] + '要和' + s.actors[0] + '做同一个动作。';
+      if (n === 8) return bad === 1 ? '看看第二列。' + s.actors[1] + '这一拍应该做什么？' :
+        c === 'snap' ? '这一拍不用拍照，把快门挪到合跳或踢腿和扭腰的那一拍。' : '这一拍要拍照。把「拍照」插到摄影师这一行。';
+      return beat <= bad ? s.actors[bad] + '出发早了，先等一拍。' :
+        s.actors[bad] + '要跟着' + s.actors[bad-1] + '做上一拍的动作。';
+    }
+    if (l.swapRule) {
+      const back = n === 16 && beat >= 8 && beat <= 10;
+      const end = back ? 10 : 1 + l.swaps;
+      if (beat >= 2 && beat <= end) {
+        if (!f.crossing || !moves.includes(back ? 'kick' : 'wave'))
+          return back ? '两人换位，另一人踢腿。' : '两人换位，另一人挥手。';
+        // Check the destination only at the end of the segment. Any legal path counts.
+        if (beat === end) {
+          const goal = back ? [0, 1, 2] : l.goalOrder;
+          const place = goal.findIndex((actor, p) => pos[actor] !== p);
+          if (place >= 0)
+            return '换完后，' + (place + 1) + '号位站着' + s.actors[pos.indexOf(place)] +
+              '，这里应该是' + s.actors[goal[place]] + '。';
+        }
+        return '';
+      }
+    }
+    if (n === 13 || n === 15) {
+      if (beat === 1) return each('clap') ? '' : '开场时三人一起拍手。';
+      const start = n === 13 ? 2 : 4;
+      if (beat < start+3) {
+        const key = n === 13 ? 'jump' : 'kick';
+        if (who(key).length !== 1 || who('rest').length !== 2) return '这一拍只有一人' + names[key] + '，另外两人等一拍。';
+        const place = pos[who(key)[0]];
+        if (beat === start) return place === 1 ? '先选1号位或3号位的舞伴。' : '';
+        if (beat === start+1) return place === 1 ? '' : '这次轮到2号位的舞伴了。';
+        return place === 1 || frames.at(-2)?.actions[who(key)[0]] === key ? '这位舞伴已经表演过啦，轮到另一位了。' : '';
+      }
+      if (beat === start+3) return ['wave','twist','kick'].every(k => moves.includes(k)) ? '' : '踢腿、扭腰、挥手，每人选一个不同的动作。';
+      if (beat === l.beats) return each('pose') ? '' : '最后三人一起摆造型。';
+      if (n === 15) return each(beat===8?'crouch':'jump') ? '' : beat===8?'三人一起蹲一下。':'三人一起跳起来。';
+      const middle = beat === 6 ? 'crouch' : 'jump', side = beat === 6 ? 'jump' : 'crouch';
+      return a === side && b === middle && c === side ? '' : '看看2号位的动作，1号位和3号位要和他做相反的动作。';
+    }
     if (n === 9) {
       const target = a === 'jump' && b === 'crouch' ? 0 : each('jump') ? 1 : -1;
       const index = frames.filter((x) => x.photo).length;
@@ -120,23 +181,7 @@ export function danceBeat(s, actions, id, names) {
       f.shot = beat - 4;
     }
     if (beat === 1) return each('clap') ? '' : '开场时三人一起拍手。';
-    if (beat <= 4 || (n === 16 && beat >= 8 && beat <= 10)) {
-      const back = beat >= 8;
-      if (!f.crossing || !moves.includes(back ? 'kick' : 'wave'))
-        return back ? '两人换位，另一位踢腿。' : '两人换位，另一位挥手。';
-      if (beat === 4 && !same(pos, [2, 1, 0]))
-        return (
-          '再看第4拍。1号位应该是' +
-          s.actors[2] +
-          '，2号位是' +
-          s.actors[1] +
-          '，3号位是' +
-          s.actors[0] +
-          '。'
-        );
-      if (beat === 10 && !same(pos, [0, 1, 2])) return '还没回到开场的队形。回看三次换位。';
-      return '';
-    }
+    if (n === 14 && beat === 4) return each('crouch') ? '' : '换好队形了，三人一起蹲下。';
     if (beat <= 7) {
       if (who('jump').length !== 1 || who('rest').length !== 2) return '一位跳，另外两位等一拍。';
       const place = pos[who('jump')[0]];
@@ -158,6 +203,7 @@ export function danceBeat(s, actions, id, names) {
 }
 export function shutterIndex(l, f) {
   if (!f || f.problem) return -1;
+  if (l.number === 15) return f.beat === 9 ? 0 : -1;
   if (l.number === 11) return f.contact ? 0 : -1;
   if (l.number === 16) {
     if (f.beat === 12) return 1;
@@ -166,6 +212,7 @@ export function shutterIndex(l, f) {
   return -1;
 }
 export function cueIndex(l, beat, plan) {
+  if (l.number === 15) return beat === 8 ? 0 : -1;
   if (l.number === 11) return plan[beat]?.[0] === 'highfive' && [4, 5].includes(beat) ? 0 : -1;
   if (l.number === 16) return beat === 11 ? 1 : beat >= 4 && beat <= 6 && plan[beat]?.[0] === 'jump' ? 0 : -1;
   return -1;

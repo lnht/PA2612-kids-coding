@@ -1016,3 +1016,202 @@
   padding: 3px 11px;
   font: 700 14px system-ui;
 }
+
+.swap-plan {
+  max-width: 540px;
+  margin: 6px auto 10px;
+  border: 1px solid #a3bfa4;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #f3f8ed;
+  color: #214e36;
+  font: 700 15px/1.35 system-ui;
+}
+.swap-plan header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+  background: #306044;
+  color: white;
+  padding: 7px 14px;
+  font-size: 17px;
+}
+.swap-grid {
+  display: grid;
+  grid-template-columns: 4.3em repeat(3, minmax(0, 1fr));
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+  padding: 6px 8px 9px;
+}
+.swap-grid div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  border-radius: 9px;
+  background: white;
+  color: #493326;
+  padding: 3px 0;
+  gap: 3px;
+}
+.swap-grid div:nth-last-child(-n+3) { background: #ffe7af; }
+.swap-grid div img { width: 32px; height: 32px; object-fit: contain; }
+.swap-grid p {
+  grid-column: 1 / -1;
+  margin: 1px 0;
+  border-block: 1px dashed #b8ceb2;
+  padding: 5px 0;
+  font: inherit;
+  color: #306044;
+}
+
+#beatRail .preview-tick {
+  pointer-events: auto;
+  cursor: pointer;
+  border-radius: 7px;
+  text-decoration: underline dotted #8eaf9b;
+  text-underline-offset: 3px;
+}
+#beatRail .preview-tick:hover { background: #d8efe4; }
+.dance-course .shots [data-state='snapshot'] {
+  background: #edf6ff;
+  border-color: #8bb9df;
+  color: #174e73;
+}
+@media (min-width: 960px) {
+  .dance-course #codePage .result-panel:has(.beat-log) { container: feedback / size; }
+}
+
+.dance-course .result-panel:has(.beat-log) {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.dance-course .result-panel:has(.beat-log) .result-header {
+  flex: none;
+  padding: 5px 10px;
+  gap: 6px;
+}
+.dance-course .result-panel:has(.beat-log) .result-title { font-size: clamp(15px, 1.18vw, 20px); }
+.expand-record {
+  margin-left: auto;
+  border: 1px solid #accbb6;
+  border-radius: 14px;
+  background: #f2f9f3;
+  color: #28583c;
+  font: 700 13px system-ui;
+  padding: 5px 10px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.dance-course .expand-record:not([hidden]) ~ #tempo { margin-left: 0; }
+.dance-course .result-panel #resultBody:has(.beat-log) {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 0;
+  padding: 0 8px 5px;
+  overflow: hidden;
+  text-align: left;
+}
+.beat-summary {
+  font: 750 clamp(13px, 1vw, 16px)/1.4 system-ui;
+  color: #395640;
+  padding: 2px 5px 5px;
+}
+.beat-log {
+  overflow-y: auto;
+  min-height: 0;
+  flex: 1;
+  position: relative;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding: 0 2px;
+}
+.dance-course .beat-entry {
+  appearance: none;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 4.1em 1fr;
+  text-align: left;
+  gap: 7px;
+  align-items: center;
+  padding: 6px;
+  margin: 0 0 4px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: #403425;
+  background: #f5f8f3;
+  font: 600 clamp(13px, 1.03vw, 17px)/1.45 system-ui;
+  cursor: pointer;
+  white-space: normal;
+}
+.beat-entry .beat-tag {
+  display: grid;
+  color: #236044;
+  text-align: center;
+  align-self: center;
+  gap: 2px;
+  line-height: 1.15;
+}
+.beat-entry small { font-weight: 750; font-size: .9em; }
+.beat-entry .photo-note { display: block; font-size: .96em; color: #185879; }
+.dance-course .beat-entry:is([data-kind="error"], [data-kind="blocked"], [data-kind="extra"]) { background: #fff0e9; }
+.beat-entry:is([data-kind="error"], [data-kind="blocked"], [data-kind="extra"]) .beat-tag { color: #a43216; }
+.dance-course .beat-entry[data-kind="linked"] { background: #fff4d6; }
+.beat-entry[data-kind="linked"] .beat-tag { color: #805315; }
+.dance-course .beat-entry:disabled { color: #675e57; cursor: default; }
+.dance-course .beat-entry[data-kind="pending"] { background: #f5f5f4; }
+.beat-entry[data-kind="pending"] .beat-tag { color: #675e57; }
+.dance-course .beat-entry[aria-current="true"] { border-color: #508767; box-shadow: inset 3px 0 #508767; }
+.dance-course .beat-entry:enabled:hover, .expand-record:hover { border-color: #477960; }
+.dance-course .full-record .beat-entry { padding: 5px 9px; font-size: 16px; }
+.dance-course .full-record .beat-summary { font-size: 17px; padding-bottom: 10px; }
+.dance-course .score-sheet { margin: 8px 0 14px; }
+.dance-course .score-sheet .dance-strip { flex-wrap: wrap; }
+.dance-course .score-sheet .dance-strip button { min-width: min(100px,40%); }
+@media (max-width: 959px) {
+  .dance-course .result-panel:has(.beat-log) { height: clamp(290px,45vh,430px); }
+}
+@container feedback (height < 195px) {
+  .dance-course .result-panel:has(.beat-log) .result-header { min-height: 33px; padding-block: 1px; }
+  .dance-course .result-panel:has(.beat-log) #tempo { padding: 3px 8px; font-size: 13px; }
+  .dance-course .beat-summary { font-size: 12px; padding-block: 0; }
+  .dance-course .beat-entry { padding: 3px; font-size: 12px; }
+  .dance-course .result-panel #resultBody:has(.beat-log) { padding-bottom: 1px; }
+}
+
+.dance-course .dialog.mission-help .dlg-title { text-wrap: balance; }
+.dance-course .full-record .beat-tag { grid-template-columns: 1fr 1fr; gap: 5px; align-items: baseline; }
+.dance-course .full-record .beat-entry { grid-template-columns: 8em 1fr; min-height: 42px; }
+.dance-course .full-record .photo-note { display: inline-block; margin-left: 5px; }
+.dance-course .beat-entry:is([data-kind="error"],[data-kind="blocked"],[data-kind="extra"])[aria-current="true"] {
+  border-color: #cb7044; box-shadow: inset 3px 0 #cb7044;
+}
+@media (max-width: 599px) {
+  .dance-course .full-record .beat-entry { grid-template-columns: 4em 1fr; font-size: 14px; }
+  .dance-course .full-record .beat-tag { grid-template-columns: 1fr; }
+  .dance-course .dialog.mission-help .dlg-title { font-size: 18px; padding-inline: 52px; gap: 0; }
+  .dance-course .dialog.mission-help .dlg-title::before,
+  .dance-course .dialog.mission-help .dlg-title::after { display: none; }
+}
+@container feedback (height < 280px) {
+  .dance-course .result-panel:has(.beat-log) .result-header { min-height: 36px; padding-block: 2px; }
+  .dance-course .result-panel:has(.beat-log) .beat-entry { padding: 4px; }
+}
+@container feedback (height < 185px) {
+  .dance-course .result-panel:has(.beat-log) .result-header { min-height: 31px; padding-block: 0; }
+  .dance-course .result-panel:has(.beat-log) .beat-entry { padding: 2px; }
+}
+.dance-course .beat-entry[data-kind="missed"],
+.dance-course .beat-summary.missed-photo {
+  background: #ffeded;
+  color: #91151f;
+  border-color: #b61d26;
+}
+.dance-course .beat-entry[data-kind="missed"][aria-current="true"] { box-shadow: inset 3px 0 #b61d26; }
+.dance-course .beat-entry[data-kind="missed"] :is(.beat-tag,.photo-note) { color: #a5151d; font-weight: 800; }
+.dance-course .beat-summary.missed-photo { border-radius: 6px; padding: 3px 6px; font-weight: 850; }
