@@ -22,7 +22,11 @@ async function header(page, view, home) {
     };
     const visible = el => el.checkVisibility({checkOpacity:true, checkVisibilityCSS:true}) && box(el).width > 0;
     const others = ['#crumbBtn','.lesson-nav','.topbar-end'].map(k => q('#topbar '+k)).filter(Boolean);
-    const unique = [...document.querySelectorAll('a[href]')].filter(link => link.href === expected);
+    // The loading overlay's recovery link is unreachable once the lesson is ready.
+    const recovery = location.pathname === '/bp-i04.html' && document.documentElement.classList.contains('ready')
+      ? q('#bandOpening a[href="/index.html"]') : null;
+    const unique = [...document.querySelectorAll('a[href]')].filter(link =>
+      link.href === expected && (link !== recovery || visible(link)));
     const extra = [...document.querySelectorAll('button,[role="button"]')].some(el =>
       visible(el) && /^(回到|返回)?(教学)?平台首页$/.test((el.getAttribute('aria-label') || el.textContent).trim()));
     return {
@@ -44,17 +48,26 @@ async function verify(page, url, home, levels = []) {
   const errors = [];
   page.on('pageerror', err => errors.push(err.message));
   page.setDefaultTimeout(10000);
+  // The music quiz has two real pages but deliberately no Blockly editor.
+  const isClub = id => new URL(url).pathname.endsWith('/bp-i04.html') && id === 'b17';
   const visit = async (hash, view) => {
     await page.goto(url + '#' + hash);
     if (await page.$('.name-cast .primary')) await page.click('.name-cast .primary');
-    await page.waitForSelector('#' + view + 'Page:not([hidden])', {visible:true});
+    const selector = isClub(hash.split('/')[0])
+      ? (view === 'task' ? 'body.at-club .disc-row' : 'body.at-club #mystery')
+      : '#' + view + 'Page:not([hidden])';
+    await page.waitForSelector(selector, {visible:true});
+    if (url.startsWith('http')) {
+      assert.equal(await page.$('[data-pa-program-demo], #codePage #demo'), null, '线上存在载入示范入口');
+    }
     await page.evaluate(() => scrollTo(0, 0));
   };
   await visit('map','map');
   const ids = await page.$$eval('#mapPage a.course-card[href^="#"]', links => links.map(a=>a.hash.slice(1)));
   assert(ids.length && ids.every(id=>/^[\w-]+$/.test(id)), '地图中找不到有效关卡');
   // Always include the ends of the map, plus each distinct number of lanes.
-  const selected = new Set([...levels, ids[0], ids.at(-1)]);
+  const editors = ids.filter(id => !isClub(id));
+  const selected = new Set([...levels, editors[0], editors.at(-1)]);
   const counts = new Set();
   for (const id of ids) {
     await visit(id, 'task');
@@ -69,6 +82,18 @@ async function verify(page, url, home, levels = []) {
     }
     await visit(id+'/code','code');
     await header(page,'code ' + id, home);
+    if (isClub(id)) {
+      assert.equal(await page.$$eval('[data-pick]', els=>els.length), 6);
+      assert(await page.$('#codePage[hidden]'));
+      for (const [width, height] of sizes) {
+        await page.setViewport({ width, height });
+        await header(page, 'music quiz', home);
+        assert(await page.$eval('#mystery', el=>el.getBoundingClientRect().width > 0));
+      }
+      await page.setViewport({width:1280,height:800});
+      console.log('PASS', id, '听歌会和六选项挑战');
+      continue;
+    }
     await page.waitForSelector('#codePage:not([hidden]) .lane-labels > *', {visible:true});
     const count = await page.$$eval('.lane-labels > *', els => els.length);
     if (!counts.has(count)) selected.add(id);
@@ -76,7 +101,7 @@ async function verify(page, url, home, levels = []) {
   }
   levels = [...selected];
   assert(levels.every(id => ids.includes(id)), '验收关卡不在地图上 ' + levels);
-  const level = levels[0];
+  const level = levels.find(id=>!isClub(id));
   for (const [view, hash] of [['map','map'],['task',level],['code',level+'/code']]) {
     await visit(hash, view);
     for (const [width,height] of sizes) {
@@ -96,7 +121,7 @@ async function verify(page, url, home, levels = []) {
     console.log('PASS',view, sizes.length,'种窗口，实际返回首页');
     await page.setViewport({width:1280,height:800});
   }
-  for (const id of levels) {
+  for (const id of levels.filter(id=>!isClub(id))) {
     await visit(id+'/code','code');
     await header(page, 'code', home);
     await checkLayout(page,id);

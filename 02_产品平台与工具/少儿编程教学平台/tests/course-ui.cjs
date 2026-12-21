@@ -61,6 +61,7 @@ const manage = (...args) =>
     const catalog = JSON.parse(fs.readFileSync(path.join(cwd,'catalog.json')));
     const entries = process.argv.slice(3);
     assert(entries.length,'请指定待交付的课程 ID');
+    const completed = [];
     for (const spec of entries) {
       const [key,...levels] = spec.split(':');
       assert(Object.hasOwn(catalog,key), '未知课程 ' + key);
@@ -68,7 +69,9 @@ const manage = (...args) =>
       assert.equal(entry.origin,url);
       console.log('CHECK',key);
       await verify(page,entry.href,url+'/index.html',levels);
+      completed.push(spec);
     }
+    console.log('UI_VERIFIED ' + JSON.stringify(completed));
   } finally {
     if (browser) await browser.close();
     if (server && server.exitCode === null) { server.kill(); await once(server,'exit'); }

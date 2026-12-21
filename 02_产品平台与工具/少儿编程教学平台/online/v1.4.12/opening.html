@@ -1,0 +1,11 @@
+<style>
+#pa-opening{position:fixed;inset:0;z-index:2147483646;visibility:visible;background:#fff9ee;color:#483927;text-align:center;display:grid;place-content:center;justify-items:center;gap:18px;font:700 19px/1.5 system-ui;padding:16px}
+#pa-opening i{display:block;width:32px;height:32px;border:6px solid #ebdfbc;border-top-color:#217146;border-right-color:#e98c22;border-radius:50%;animation:pa-opening-turn .95s linear infinite}
+@keyframes pa-opening-turn{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#pa-opening i{animation:none}}
+#pa-opening a,#pa-opening button,.pa-media-status button{display:inline-block;padding:10px 15px;background:#246340;color:white;font:700 16px system-ui;border-radius:18px;border:0;cursor:pointer;margin:6px}
+html.ready #pa-opening,#pa-opening [hidden]{display:none}
+.pa-media-status{position:fixed;bottom:12%;left:50%;transform:translateX(-50%);z-index:9900;background:#ffefc9;color:#704718;box-shadow:0 2px 12px #30143d33;border-radius:20px;padding:8px 16px;font:700 16px system-ui;white-space:nowrap}
+</style>
+<section id="pa-opening" role="status"><i aria-hidden="true"></i><strong></strong>
+<div hidden>等得有点久，可以再试一次。<br><button>重新加载</button><a href="/index.html">返回课程列表</a></div></section>

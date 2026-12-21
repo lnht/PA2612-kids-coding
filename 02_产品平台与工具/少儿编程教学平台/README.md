@@ -1,6 +1,6 @@
 # 少儿编程教学平台
 
-**新课最终交付**　[离线装配](build/assemble.py)校验实际目录和 ZIP 后自动检查三页导航及编程区。在线装配或加载测试生成的是中间候选，交付前在本目录执行 `python3 build/deliver-course.py 应用目录 新输出.zip 课程ID:代表关ID`。仅交付该命令验证后写出的 ZIP。[使用条件和回归步骤](../../01_wiki/开发者指南/编程页的边框与泳道对齐-V0.1.1.md)
+**新课最终交付**　[离线装配](build/assemble.py)和[在线装配](build/loading.py)自动检查三页导航与编程区。从本目录执行 `python3 build/loading.py 新输出目录 --source 可信整站目录`。在线装配自动调用[统一交付检查](build/deliver-course.py)，检查失败就停止。通过后输出同名 ZIP 和 `.zip.check.json` 检查记录。`--inspect` 只生成调试目录。[环境、范围及反例](../../01_wiki/开发者指南/编程页的边框与泳道对齐-V0.1.2.md)
 
 ## V1.4.14 · 编程页与首页导航
 
