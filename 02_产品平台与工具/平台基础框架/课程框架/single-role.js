@@ -2,11 +2,11 @@ import * as Blockly from 'blockly/core';
 import { registerBlocks, buildToolbox } from '../积木引擎/blocks.js';
 import { createProgramWorkspace, createProgramPreview, sizeProgramPreview } from '../积木引擎/editor.js';
 import { createRunner, topBlockOf } from '../积木引擎/engine.js';
-import { icon, modal, openLessonPicker, openLessonWin, renderLessonTopbar, updateLessonStars } from './lesson-shell.js';
+import { icon, modal, openLessonPicker, openLessonWin, platformHomeHref, renderLessonTopbar, updateLessonStars } from './lesson-shell.js';
 import { openCourseStorage } from './storage.js';
 import { applyGreenCourseTheme, createGreenEditor, programLane, renderGreenRouteMap, renderGreenTask } from './green-course.js';
 
-export function mountSingleRoleCourse({ id, title, mapIcon, role = { label: '机器人', icon: mapIcon }, definitions, levels, world, storageKey = id + '.v1' }) {
+export function mountSingleRoleCourse({ id, title, mapIcon, brandWordmark, homeHref = platformHomeHref(__PLATFORM_BUNDLE__), renderMap = renderGreenRouteMap, role = { label: '机器人', icon: mapIcon }, definitions, levels, world, storageKey = id + '.v1' }) {
   const $ = (selector) => document.querySelector(selector);
   const entries = levels.map((level, index) => ({ ...level, index: index + 1 }));
   const types = new Set(definitions.map(({ type }) => type));
@@ -164,7 +164,8 @@ export function mountSingleRoleCourse({ id, title, mapIcon, role = { label: '机
     document.body.classList.toggle('task-viewport', page === 'task');
     $('#topbar').classList.toggle('topbar-with-mission', Boolean(level));
     for (const pane of ['map', 'task', 'code']) $('#' + pane + 'Page').hidden = pane !== page;
-    renderLessonTopbar($('#topbar'), { title, mapHref: '#map', homeHref: null, level, count: entries.length, page,
+    renderLessonTopbar($('#topbar'), { title, mapHref: '#map', homeHref: null, platformHref: homeHref,
+      brandWordmark, linkBrandToMap: true, level, count: entries.length, page,
       earned: level ? stars(level.id) : 0, total: total(), onPage: view => go(level, view),
       onPicker: () => openLessonPicker({ levels: entries, current: level, stars, mapHref: '#map',
         onSelect: id => go(entries.find(entry => entry.id === id), 'task') }),
@@ -177,7 +178,7 @@ export function mountSingleRoleCourse({ id, title, mapIcon, role = { label: '机
       $('#crumbBtn').append(compact);
     }
     if (page === 'map') {
-      renderGreenRouteMap($('#mapPage'), { title, levels: entries, stars, image: mapIcon });
+      renderMap($('#mapPage'), { title, levels: entries, stars, image: mapIcon });
     } else {
       saved.last = level.id;
       save();

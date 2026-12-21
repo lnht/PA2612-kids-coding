@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import re
+import subprocess
 import tempfile
 import unicodedata
 from pathlib import Path
@@ -174,6 +175,22 @@ def check(output):
     return history
 
 
+def verify_editors(folder, files):
+    # The manifest contract here is platform=1. Standalone previews never enter it.
+    # Existing frozen files keep their original UI. Any new ID or rebuilt page is checked.
+    frozen = json.loads(Path(__file__).with_name('ui-baseline-V1.4.14.json').read_text())['offline']
+    tool = Path(__file__).resolve().parents[2] / '平台基础框架/构建与验证/test-course-ui.cjs'
+    identities = json.loads(files[RECEIPT])['identities']
+    for course_id, info in identities.items():
+        name = info['identity']['entry']
+        page = files[name]
+        if sha(page) in frozen.get(course_id, []):
+            continue
+        args = ['node', str(tool), str(folder / name), str(folder / 'index.html')]
+        if subprocess.run(args).returncode:
+            raise ValueError(f'{course_id} 的首页导航或编程页检查失败，未交付')
+
+
 def build(catalog, output, previous):
     known = check(previous) if previous else {}
     files, history = collect(catalog, known)
@@ -190,6 +207,7 @@ def build(catalog, output, previous):
                 archive.writestr(ZipInfo(BUNDLE + '/' + name), data, compress_type=ZIP_DEFLATED)
         (stage / HISTORY).write_bytes(encode(history))
         check(stage)
+        verify_editors(folder, files)
         try:
             if output.exists():
                 compare(stage, output)

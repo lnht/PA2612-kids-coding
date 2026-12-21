@@ -32,8 +32,11 @@ export function platformHomeHref(packaged) {
 
 export function renderLessonTopbar(container, {
   title, mapHref = '#', homeHref = 'index.html', level, count, page, earned, total, onPage, onPicker,
-  platformHref, brandWordmark, linkBrandToMap = false, compactPosition, renderStar = () => icon('star'), sound = false,
+  platformHref = platformHomeHref(typeof __PLATFORM_BUNDLE__ !== 'undefined' && __PLATFORM_BUNDLE__),
+  brandWordmark, linkBrandToMap = true, compactPosition, renderStar = () => icon('star'), sound = false,
 }) {
+  // A text fallback must not introduce a second link to the platform.
+  if (platformHref) homeHref = null;
   const wordmark = level ? title : homeHref ? '← 课程主页' : title;
   const wordmarkHref = level ? mapHref : homeHref ?? mapHref;
   const position = level && (level.positionLabel ?? `第 ${level.index}/${count} 关`);
@@ -47,7 +50,7 @@ export function renderLessonTopbar(container, {
   container.innerHTML = `
     <div class="topbar-start">
       ${platformHref ? `<a class="platform-home" aria-label="返回教学平台首页"
-        title="返回教学平台首页"><img src="${platformHomeIcon}" width="30" height="30" alt=""></a>` : ''}
+        title="返回教学平台首页"><img src="${platformHomeIcon}" width="36" height="36" alt=""></a>` : ''}
       ${brand}
       ${level ? `<button type="button" class="quiet level-button" id="crumbBtn" aria-haspopup="dialog"
         aria-label="选关，${position}">
@@ -67,6 +70,8 @@ export function renderLessonTopbar(container, {
       </button>
     </div>
   `;
+  const brandImg=container.querySelector('.course-brand img');
+  if(brandImg)brandImg.onerror=()=>{brandImg.replaceWith(document.createTextNode(title));};
   mountSoundToggle(container.querySelector('[data-sound-toggle]'));
   if (platformHref) container.querySelector('.platform-home').setAttribute('href', platformHref);
   updateLessonStars(earned, level?.stars, total);

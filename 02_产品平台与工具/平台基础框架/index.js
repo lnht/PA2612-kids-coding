@@ -7,6 +7,7 @@ export * from './公共素材/积木图标/common-icons.js';
 export { openCourseStorage } from './课程框架/storage.js';
 export { programControls } from './积木引擎/presets.js';
 export { createResponsiveCategories } from './积木引擎/categories.js';
+export { mountMappedCourse, orderCourseLevels, renderCourseMap } from './课程框架/course-map.js';
 export { mountSingleRoleCourse } from './课程框架/single-role.js';
 export { applyGreenCourseTheme, createGreenEditor, renderGreenTask } from './课程框架/green-course.js';
 export * from './task-page.js';
