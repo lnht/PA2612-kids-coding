@@ -97,27 +97,42 @@ body.lesson-green {
 .lesson-green .code-main {
   --palette: var(--palette-open-width);
   --tool-well: #fffdf9;
+  --program-paper: #fffcf6;
+  --program-radius: 26px;
+  --lesson-compact-header: 48px;
   position: relative; isolation: isolate; overflow: visible;
   background: transparent; border: 0; border-radius: 0;
 }
+/* Keep the two surfaces behind Blockly. Draw their outlines above the canvas and footer.
+   The header stays unpositioned so both outlines use .code-main as their containing block. */
+.lesson-green .code-main::before,
+.lesson-green .code-main::after,
+.lesson-green .editor-head::before,
+.lesson-green .editor-head::after {
+  content: ''; position: absolute; inset-block: 0; box-sizing: border-box;
+  border-radius: var(--program-radius); pointer-events: none;
+}
 .lesson-green .code-main::before,
 .lesson-green .code-main::after {
-  content: ''; position: absolute; z-index: -1; inset-block: 0;
-  border: 1px solid var(--panel-line); border-radius: 26px;
+  z-index: -1;
+}
+.lesson-green .code-main::before { background: var(--tool-well); }
+.lesson-green .code-main::after { background: var(--brand-surface); }
+.lesson-green .editor-head::before,
+.lesson-green .editor-head::after {
+  z-index: 4; border: 1px solid var(--panel-line);
   box-shadow: 0 3px 0 var(--edge-depth), 0 5px 9px #5d391b15;
-  pointer-events: none;
 }
-.lesson-green .code-main::before {
-  box-sizing: border-box; inset-inline-start: 0; inline-size: calc(var(--dock-width) - var(--panel-gap));
-  background: var(--tool-well);
+.lesson-green :is(.code-main, .editor-head)::before {
+  inset-inline-start: 0; inline-size: calc(var(--dock-width) - var(--panel-gap));
 }
-.lesson-green .code-main::after {
-  inset-inline-start: var(--dock-width); inset-inline-end: 0; background: var(--brand-surface);
+.lesson-green :is(.code-main, .editor-head)::after {
+  inset-inline-start: var(--dock-width); inset-inline-end: 0;
 }
 .lesson-green .editor-viewport {
-  display: flex; flex: 1 1 0; min-height: 0;
+  display: flex; flex: 1 1 0; min-height: 0; isolation: isolate;
   overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: none;
-  border-radius: 0 0 26px 26px;
+  border-radius: 0 0 var(--program-radius) var(--program-radius);
 }
 .lesson-green .editor-sheet {
   display: flex; flex-direction: column; flex: 0 0 auto; width: 100%; min-height: 0;
@@ -154,11 +169,12 @@ body.lesson-green {
 }
 .lesson-green .program-footer {
   position: absolute; inset: auto 0 0 var(--dock-width); z-index: 3;
-  border-radius: 0 0 26px 26px; background: var(--brand-surface); container-type: inline-size;
+  border-radius: 0 0 var(--program-radius) var(--program-radius); container-type: inline-size;
+  background: linear-gradient(#fffefa, #fffbf4);
 }
 .lesson-green .lane-scroll:not([hidden]) {
   display: flex; align-items: center; gap: 4px;
-  padding: 0 6px;
+  padding: 0 7px; background: var(--program-paper);
 }
 .lesson-green .lane-scroll-arrow {
   display: grid; place-items: center; flex: 0 0 44px; height: 36px; padding: 0;
@@ -181,15 +197,24 @@ body.lesson-green {
 .lesson-green .lane-scroll-thumb::before { background: #9b866b; border: 1px solid #f8f2e8; }
 .lesson-green .lane-scroll-track[data-scrollable] { cursor: pointer; }
 .lesson-green .lane-scroll-track:not([data-scrollable]) .lane-scroll-thumb { opacity: .4; }
+/* Once all lanes fit, the disabled track is only a position indicator. */
+.lesson-green .code-main:not([data-lane-overflow]) .lane-scroll-arrow { flex-basis: 25px; height: 18px; }
+.lesson-green .code-main:not([data-lane-overflow]) .lane-scroll-arrow .icon { height: 13px; }
+.lesson-green .lane-scroll-track:not([data-scrollable]) { height: 14px; }
+.lesson-green .lane-scroll-track:not([data-scrollable])::before { inset-block: 5px; background: #f4ede3; }
+.lesson-green .lane-scroll-track:not([data-scrollable]) .lane-scroll-thumb::before {
+  inset-block: 5px; background: #b29b80; border: 0;
+}
 .lesson-green .stage { min-height: 0; padding: 0; background: none; display: block; justify-items: normal; width: 100%; }
 .lesson-green .lane-divider {
-  position: absolute; z-index: 2; pointer-events: none; top: 0; bottom: var(--program-footer-height, 0px); left: var(--lane-boundary);
-  border-left: 2px dashed #ad9a81;
+  position: absolute; z-index: -1; pointer-events: none; top: 1px; bottom: calc(var(--program-footer-height, 0px) + 5px);
+  left: var(--lane-boundary); width: 1px; transform: translateX(-.5px); background: #dfd2bf;
+  box-shadow: 3px 0 0 1px var(--program-paper), -3px 0 0 1px var(--program-paper);
 }
-.lesson-green .editor-canvas { --canvas-start: var(--dock-width); background: transparent; }
+.lesson-green .editor-canvas { --canvas-start: var(--dock-width); isolation: isolate; background: transparent; }
 .lesson-green .editor-canvas::before {
-  content: ''; position: absolute; inset: 0 0 var(--program-footer-height, 0px) var(--canvas-start); pointer-events: none;
-  background: radial-gradient(circle at center, #b9aa958a 0 .85px, transparent 1px) 0 0 / 19px 19px;
+  content: ''; position: absolute; z-index: -2; inset: 0 0 var(--program-footer-height, 0px) var(--canvas-start); pointer-events: none;
+  background: var(--program-paper) radial-gradient(circle, #e9dfcf 0 .85px, transparent .95px) 0 0 / 19px 19px;
 }
 .lesson-green #ws svg.blocklySvg { background-color: transparent !important; }
 .lesson-green #ws .blocklyMainBackground { fill: transparent; }
@@ -210,35 +235,51 @@ body.lesson-green {
 .lesson-green #ws .ctrl { --block-depth: #81470875; }
 .lesson-green #ws .cond { --block-depth: #5a3c9c75; }
 .lesson-green .runbar {
-  position: relative; flex-wrap: wrap; background: transparent; border-top: 1px solid #d1a35d;
-  padding: 8px 10px 16px; min-height: 77px;
+  position: relative; background: transparent;
+  padding: 11px 15px 15px; min-height: 77px; gap: 8px;
 }
 .lesson-green .runbar::before {
-  content: ''; position: absolute; inset: 0 10px auto; height: 1px;
-  background: linear-gradient(90deg, transparent, #f1d59f 20% 80%, transparent);
-  pointer-events: none;
+  content: ''; position: absolute; inset: 0 14px auto; height: 1px;
+  background: #ebd3af; pointer-events: none;
 }
-.lesson-green .run-actions { flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.lesson-green .run-status {
+  gap: 8px; font-size: 14px; font-weight: 650; line-height: 20px; color: #675849;
+  min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere;
+}
+.lesson-green .status-dot { width: 8px; height: 8px; margin-left: 4px; }
+.lesson-green .run-status[data-state="idle"] .status-dot {
+  background: #688c61; box-shadow: 0 0 0 3px #e5efdf;
+}
+.lesson-green .run-actions { flex: none; justify-content: flex-end; gap: 8px; }
 .lesson-green .run-actions :is(.quiet, .button) {
   min-width: var(--lesson-touch-size); min-height: var(--lesson-touch-size); border-radius: var(--lesson-action-radius);
   padding-inline: 9px; font: var(--type-control); font-weight: 850; white-space: nowrap;
 }
-@container (max-width: 289px) {
-  .lesson-green .runbar { padding-inline: 5px; }
-  .lesson-green .run-actions { gap: 4px; width: 100%; }
+@container (max-width: 400px) {
+  .lesson-green .runbar { padding-inline: 10px; gap: 6px; }
+  .lesson-green .run-status { font-size: 12px; gap: 6px; }
+  .lesson-green .run-actions { gap: 5px; }
+}
+@container (max-width: 366px) {
   .lesson-green .run-actions :is(.quiet, .button) { padding-inline: 6px; }
   .lesson-green .program-footer .run-actions :is(#btnStep, #btnRun) { font-size: .875rem; }
   .lesson-green .program-footer .run-actions #btnRun { width: min(96px, 100%); min-width: 0; }
 }
-@container (min-width: 200px) and (max-width: 224px) {
-  .lesson-green .runbar { padding-inline: 4px; }
-  .lesson-green .run-actions { gap: 3px; }
-  .lesson-green .run-actions :is(.quiet, .button) { padding-inline: 4px; }
-  .lesson-green .program-footer .run-actions #btnRun { width: 76px; }
-  .lesson-green #btnRun .icon { display: none; }
+@container (max-width: 319px) {
+  .lesson-green .runbar { flex-direction: column; justify-content: center; gap: 4px; padding-block: 4px 10px; }
+  .lesson-green .run-actions { justify-content: center; width: 100%; }
 }
-@container (max-width: 199px) {
-  .lesson-green .program-footer .run-actions #btnRun { width: min(124px, 100%); }
+@container (max-width: 250px) {
+  .lesson-green .runbar { padding-inline: 13px; }
+  .lesson-green .run-actions { display: grid; grid-template-columns: 1fr minmax(64px, 1.25fr); gap: 7px 6px; }
+  .lesson-green .program-footer .run-actions #btnRun { grid-column: 1 / -1; width: 100%; }
+  .lesson-green .program-footer .run-actions :is(.button, #btnClear) { padding-inline: 3px; }
+}
+@container (max-width: 145px) {
+  .lesson-green .runbar { padding-inline: 5px; }
+}
+@container (max-width: 123px) {
+  .lesson-green .run-actions { grid-template-columns: 1fr; }
 }
 .lesson-green #btnClear { font: var(--type-secondary); }
 .lesson-green .run-actions .quiet,
@@ -258,10 +299,6 @@ body.lesson-green {
 }
 .lesson-green #btnStep:not(:disabled):hover { background: #fff9ed; }
 .lesson-green #btnStep:not(:disabled):active { box-shadow: 0 1px 0 var(--edge-depth); }
-.lesson-green .run-status { color: var(--muted); }
-.lesson-green .run-status[data-state="idle"] {
-  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
-}
 .lesson-green .code-page {
   --palette-base: 176px; --palette-open-width: 211px; --palette-rail: 47px; --dock-width: var(--palette-rail);
   --base-dock-width: var(--palette-rail);
@@ -278,7 +315,6 @@ body.lesson-green {
 }
 @media (max-width: 1319px) {
   .lesson-green .code-page[data-lanes="2"] { --palette-base: 215px; --palette-open-width: 258px; }
-  .lesson-green .run-status { font-size: 12px; }
 }
 @media (min-width: 960px) {
   .lesson-green .code-page {
@@ -317,6 +353,10 @@ body.lesson-green {
     grid-template-rows: minmax(0, 1fr);
     height: calc(100dvh - var(--lesson-header));
   }
+  /* A short landscape workspace needs room for the starter and the first drop target. */
+  .lesson-green .code-page[data-lanes="1"] .runbar {
+    min-height: 58px; padding-block: 4px 10px;
+  }
   .lesson-green .code-page[data-lanes="1"] .stage-col {
     max-height: 100%; overflow-y: auto; padding-bottom: 6px;
   }
@@ -338,13 +378,6 @@ body.lesson-green {
 @media (max-width: 650px) {
   .lesson-green .code-page[data-lanes="1"] { --palette-open-width: 204px; }
   .lesson-green .code-page:not([data-lanes="1"]) { --palette-open-width: 180px; }
-  .lesson-green .runbar {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(1.25rem, auto) auto;
-    gap: 4px; padding: 6px 5px 10px;
-  }
-  .lesson-green .run-actions { grid-row: 2; }
-  .lesson-green #btnRun { width: auto; min-width: min(124px, 100%); }
 }
 @media (max-width: 374px) {
   .lesson-green .code-page[data-lanes="1"] { --palette-open-width: 155px; }

@@ -1,0 +1,26 @@
+/* Use the shared Home, divider and the printer at the left of the existing wordmark. */
+.lesson-green #topbar .topbar-start {
+  --home-icon-size: 36px;
+  --topbar-start-gap: 12px;
+}
+.lesson-green #topbar .topbar-divider { block-size: 32px; }
+.lesson-green #topbar .course-brand { min-inline-size: 44px; justify-content: center; }
+.lesson-green.green-single-course #topbar .course-brand img { height: 44px; width: auto; }
+@media (max-width: 960px) {
+  .lesson-green #topbar .topbar-start { --topbar-start-gap: 9px; }
+  .lesson-green.green-single-course #topbar .course-brand img { width: 44px; object-fit: cover; object-position: left center; }
+}
+@media (max-width: 760px) {
+  .lesson-green #topbar .topbar-start { --home-icon-size: 30px; --topbar-start-gap: 7px; }
+  .lesson-green #topbar .topbar-divider { block-size: 26px; }
+  .lesson-green.green-single-course #topbar .course-brand img { width: 36px; height: 36px; }
+  .lesson-green #topbar.topbar-with-mission .level-button > span:first-child { display: none; }
+  .lesson-green #topbar.topbar-with-mission .level-button .compact-level { display: inline; }
+}
+@media (max-width: 374px) {
+  .lesson-green.green-single-course #topbar.topbar-with-mission .course-brand { display: inline-flex; }
+  .lesson-green #topbar .topbar-start { --topbar-start-gap: 5px; }
+}
+@media (max-width: 390px) {
+  .lesson-green #topbar.topbar-with-mission button.pa-account span { max-width: clamp(3ch, 100vw - 308px, 8ch); }
+}

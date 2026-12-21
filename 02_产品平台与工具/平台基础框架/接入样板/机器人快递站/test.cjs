@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const { pathToFileURL } = require('node:url');
 const path = require('node:path');
 const { puppeteer, chrome } = require('../../构建与验证/test-browser.cjs');
-const url = pathToFileURL(path.join(__dirname, 'dist/parcel.html')).href;
+const url = pathToFileURL(process.argv[2] || path.join(__dirname, 'dist/parcel.html')).href;
 const start = '#ws .blocklyBlockCanvas > .parcel_start';
 
 async function addAction(page, type) {
@@ -54,10 +54,22 @@ async function run() {
     await page.waitForSelector(start);
     assert.deepEqual(await page.evaluate(() => {
       const box = selector => document.querySelector(selector).getBoundingClientRect();
-      return [box('.editor-head').height + box('.editor-subhead').height,
-        box('.stage-col').left >= box('.code-main').right, box('#btnRun').height,
-        box('#btnStep').height, document.querySelector('.lane-scroll').hidden];
-    }), [100, true, 44, 44, true]);
+      const outline = getComputedStyle(document.querySelector('.editor-head'), '::after');
+      return {
+        heading: [box('.editor-head').height, box('.editor-subhead').height],
+        frameAboveFooter: Number(outline.zIndex) > Number(getComputedStyle(document.querySelector('.program-footer')).zIndex),
+        fullHeight: Math.abs(parseFloat(outline.height) - box('.code-main').height) < 1,
+        hitThroughFrame: outline.pointerEvents === 'none',
+        stageBesideEditor: box('.stage-col').left >= box('.code-main').right,
+        buttons: [box('#btnRun').height, box('#btnStep').height],
+        singleLane: document.querySelector('.lane-scroll').hidden,
+        statusVisible: box('#runStatus').height >= 20 && box('#runStatus').right <= box('#btnClear').left,
+      };
+    }), {
+      heading: [48, 48],
+      frameAboveFooter: true, fullHeight: true, hitThroughFrame: true,
+      stageBesideEditor: true, buttons: [44, 44], singleLane: true, statusVisible: true,
+    });
     for (const type of ['parcel_pick', 'parcel_move', 'parcel_deliver']) await addAction(page, type);
     await page.click('#btnClear');
     await page.waitForSelector('.dialog[open] [value="cancel"]');

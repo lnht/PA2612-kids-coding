@@ -113,7 +113,8 @@ export function createGreenEditor() {
       const first = laneLabels.children[0]?.getBoundingClientRect();
       const next = laneLabels.children[1]?.getBoundingClientRect();
       if (!first || !next) return;
-      const step = next.left - first.left;
+      // The outside inset is wider than the gap between two nameplates.
+      const step = (first.right + next.left) / 2 - laneLabels.getBoundingClientRect().left;
       if (!step) return;
       const current = viewport.scrollLeft;
       const stop = index ? Math.floor((current + 1) / step) + 1 : Math.ceil((current - 1) / step) - 1;

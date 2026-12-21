@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 208 56" width="208" height="56" fill="none" stroke-linecap="round" stroke-linejoin="round" role="img" aria-labelledby="title">
+  <title id="title">星光印刷坊</title>
+  <defs>
+    <linearGradient id="ink" x2="0" y2="1">
+      <stop stop-color="#6251B2"/><stop offset="1" stop-color="#302A69"/>
+    </linearGradient>
+    <linearGradient id="shell" x2=".2" y2="1">
+      <stop stop-color="#91F3DE"/><stop offset="1" stop-color="#24B9B3"/>
+    </linearGradient>
+    <linearGradient id="sun" x2=".2" y2="1">
+      <stop stop-color="#FFF58B"/><stop offset="1" stop-color="#FFAE2F"/>
+    </linearGradient>
+    <path id="spark" d="M0-6Q1-1 5 0Q1 1 0 6Q-1 1-5 0Q-1-1 0-6Z"/>
+  </defs>
+  <g stroke="#2F2A63" stroke-width="2.8">
+    <rect x="15" y="3.6" width="26" height="24" rx="4.2" fill="#FFFCED"/>
+    <path d="M21 9h14M21 13h9" stroke="#A19ACD" stroke-width="2.2"/>
+    <rect x="4.5" y="16" width="47" height="27.5" rx="9" fill="#148692"/>
+    <rect x="4.5" y="15" width="47" height="24.7" rx="8" fill="url(#shell)"/>
+    <path d="M9 23q.8-4 5-4h12" stroke="#D7FFF0" stroke-width="2.5"/>
+    <path d="M16 24v2m24-2v2" stroke-width="3.6"/>
+    <path d="M24.8 25q3.2 4 6.4 0" stroke-width="2.3"/>
+    <path d="M10.8 28.5h2.4m29.6 0h2.4" stroke="#FF9994" stroke-width="2.7"/>
+    <path d="M12 36h32" stroke-width="6.6"/>
+    <path d="M16 35h24l2.6 14.4q.6 3.1-3 3.1H16.4q-3.6 0-3-3.1Z" fill="#FFF9E8"/>
+    <path d="M16.7 37h22.6" stroke="#DED8EE" stroke-width="1.5"/>
+    <path d="m28 37.5 2.3 4.1 4.6.9-3.3 3.4.6 4.6-4.2-2-4.2 2 .6-4.6-3.3-3.4 4.6-.9Z" fill="url(#sun)" stroke="#DC771B" stroke-width="1.5"/>
+  </g>
+  <use href="#spark" x="7.6" y="8.2" fill="#FFB424" stroke="#FFB424" stroke-width="1.5"/>
+  <use href="#spark" x="49" y="7" fill="#7766D1" stroke="#7766D1" stroke-width="1"/>
+  <g stroke="url(#ink)" stroke-width="3.45" transform="translate(59 15)">
+    <!-- 星 -->
+    <path d="M5.3 1.4h15.4q1.8 0 1.8 1.8V9q0 1.5-1.8 1.5H5.3q-1.8 0-1.8-1.5V3.2q0-1.8 1.8-1.8ZM4.2 6h17.6M5.1 14l-3.6 5M5 16h18M13 12v13.5M7.7 21h13.1M1 26h24"/>
+    <!-- 光 -->
+    <path transform="translate(30)" d="M13 1v11M3.5 4l3 4.3M22.6 4l-3 4.3M1.4 12.7h23.2M9.2 13Q9 22 1.5 25.8M16.5 13v9.8q0 2.6 2.6 2.6h3.4q2.7 0 2.7-4.7"/>
+    <!-- 印 -->
+    <path transform="translate(60)" d="M10.3 1.5 2.2 4v17.4l8-2.4M3 12h6.6M14.4 26V3.5h9.3V18q0 3.8-4.7 2.6"/>
+    <!-- 刷 -->
+    <path transform="translate(89)" stroke-width="3.1" d="M1 25Q3 20 3 13V2h12v6.2H3.6M6 23v-9h9v7q0 2-1.5 2M10.5 9v17M19.4 4v14.3M24.6 1v22q0 3.2-4.4 2.4"/>
+    <!-- 坊 -->
+    <path transform="translate(119)" d="M5 4v16M1.2 10h7.6M1 22l7.6-3.2M16.2 1l1.4 2.7M11 7h14M15.3 7.5q0 13-6.4 18M15 13.8h8.2l-.9 8.7q-.5 4-5.5 2.2"/>
+  </g>
+  <path d="M61 47.5Q85 42 114 46.8Q90 46 64 50q-4.2.5-3-2.5Z" fill="#FFB62C"/>
+  <use href="#spark" x="111" y="9" fill="#FFB124" stroke="#FFB124" stroke-width="1.3"/>
+</svg>

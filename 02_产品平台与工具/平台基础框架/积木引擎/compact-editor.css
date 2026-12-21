@@ -30,7 +30,7 @@
   column-gap: var(--panel-gap); border-bottom: 0;
 }
 .lesson-compact-editor :is(.palette-head, .program-head) {
-  min-height: var(--lesson-compact-header); padding: 4px 10px;
+  min-height: var(--lesson-compact-header); padding: 4px 10px 0;
   color: var(--title-ink, var(--ink)); background: transparent; border: 0; align-content: center;
 }
 .lesson-compact-editor .palette-head { display: grid; }
@@ -80,7 +80,7 @@
 }
 .lesson-compact-editor #moduleFilters {
   display: grid; grid-template-columns: repeat(var(--category-columns, 1), minmax(var(--lesson-touch-size), 1fr));
-  gap: 4px; margin: 0; padding-block: 2px;
+  gap: 4px; margin: 0; padding-block: 1px 3px;
   overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none;
 }
 .lesson-compact-editor #moduleFilters:focus-within { scroll-padding-inline: 2px; }
@@ -98,8 +98,11 @@
 }
 .lesson-compact-editor .lane-labels {
   grid-column: 2; grid-row: 1; display: grid; grid-template-columns: repeat(var(--lanes), minmax(0, 1fr));
-  align-items: center; padding-inline-end: var(--program-scrollbar-width);
-  margin-block-start: calc((var(--lesson-compact-subheader) - var(--lesson-lane-label)) / 2);
+  /* Match the working width used for Blockly stacks, including its scrollbar gutter. */
+  --lane-gutter: var(--program-scrollbar-width, 16px);
+  --lane-inset: 5px;
+  align-items: center; padding-inline-end: var(--lane-gutter);
+  margin-block-start: calc((var(--lesson-compact-subheader) - var(--lesson-lane-label)) / 2 - 1px);
 }
 .lesson-compact-editor .lane-labels > div {
   --lane-title-gap: 5px;
@@ -107,14 +110,23 @@
   display: flex; align-items: center; justify-content: center; gap: var(--lane-title-gap);
   container-type: inline-size;
   min-height: var(--lesson-lane-label);
-  min-width: 0; margin-inline: 4px; padding: 2px 6px;
+  min-width: 0; margin-inline: var(--lane-inset); padding: 2px 6px;
   font: var(--type-secondary, 600 .875rem/1.25rem system-ui, sans-serif); font-weight: 880; color: var(--title-ink, var(--ink));
-  border: 1px solid var(--panel-line, var(--line)); border-radius: 9px; background: var(--cream-face, #fffaf0);
-  box-shadow: 0 3px 0 var(--edge-depth), 0 5px 6px #4a301520;
+  border: 1px solid #e6cda5; border-radius: 10px; background: linear-gradient(#fffdf8, #fff6e7);
+  box-shadow: 0 1.5px 0 #eeddc2, 0 2px 3px #80560c0b;
 }
+.lesson-compact-editor .lane-labels > div:first-child { margin-inline-start: 10px; }
+.lesson-compact-editor .lane-labels > div:last-child { margin-inline-end: calc(10px - var(--lane-gutter)); }
 .lesson-compact-editor .lane-labels img {
-  flex: none; width: var(--lane-art-width); height: 1.25rem;
-  object-fit: contain; filter: drop-shadow(0 1px 1px #123b282b);
+  flex: none; width: var(--lane-art-width); height: 22px;
+  object-fit: contain; filter: drop-shadow(0 1px 1px #573a1414);
+}
+@media (max-width: 600px) {
+  .lesson-compact-editor .lane-labels { --lane-inset: 4px; }
+  .lesson-compact-editor .lane-labels > div { padding-inline: 3px; }
+  .lesson-compact-editor .lane-labels > div:first-child { margin-inline-start: 7px; }
+  .lesson-compact-editor .lane-labels img { height: 20px; }
+  .lesson-compact-editor .program-head { row-gap: 2px; padding-block: 7px 1px; }
 }
 .lesson-compact-editor .lane-labels span {
   white-space: nowrap;
